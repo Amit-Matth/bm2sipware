@@ -11,7 +11,7 @@ section{padding:72px 0}
 .hdr{position:sticky;top:0;z-index:50;background:rgba(246,246,243,.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .hdr-in{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
 .logo{font-weight:800;font-size:1.35rem;transition:color .2s ease}.logo:hover{color:var(--blue)!important}
-.nav-link-item:hover{background:rgba(36,60,143,.06)!important;color:var(--blue)!important}
+.nav-link-item:hover{color:var(--blue)!important}
 .cartlink:hover{border-color:var(--blue)!important;color:var(--blue)!important}
 .cartlink b{background:var(--blue);color:#fff;border-radius:99px;padding:2px 8px;font-size:.8rem;margin-left:4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;background:var(--blue);color:#fff;border:0;border-radius:99px;padding:13px 28px;font:inherit;font-weight:600;cursor:pointer;transition:transform .2s ease;text-align:center}

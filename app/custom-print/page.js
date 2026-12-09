@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 import { inr } from '@/lib/format';
@@ -9,16 +9,14 @@ import { buildSrc } from '@imagekit/next';
 const urlEndpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/bm2sipware';
 
 const PRODUCTS = [
-  { id: 'custom-ceramic-white', name: 'White Ceramic Coffee Mug', basePrice: 499, image: '/products/White Ceramic Coffee Mug.png', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-ceramic-black', name: 'Black Ceramic Coffee Mug', basePrice: 520, image: '/products/Black Ceramic Coffee Mug.png', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-enamel', name: 'White Enamel Mug', basePrice: 499, image: '/products/White Enamel Mug.png', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-magic', name: 'Magic Ceramic Coffee Mug', basePrice: 549, image: '/products/Magic Ceramic Coffee Mug.png', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-colour', name: 'Colour Ceramic Coffee Mug', basePrice: 520, image: '/products/Colour Ceramic Coffee Mug.png', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-sipper', name: 'Aluminium Sipper Bottle', basePrice: 549, image: '/products/Aluminium Sipper Bottle.png', type: 'bottle', size: '25 OZ (750 ml)' },
-  { id: 'custom-steel', name: 'Stainless Steel Water Bottle', basePrice: 599, image: '/products/Stainless Steel Water Bottle.png', type: 'bottle', size: '25 OZ (750 ml)' }
+  { id: 'custom-ceramic-white', name: 'White Ceramic Coffee Mug', basePrice: 499, image: '/White Ceramic Coffee Mug\.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-ceramic-black', name: 'Black Ceramic Coffee Mug', basePrice: 520, image: '/Black Ceramic Coffee Mug\.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-enamel', name: 'White Enamel Mug', basePrice: 499, image: '/White Enamel Mug\.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-sipper', name: 'Aluminium Sipper Bottle', basePrice: 549, image: '/Aluminium Sipper Bottle\.webp', type: 'bottle', size: '25 OZ (750 ml)' },
+  { id: 'custom-steel', name: 'Stainless Steel Water Bottle', basePrice: 599, image: '/Stainless Steel Water Bottle\.webp', type: 'bottle', size: '25 OZ (750 ml)' }
 ];
 
-const CUSTOM_DESIGN_FEE = 50;
+const CUSTOM_DESIGN_FEE = 9;
 
 export default function CustomPrint() {
   const { add } = useCart();
@@ -41,7 +39,11 @@ export default function CustomPrint() {
   const [quality, setQuality] = useState(90);
 
   const [customText, setCustomText] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [qty, setQty] = useState(1);
+  const [giftPackaging, setGiftPackaging] = useState(false);
+  useEffect(() => { setGiftPackaging(localStorage.getItem('giftPackaging') === 'true'); }, []);
   const [added, setAdded] = useState(false);
 
   const handleProductChange = (p) => {
@@ -113,46 +115,43 @@ export default function CustomPrint() {
   const activeDesignUrl = getProcessedDesignUrl() || selectedProduct.image;
   const itemPrice = selectedProduct.basePrice + sizeExtra + CUSTOM_DESIGN_FEE;
 
-  const handleAddToCart = (e) => {
+  const handleAddToCart = async (e) => {
     e.preventDefault();
-    const customItem = {
-      id: `${selectedProduct.id}-${Date.now()}`,
-      slug: 'custom-print',
-      name: `Custom Print: ${selectedProduct.name} (${size})`,
-      price: itemPrice,
-      image: activeDesignUrl,
-      images: [activeDesignUrl],
-      rawDesignUrl: ikUrl || imagePreview || selectedProduct.image,
-      processedDesignUrl: activeDesignUrl,
-      imageKitFileId: ikFileId,
-      imageKitTransformations: {
-        rotation,
-        fitMode,
-        filterEffect,
-        quality
-      },
-      customText,
-      isCustom: true
-    };
-
-    add(customItem, qty);
+    await fetch('/api/custom-orders', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+      product_type: `${selectedProduct.name} (${size})`,
+      design_img_url: activeDesignUrl,
+      name: customerName,
+      email: customerEmail,
+      msg_note: customText,
+      quantity: qty,
+      gift_packaging: giftPackaging,
+      quoted_price: itemPrice,
+    }) });
     setAdded(true);
-    setTimeout(() => {
-      router.push('/cart');
-    }, 800);
   };
 
   return (
     <div className="wrap" style={{ maxWidth: 1100, padding: '40px 20px' }}>
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: 40 }}>
-        <span style={{ display: 'inline-block', background: 'var(--sage)', color: 'var(--ink)', padding: '6px 16px', borderRadius: 99, fontWeight: 600, fontSize: '0.85rem', marginBottom: 12 }}>
-          ⚡ ImageKit.io Powered Design Studio
-        </span>
         <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 3.4rem)', fontWeight: 800, marginBottom: 14 }}>Order Custom Printed Drinkware</h1>
         <p style={{ color: 'var(--mute)', fontSize: '1.05rem', maxWidth: 640, margin: '0 auto', lineHeight: 1.6 }}>
-          Upload your artwork or photo, apply real-time ImageKit processing, and preview your custom drinkware with an additional design fee of just <b>₹50</b>!
+          Upload your own design and get it printed on any base product of your choice. Submit a request we will connect you back with the design preview and further order processing..
         </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginTop: 20 }}>
+          {[
+            { n: '01', t: 'Choose Your Product', d: 'Select your favourite base drinkware product.' },
+            { n: '02', t: 'Upload Your Design', d: 'Upload your own artwork, photo or custom design.' },
+            { n: '03', t: 'Preview & Approval', d: "We'll contact you with a design preview for your approval." },
+            { n: '04', t: 'Confirm Your Order', d: 'Approve your design and proceed with the remaining order processing.' },
+          ].map(s => (
+            <div key={s.n} style={{ background: '#fff', border: '1px solid var(--line)', borderRadius: 12, padding: 14 }}>
+              <div style={{ fontWeight: 800, color: 'var(--blue)', marginBottom: 6 }}>{s.n}</div>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>{s.t}</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--mute)' }}>{s.d}</div>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="custom-print-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1.25fr', gap: 36, alignItems: 'start' }}>
@@ -161,9 +160,6 @@ export default function CustomPrint() {
         <div style={{ background: '#fff', padding: 28, borderRadius: 'var(--r)', border: '1px solid var(--line)', position: 'sticky', top: 96 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Live Preview</h3>
-            <span style={{ fontSize: '0.75rem', background: '#eef2ff', color: 'var(--blue)', padding: '4px 8px', borderRadius: 6, fontWeight: 700 }}>
-              ImageKit Optimized
-            </span>
           </div>
 
           <div style={{ aspectRatio: '1', borderRadius: 20, overflow: 'hidden', background: 'var(--sage)', marginBottom: 20, position: 'relative', border: '1px solid var(--line)', display: 'grid', placeItems: 'center' }}>
@@ -198,9 +194,21 @@ export default function CustomPrint() {
               <span>+ {inr(CUSTOM_DESIGN_FEE)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.05rem', borderTop: '1px solid var(--line)', paddingTop: 10, marginTop: 10 }}>
-              <span>Item Total</span>
-              <span>{inr(itemPrice)}</span>
+              <span>Total</span>
+              <span>{inr(itemPrice * qty)}</span>
             </div>
+            <div style={{marginTop:12}}>
+              <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>Quantity</label>
+              <div className="qty" style={{ display: 'inline-flex' }}>
+                <button type="button" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+                <span style={{ minWidth: 36, textAlign: 'center' }}>{qty}</span>
+                <button type="button" onClick={() => setQty(qty + 1)}>+</button>
+              </div>
+            </div>
+            <label style={{display:'flex',alignItems:'center',gap:10,cursor:'pointer',marginTop:12}}>
+              <input type="checkbox" checked={giftPackaging} onChange={e=>{setGiftPackaging(e.target.checked); try{localStorage.setItem('giftPackaging', e.target.checked?'true':'false');}catch{}}} />
+              <span>Gift Packaging (+{inr(47)} / product)</span>
+            </label>
           </div>
         </div>
 
@@ -230,30 +238,9 @@ export default function CustomPrint() {
             </div>
           </div>
 
-          {/* 2. Choose Size */}
-          <div>
-            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 10 }}>2. Select Size Capacity</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 10 }}>
-              <div
-                style={{
-                  padding: '12px 16px',
-                  borderRadius: 12,
-                  border: '2px solid var(--blue)',
-                  background: 'rgba(36, 60, 143, 0.06)',
-                  color: 'var(--blue)',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  textAlign: 'center'
-                }}
-              >
-                {selectedProduct.size} — {selectedProduct.type === 'bottle' ? 'Bottle Standard Size' : 'Mug Standard Size'}
-              </div>
-            </div>
-          </div>
-
-          {/* 3. Upload Design */}
-          <div>
-            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>3. Upload Your Artwork or Design</label>
+           {/* 3. Upload Design */}
+           <div>
+            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>3. Upload Your Design</label>
             <input
               type="file"
               accept="image/*"
@@ -261,7 +248,7 @@ export default function CustomPrint() {
               style={{ padding: 10, border: '1px solid var(--line)', borderRadius: 12, background: '#fff', width: '100%', fontSize: '0.9rem' }}
             />
             <small style={{ color: 'var(--mute)', display: 'block', marginTop: 6, fontSize: '0.8rem' }}>
-              Uploads and optimizes via ImageKit.io. Supports PNG, JPG, WEBP, or AVIF.
+              Supports PNG, JPG, WEBP, or AVIF.
             </small>
           </div>
 
@@ -331,7 +318,11 @@ export default function CustomPrint() {
 
           {/* 4. Custom Notes */}
           <div>
-            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>4. Custom Notes or Text (Optional)</label>
+            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>Your Name</label>
+            <input type="text" value={customerName} onChange={e=>setCustomerName(e.target.value)} style={{ padding: 12, border: '1px solid var(--line)', borderRadius: 12, width: '100%', fontSize: '0.9rem', marginBottom: 12 }} />
+            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>Email</label>
+            <input type="email" value={customerEmail} onChange={e=>setCustomerEmail(e.target.value)} style={{ padding: 12, border: '1px solid var(--line)', borderRadius: 12, width: '100%', fontSize: '0.9rem', marginBottom: 12 }} />
+            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>4. Any note for us</label>
             <textarea
               rows={3}
               placeholder="E.g. Please print 'Happy Anniversary Riya & Amit' on the back side."
@@ -341,19 +332,9 @@ export default function CustomPrint() {
             />
           </div>
 
-          {/* Quantity */}
-          <div>
-            <label style={{ fontWeight: 700, fontSize: '0.95rem', display: 'block', marginBottom: 8 }}>Quantity</label>
-            <div className="qty" style={{ display: 'inline-flex' }}>
-              <button type="button" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-              <span style={{ minWidth: 36, textAlign: 'center' }}>{qty}</span>
-              <button type="button" onClick={() => setQty(qty + 1)}>+</button>
-            </div>
-          </div>
-
           {/* Add to Cart Button */}
           <button className="btn" disabled={added || uploading} style={{ width: '100%', padding: 16, fontSize: '1.05rem', marginTop: 8 }}>
-            {added ? '✓ Custom Print Added to Cart!' : `Add Custom Print to Cart — ${inr(itemPrice * qty)}`}
+            {added ? '✓ Request Submitted!' : 'Submit request'}
           </button>
         </form>
       </div>

@@ -1,7 +1,8 @@
 'use client';
 
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 import {useRouter} from 'next/navigation';
+import Link from 'next/link';
 import {inr} from '@/lib/format';
 import {Img} from '@/components/ProductCard';
 import {useCart} from '@/components/CartProvider';
@@ -46,13 +47,12 @@ function IconZoom({size=16, color="currentColor"}) {
 }
 
 const PRODUCT_SPECS_MAP = {
-  'White Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Full White, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Full Black Color, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Highlights': 'Dishwasher Safe, OEKO-TEX Certified, No Minimums' },
-  'Magic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Thermal Ceramic', 'Highlights': 'Magic Mug, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'Colour Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': '8 Colors, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'Aluminium Sipper Bottle': { 'Capacity': '750 ml', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Highlights': 'Clip Cap, OEKO-TEX Certified, Eco-Friendly Nature, No Minimums' },
-  'Steel Bottle': { 'Capacity': '25 Oz', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Leak Proof, BPA Free, Eco Friendly, Custom Gifting, No Minimums' }
+  'White Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully White, OEKO-TEX Certified, Premium Quality' },
+  'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality' },
+  'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Highlights': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print' },
+  'Aluminium Sipper Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Highlights': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly' },
+  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' },
+  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' }
 };
 
 export default function Buy({p}) {
@@ -69,13 +69,25 @@ export default function Buy({p}) {
     {name: '11 OZ (325 ml)', price: p.price || 499},
     {name: '25 OZ (750 ml)', price: (p.price || 499) + 400}
   ];
-  const [selSize, setSelSize] = useState(sizes[0]);
-  const [done, setDone] = useState(false);
+const [selSize, setSelSize] = useState(sizes[0]);
+const [done, setDone] = useState(false);
+const [showRate, setShowRate] = useState(false);
+const [reviewForm, setReviewForm] = useState({ name: '', email: '', order_id: '', message: '', photos: '' });
+const [submitting, setSubmitting] = useState(false);
+useEffect(() => {
+    document.body.style.overflow = showRate ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [showRate]);
   const {add, buyNow} = useCart();
   const r = useRouter();
   const currentPrice = selSize.price;
 
-  const images = p.images && p.images.length > 0 ? p.images : [];
+  const originalPrice = p.original_price || p.price || 0;
+const printedPrice = p.printed_price || p.price || 0;
+const discountPrice = p.discount_price || p.sale_price || printedPrice;
+const hasDiscount = discountPrice < printedPrice;
+const discountPct = hasDiscount ? Math.round(((printedPrice - discountPrice) / printedPrice) * 100) : 0;
+const images = [p.cover_img, p.design_img, ...(p.other_pics || p.images || [])].filter(Boolean);
   const currentImg = images[i] || '';
   const isDesignPng = currentImg.toLowerCase().endsWith('.png') || currentImg.toLowerCase().includes('design');
 
@@ -325,8 +337,10 @@ export default function Buy({p}) {
         <h1 style={{fontSize: 'clamp(1.8rem, 5vw, 2.6rem)', fontWeight: 800, margin: '4px 0 12px', lineHeight: 1.2}}>
           {name}
         </h1>
-        <div style={{fontSize: '1.6rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 16}}>
-          {inr(currentPrice)}
+        <div style={{fontSize: '1.6rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 16, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap'}}>
+          {inr(originalPrice)}
+          {hasDiscount && <s style={{color: 'var(--mute)', fontSize: '1rem'}}>{inr(printedPrice)}</s>}
+          {hasDiscount && <span style={{background: 'var(--blue)', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 99}}>{discountPct}% OFF</span>}
         </div>
         <p style={{color: 'var(--mute)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 20}}>
           {p.description}
@@ -396,6 +410,31 @@ export default function Buy({p}) {
             Buy now &rarr;
           </button>
         </div>
+        <div style={{display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap'}}>
+          <button className="btn ghost" onClick={() => setShowRate(true)} style={{padding: '10px 18px', fontSize: '0.9rem', fontWeight: 700}}>Rate this product</button>
+          <Link href="/custom-print" className="btn" style={{padding: '10px 18px', fontSize: '0.9rem', fontWeight: 700, textDecoration: 'none'}}>Customize it</Link>
+        </div>
+
+        {showRate && (
+          <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'grid', placeItems: 'center', zIndex: 1000}} onClick={() => setShowRate(false)}>
+            <div style={{background: '#fff', padding: 24, borderRadius: 16, width: 'min(480px, 90vw)', display: 'grid', gap: 12}} onClick={e => e.stopPropagation()}>
+              <h3 style={{margin: 0}}>Rate this product</h3>
+              <input placeholder="Name" value={reviewForm.name} onChange={e => setReviewForm({...reviewForm, name: e.target.value})} style={{padding: 10, border: '1px solid var(--line)', borderRadius: 8}} />
+              <input placeholder="Email" value={reviewForm.email} onChange={e => setReviewForm({...reviewForm, email: e.target.value})} style={{padding: 10, border: '1px solid var(--line)', borderRadius: 8}} />
+              <input placeholder="Order ID" value={reviewForm.order_id} onChange={e => setReviewForm({...reviewForm, order_id: e.target.value})} style={{padding: 10, border: '1px solid var(--line)', borderRadius: 8}} />
+              <textarea placeholder="Message" value={reviewForm.message} onChange={e => setReviewForm({...reviewForm, message: e.target.value})} style={{padding: 10, border: '1px solid var(--line)', borderRadius: 8, minHeight: 80}} />
+              <input placeholder="Photo URLs (comma separated)" value={reviewForm.photos} onChange={e => setReviewForm({...reviewForm, photos: e.target.value})} style={{padding: 10, border: '1px solid var(--line)', borderRadius: 8}} />
+              <button className="btn" disabled={submitting} onClick={async () => {
+                setSubmitting(true);
+                await fetch('/api/rating-reviews', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ ...reviewForm, photos: reviewForm.photos.split(',').map(s=>s.trim()).filter(Boolean), product_slug: p.slug }) });
+                setSubmitting(false);
+                setShowRate(false);
+                setReviewForm({ name: '', email: '', order_id: '', message: '', photos: '' });
+              }} style={{padding: '10px 18px', fontWeight: 700}}>{submitting ? 'Submitting...' : 'Submit'}</button>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );

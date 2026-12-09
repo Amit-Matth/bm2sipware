@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {inr} from '@/lib/format';
 
 const api = (u, m = 'GET', b) =>
@@ -18,13 +19,12 @@ const getImgUrl = (src) => {
 };
 
 const PRODUCT_HIGHLIGHTS_MAP = {
-  'White Ceramic Mug': '11 Oz, Glossy Finish, Fade Proof Print, Ceramic Mug, Full White, OEKO-TEX Certified, Box Packing, No Minimums',
-  'Black Ceramic Mug': '11 Oz, Glossy Finish, Fade Proof Print, Ceramic Mug, Full Black Color, OEKO-TEX Certified, Box Packing, No Minimums',
-  'White Enamel Mug': '11 Oz, Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print, No Minimums',
-  'Magic Mug': '11 Oz, Glossy Finish, Fade Proof Print, Ceramic Mug, Magic Mug, OEKO-TEX Certified, Box Packing, No Minimums',
-  'Colour Mug': '11 Oz, Glossy Finish, Fade Proof Print, Ceramic Mug, 8 Colors, OEKO-TEX Certified, Box Packing, No Minimums',
-  'Aluminium Sipper Bottle': '750 ml, Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly Nature, No Minimums',
-  'Steel Bottle': '25 Oz, Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, Custom Gifting, No Minimums'
+  'White Ceramic Mug': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully White, OEKO-TEX Certified, Premium Quality',
+  'Black Ceramic Mug': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality',
+  'White Enamel Mug': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print',
+  'Aluminium Sipper Bottle': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly',
+  'Steel Bottle': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable',
+  'Stainless Steel Bottle': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable'
 };
 
 function IconRefresh({size=14, color="currentColor"}) {
@@ -108,18 +108,44 @@ export default function Panel() {
   const [productTypeDropdownOpen, setProductTypeDropdownOpen] = useState(false);
   const [formHighlights, setFormHighlights] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [editingGlobal, setEditingGlobal] = useState(false);
+  const [queries, setQueries] = useState([]);
+const [customOrders, setCustomOrders] = useState([]);
+const [ratingReviews, setRatingReviews] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [globalConfig, setGlobalConfig] = useState({
+    admin_pwd: '',
+    sale_discount: 0,
+    sale_title: '',
+    bulk_discount: 0,
+    cstm_print_fee: 0,
+    gift_packing_charge: 0,
+    active_count: 0
+  });
+  const [savedGlobalConfig, setSavedGlobalConfig] = useState(null);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [o, p, c] = await Promise.all([
+      const [o, p, c, gc, q, co, rr] = await Promise.all([
         api('/api/admin/orders'),
         api('/api/admin/products'),
-        api('/api/admin/coupons')
+        api('/api/admin/coupons'),
+        api('/api/admin/global-configs'),
+        api('/api/queries'),
+        api('/api/custom-orders'),
+        api('/api/rating-reviews')
       ]);
       setO(o || []);
       setP(p || []);
       setC(c || []);
+      setQueries(q || []);
+      setCustomOrders(co || []);
+      setRatingReviews(rr || []);
+      if (gc && !gc.error) {
+        setGlobalConfig(gc);
+        setSavedGlobalConfig(gc);
+      }
     } finally {
       setLoading(false);
     }
@@ -130,13 +156,19 @@ export default function Panel() {
   }, []);
 
   useEffect(() => {
-    if (previewImg) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (!previewImg) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setPreviewImg(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [previewImg]);
 
@@ -189,7 +221,12 @@ export default function Panel() {
   };
 
   const T = ({id, children}) => (
-    <button className={'chip' + (tab === id ? ' on' : '')} onClick={() => setTab(id)}>
+    <button className={'chip' + (tab === id ? ' on' : '')} onClick={() => {
+      setTab(id);
+      setE(null);
+      if (savedGlobalConfig) setGlobalConfig(savedGlobalConfig);
+      setEditingGlobal(false);
+    }}>
       {children}
     </button>
   );
@@ -241,9 +278,10 @@ export default function Panel() {
         </div>
         <div className="chips" style={{gap: 8, flexWrap: 'wrap'}}>
           <T id="overview">Overview</T>
-          <T id="orders">Orders {orderFilter !== 'all' && `(${orderFilter})`}</T>
+          <T id="orders">Orders</T>
           <T id="products">Products</T>
-          <T id="discounts">Discounts</T>
+          <T id="queries">Queries</T>
+          <T id="globalConfigs">Global</T>
         </div>
       </div>
 
@@ -254,56 +292,23 @@ export default function Panel() {
       )}
 
       {tab === 'overview' && (
-        <div className="grid" style={{gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16}}>
-          <div className="box" style={{padding: 20}}>
-            <small style={{color: 'var(--mute)'}}>Revenue (paid)</small>
-            <h2 style={{fontSize: '1.5rem', marginTop: 4}}>{inr(rev)}</h2>
-          </div>
-          <div
-            className="box"
-            style={{padding: 20, cursor: 'pointer', transition: 'transform 0.15s'}}
-            onClick={() => { setOrderFilter('all'); setTab('orders'); }}
-            title="Click to view all orders"
-          >
-            <small style={{color: 'var(--mute)'}}>Total Orders <IconArrowUpRight /></small>
-            <h2 style={{fontSize: '1.5rem', marginTop: 4}}>{orders.length}</h2>
-          </div>
-          <div
-            className="box"
-            style={{padding: 20, cursor: 'pointer', transition: 'transform 0.15s', background: '#f4fbf7'}}
-            onClick={() => { setOrderFilter('success'); setTab('orders'); }}
-            title="Click to view successful Qikink orders"
-          >
-            <small style={{color: '#2e7d32'}}>Successful Orders <IconArrowUpRight color="#2e7d32" /></small>
-            <h2 style={{fontSize: '1.5rem', marginTop: 4, color: '#2e7d32'}}>{successfulCount}</h2>
-          </div>
-          <div
-            className="box"
-            style={{padding: 20, cursor: 'pointer', transition: 'transform 0.15s', background: '#f0f4ff'}}
-            onClick={() => { setOrderFilter('online'); setTab('orders'); }}
-            title="Click to view online prepaid orders"
-          >
-            <small style={{color: 'var(--blue)'}}>Online Orders <IconArrowUpRight color="var(--blue)" /></small>
-            <h2 style={{fontSize: '1.5rem', marginTop: 4, color: 'var(--blue)'}}>{onlineCount}</h2>
-          </div>
-          <div
-            className="box"
-            style={{padding: 20, cursor: 'pointer', transition: 'transform 0.15s'}}
-            onClick={() => { setOrderFilter('cod'); setTab('orders'); }}
-            title="Click to view COD orders"
-          >
-            <small style={{color: 'var(--mute)'}}>COD Orders <IconArrowUpRight /></small>
-            <h2 style={{fontSize: '1.5rem', marginTop: 4}}>{codCount}</h2>
-          </div>
-          <div
-            className="box"
-            style={{padding: 20, cursor: 'pointer', transition: 'transform 0.15s', background: '#fdf4f4'}}
-            onClick={() => { setOrderFilter('failed'); setTab('orders'); }}
-            title="Click to view Qikink failures"
-          >
-            <small style={{color: '#d93838'}}>Qikink Failures <IconArrowUpRight color="#d93838" /></small>
-            <h2 style={{fontSize: '1.5rem', marginTop: 4, color: '#d93838'}}>{failedCount}</h2>
-          </div>
+        <div className="grid" style={{gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16}}>
+          {[
+            { label: 'Total Orders', value: orders.length },
+            { label: 'Prepaid Orders', value: onlineCount },
+            { label: 'COD Orders', value: codCount },
+            { label: 'Cancelled(RTO) Orders', value: orders.filter(o => o.status === 'cancelled' || o.status === 'rto').length },
+            { label: 'Custom Orders', value: 0 },
+            { label: 'Total Queries', value: 0 },
+            { label: 'User Profiles', value: 0 },
+            { label: 'Active Count', value: 0 },
+            { label: 'Rating Reviews', value: 0 }
+          ].map(card => (
+            <div key={card.label} className="box" style={{padding: 20}}>
+              <small style={{color: 'var(--mute)'}}>{card.label}</small>
+              <h2 style={{fontSize: '1.5rem', marginTop: 4}}>{card.value}</h2>
+            </div>
+          ))}
         </div>
       )}
 
@@ -519,23 +524,31 @@ export default function Panel() {
       {tab === 'products' && (
         <>
           {!edit && (
-            <button className="btn" onClick={() => {
-              setE({});
-              setFormNiche('Roots');
-              setFormProductType('White Ceramic Mug');
-              setFormHighlights((PRODUCT_HIGHLIGHTS_MAP['White Ceramic Mug'] || '').split(',').map(s => s.trim()).filter(Boolean));
-              window.scrollTo({top: 0, behavior: 'smooth'});
-            }}>
-              + Add New Product
-            </button>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+              <button className="btn" onClick={() => {
+                setE({});
+                setFormNiche('Roots');
+                setFormProductType('White Ceramic Mug');
+                setFormHighlights((PRODUCT_HIGHLIGHTS_MAP['White Ceramic Mug'] || '').split(',').map(s => s.trim()).filter(Boolean));
+                window.scrollTo({top: 0, behavior: 'smooth'});
+              }}>
+                + Add New Product
+              </button>
+              <input
+                type="search"
+                value={productSearch}
+                onChange={e => setProductSearch(e.target.value)}
+                placeholder="Search by product title..."
+                style={{padding: '10px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem', minWidth: 240, background: '#fff'}}
+              />
+            </div>
           )}
 
           {edit && (
             <form className="box form" style={{margin: '20px 0', padding: 20}} onSubmit={save} encType="multipart/form-data">
-              <input type="hidden" name="id" defaultValue={edit.id || ''} />
+              <input type="hidden" name="id" defaultValue={edit._id || edit.id || ''} />
 
-              <input name="name" required placeholder="Product Name *" defaultValue={edit.name} />
-              <textarea name="description" required placeholder="Product Description *" defaultValue={edit.description} rows={3} />
+              <input name="title" required placeholder="Product Title" defaultValue={edit.title || edit.name || ''} />
 
               <div className="f2" style={{alignItems: 'start'}}>
                 <div>
@@ -574,7 +587,8 @@ export default function Panel() {
                             {id: 'Roots', label: 'Roots'},
                             {id: 'Wealth', label: 'Wealth'},
                             {id: 'Relationships', label: 'Relationships'},
-                            {id: 'Technology', label: 'Technology'}
+                            {id: 'Technology', label: 'Technology'},
+                            {id: 'Base Products', label: 'Base Products'}
                           ].map(opt => (
                             <button
                               key={opt.id}
@@ -641,10 +655,8 @@ export default function Panel() {
                             'White Ceramic Mug',
                             'Black Ceramic Mug',
                             'White Enamel Mug',
-                            'Magic Mug',
-                            'Colour Mug',
-                            'Aluminium Sipper Bottle',
-                            'Steel Bottle'
+                            'Stainless Steel Bottle',
+                            'Aluminium Sipper Bottle'
                           ].map(pt => (
                             <button
                               key={pt}
@@ -678,105 +690,30 @@ export default function Panel() {
                 </div>
               </div>
 
-              {/* Full Width Product Highlights Container with Removable Chips */}
-              <div style={{marginTop: 12, padding: '14px 16px', background: 'rgba(36,60,143,0.04)', borderRadius: 14, border: '1px solid rgba(36,60,143,0.12)'}}>
-                <input type="hidden" name="highlights_text" value={formHighlights.join(', ')} />
-                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
-                  <b style={{color: 'var(--blue)', fontSize: '0.88rem'}}><IconSparkles size={16} color="var(--blue)" />Auto Specs / Highlights Tags (Click × to remove any tag):</b>
-                  {formHighlights.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setFormHighlights((PRODUCT_HIGHLIGHTS_MAP[formProductType] || '').split(',').map(s => s.trim()).filter(Boolean))}
-                      style={{fontSize: '0.78rem', color: 'var(--blue)', background: 'none', border: 0, cursor: 'pointer', fontWeight: 700, textDecoration: 'underline'}}
-                    >
-                      Reset Default Tags
-                    </button>
-                  )}
-                </div>
-
-                <div style={{display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10}}>
-                  {formHighlights.map((tag, idx) => (
-                    <span
-                      key={idx}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '5px 12px',
-                        background: '#fff',
-                        border: '1px solid rgba(36,60,143,0.25)',
-                        color: 'var(--blue)',
-                        borderRadius: 99,
-                        fontSize: '0.82rem',
-                        fontWeight: 600,
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
-                      }}
-                    >
-                      {tag}
-                      <button
-                        type="button"
-                        onClick={() => setFormHighlights(prev => prev.filter((_, i) => i !== idx))}
-                        style={{
-                          border: 0,
-                          background: 'rgba(36,60,143,0.1)',
-                          color: 'var(--blue)',
-                          borderRadius: '50%',
-                          width: 18,
-                          height: 18,
-                          cursor: 'pointer',
-                          fontWeight: 800,
-                          display: 'grid',
-                          placeItems: 'center',
-                          padding: 0,
-                          fontSize: '0.85rem',
-                          lineHeight: 1
-                        }}
-                        title={`Remove "${tag}"`}
-                      >
-                        &times;
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              </div>
 
               <div className="f2">
-                <input name="qikink_sku" placeholder="Qikink SKU" defaultValue={edit.qikink_sku || 'UMCM-Wh-11oz'} />
-                <input name="price" type="number" required placeholder="Price ₹ *" defaultValue={edit.price} />
+                <input name="qikink_sku" required placeholder="Qikink SKU" defaultValue={edit.qikink_sku || ''} />
+                <input name="printed_price" type="number" step="any" required placeholder="Printed Price ₹" defaultValue={edit.printed_price ?? ''} />
               </div>
 
-              <div style={{display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 12px 0'}}>
-                <input type="checkbox" name="on_sale" id="on_sale" defaultChecked={edit.on_sale} style={{width: 18, height: 18, accentColor: 'var(--blue)'}} />
-                <label htmlFor="on_sale" style={{fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer'}}><IconZap size={16} color="currentColor" />Feature on Top Deals / Sale Page</label>
-              </div>
-
-              {/* 3 Asset types: Cover Image, Design, Dimensions with both URL and File upload */}
-              <div style={{display: 'grid', gridTemplateColumns: '1fr', gap: 12, background: '#f9f9f8', padding: 14, borderRadius: 12, border: '1px solid var(--line)'}}>
+              {/* Product Images & Upload Options */}
+              <div style={{display: 'grid', gridTemplateColumns: '1fr', gap: 14, background: '#f9f9f8', padding: 16, borderRadius: 12, border: '1px solid var(--line)'}}>
                 <div style={{fontWeight: 700, fontSize: '0.9rem'}}>1. Cover Image</div>
-                <div className="f2">
-                  <input name="cover_image_url" placeholder="Cover Image URL (ImageKit)" defaultValue={edit.cover_image_url || ''} />
-                  <label style={{fontSize: '0.85rem', fontWeight: 600}}>
-                    Or Choose File:
-                    <input name="cover_image_file" type="file" accept="image/*" style={{marginTop: 4, display: 'block'}} />
-                  </label>
+                <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center'}}>
+                  <input name="cover_image_url" placeholder="Cover Image URL" defaultValue={edit.cover_img || edit.cover_image_url || ''} />
+                  <input type="file" name="cover_image_file" accept="image/*" style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
                 </div>
 
-                <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>2. Print-ready Design</div>
-                <div className="f2">
-                  <input name="design_url" placeholder="Print-ready Design URL (ImageKit)" defaultValue={edit.design_url || ''} />
-                  <label style={{fontSize: '0.85rem', fontWeight: 600}}>
-                    Or Choose File:
-                    <input name="design_file" type="file" accept="image/*" style={{marginTop: 4, display: 'block'}} />
-                  </label>
+                <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>2. Design Image</div>
+                <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center'}}>
+                  <input name="design_url" placeholder="Design Image URL" defaultValue={edit.design_img || edit.design_url || ''} />
+                  <input type="file" name="design_file" accept="image/*" style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
                 </div>
 
-                <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>3. Dimensions / Spec</div>
-                <div className="f2">
-                  <input name="dimensions_url" placeholder="Dimensions / Spec URL (ImageKit)" defaultValue={edit.dimensions_url || ''} />
-                  <label style={{fontSize: '0.85rem', fontWeight: 600}}>
-                    Or Choose File:
-                    <input name="dimensions_file" type="file" accept="image/*" style={{marginTop: 4, display: 'block'}} />
-                  </label>
+                <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>3. Other/Additional Product Images</div>
+                <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center'}}>
+                  <input name="other_pics_text" placeholder="Other Pics URLs (comma-separated)" defaultValue={edit.other_pics?.join(', ') || edit.images?.join(', ') || ''} />
+                  <input type="file" name="files" accept="image/*" multiple style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
                 </div>
               </div>
 
@@ -793,12 +730,6 @@ export default function Panel() {
                 </div>
               )}
 
-              <input name="images_text" placeholder="Additional ImageKit Image URLs (comma-separated)" defaultValue={edit.images?.join(', ') || ''} />
-
-              <label style={{fontSize: '0.9rem', fontWeight: 600}}>
-                Or Upload Multiple Mockup Files (Auto-uploaded to ImageKit)
-                <input name="files" type="file" accept="image/*" multiple style={{marginTop: 6}} />
-              </label>
 
               <div style={{display: 'flex', gap: 10, marginTop: 16}}>
                 <button className="btn" disabled={saving} style={{padding: '10px 24px', opacity: saving ? 0.6 : 1}}>
@@ -811,257 +742,194 @@ export default function Panel() {
             </form>
           )}
 
+          {!edit && (
           <div style={{overflowX: 'auto', background: '#fff', borderRadius: 16, border: '1px solid var(--line)', marginTop: 20}}>
             <table style={{minWidth: 540}}>
               <thead>
                 <tr>
-                  <th>Image</th>
-                  <th>Product</th>
-                  <th>Niche</th>
-                  <th>Price</th>
-                  <th>Actions</th>
+                  <th style={{width: 68}}>Image</th>
+                  <th style={{width: 76, whiteSpace: 'nowrap'}}>Price</th>
+                  <th>Product Title</th>
+                  <th style={{width: 210, textAlign: 'center', whiteSpace: 'nowrap'}}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {prods.map(p => (
-                  <tr key={p.id}>
+                {prods
+                  .filter(p => !productSearch.trim() || (p.title || p.name || '').toLowerCase().includes(productSearch.trim().toLowerCase()))
+                  .map(p => (
+                  <tr key={p._id || p.id}>
                     <td>
                       <img
-                        src={getImgUrl(p.images?.[0])}
-                        alt={p.name}
-                        onClick={() => setPreviewImg(getImgUrl(p.images?.[0]))}
+                        src={getImgUrl(p.cover_img || p.cover_image_url || p.images?.[0])}
+                        alt={p.title || p.name}
+                        onClick={() => setPreviewImg(getImgUrl(p.cover_img || p.cover_image_url || p.images?.[0]))}
                         title="Click to view full image preview"
                         style={{width: 42, height: 42, objectFit: 'cover', borderRadius: 8, background: '#eee', cursor: 'pointer', transition: 'transform 0.2s'}}
                         onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
                         onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
                       />
                     </td>
-                    <td><b>{p.name || p.title || 'Untitled Product'}</b></td>
-                    <td><span className="chip" style={{padding: '4px 10px', fontSize: '0.8rem', background: 'rgba(36,60,143,0.08)', color: 'var(--blue)', border: 0}}>{p.niche || 'Original Sipware'}</span></td>
-                    <td>{inr(p.price)}</td>
-                    <td>
-                      <button className="link" onClick={() => {
-                        setE(p);
-                        setFormNiche(p.niche || 'Roots');
-                        const pt = p.product_type || 'White Ceramic Mug';
-                        setFormProductType(pt);
-                        const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
-                        setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
-                        window.scrollTo({top: 0, behavior: 'smooth'});
-                      }}>
-                        Edit
-                      </button>{' '}
-                      ·{' '}
-                      <button
-                        className="link"
-                        onClick={async () => {
-                          if (confirm('Delete this product?')) {
-                            await api('/api/admin/products', 'DELETE', {id: p.id});
-                            load();
-                          }
-                        }}
-                      >
-                        Delete
-                      </button>
+                    <td style={{whiteSpace: 'nowrap'}}>{inr(p.printed_price ?? p.price ?? 0)}</td>
+                    <td><b>{p.title || p.name || 'Untitled Product'}</b></td>
+                    <td style={{textAlign: 'center', whiteSpace: 'nowrap'}}>
+                      <div style={{display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center'}}>
+                        <button type="button" onClick={() => {
+                          setE(p);
+                          setFormNiche(p.niche || 'Roots');
+                          const pt = p.product_type || 'White Ceramic Mug';
+                          setFormProductType(pt);
+                          const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
+                          setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
+                          window.scrollTo({top: 0, behavior: 'smooth'});
+                        }} style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: 'rgba(36,60,143,0.08)', color: 'var(--blue)', border: '1px solid rgba(36,60,143,0.18)'}}>
+                          Edit
+                        </button>
+                        <button type="button" onClick={() => {
+                          const { _id, id, ...cloned } = p;
+                          setE(cloned);
+                          setFormNiche(p.niche || 'Roots');
+                          const pt = p.product_type || 'White Ceramic Mug';
+                          setFormProductType(pt);
+                          const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
+                          setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
+                          window.scrollTo({top: 0, behavior: 'smooth'});
+                        }} style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--line)'}}>
+                          Clone
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (confirm('Delete this product?')) {
+                              await api('/api/admin/products', 'DELETE', {id: p._id || p.id});
+                              load();
+                            }
+                          }}
+                          style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca'}}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          )}
         </>
       )}
 
-      {tab === 'discounts' && (
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24, width: '100%'}}>
-          {/* Left Column: Form */}
-          <div style={{background: '#fff', padding: 28, borderRadius: 20, border: '1px solid var(--line)'}}>
-            <h3 style={{fontSize: '1.25rem', fontWeight: 800, marginBottom: 6}}><IconZap size={20} color="currentColor" />Create New Sale Event</h3>
-            <p style={{color: 'var(--mute)', fontSize: '0.88rem', marginBottom: 20, lineHeight: 1.5}}>
-              Configure the active promotional sale banner text and discount percentage across the store.
-            </p>
+      {tab === 'queries' && (
+        <div style={{display: 'grid', gap: 20}}>
+          {[
+            { title: 'Contacts / Queries', data: queries },
+            { title: 'Custom Orders', data: customOrders },
+            { title: 'Rating Reviews', data: ratingReviews }
+          ].map(section => (
+            <div key={section.title} style={{background: '#fff', padding: 20, borderRadius: 16, border: '1px solid var(--line)', overflowX: 'auto'}}>
+              <h3 style={{marginBottom: 12}}>{section.title}</h3>
+              {section.data.length ? (
+                <table style={{width: '100%', minWidth: 600}}>
+                  <thead><tr>{Object.keys(section.data[0]).map(k => <th key={k}>{k}</th>)}</tr></thead>
+                  <tbody>{section.data.map((row, i) => <tr key={i}>{Object.values(row).map((v, j) => <td key={j}>{String(v)}</td>)}</tr>)}</tbody>
+                </table>
+              ) : <p style={{color: 'var(--mute)'}}>No data found.</p>}
+            </div>
+          ))}
+        </div>
+      )}
 
+      {tab === 'globalConfigs' && (
+        <div style={{background: '#fff', padding: 28, borderRadius: 20, border: '1px solid var(--line)', width: '100%'}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12}}>
+            <div>
+              <h3 style={{fontSize: '1.25rem', fontWeight: 800, margin: '0 0 4px'}}>Global Settings</h3>
+              <p style={{color: 'var(--mute)', fontSize: '0.88rem', margin: 0}}>Manage your store&apos;s global discounts and fees.</p>
+            </div>
+            {!editingGlobal && (
+              <button type="button" className="btn" onClick={() => { setSavedGlobalConfig(globalConfig); setEditingGlobal(true); }} style={{padding: '10px 22px', borderRadius: 12}}>
+                Edit
+              </button>
+            )}
+          </div>
+
+          {!editingGlobal ? (
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 14}}>
+              {[
+                { label: 'Sale Title', value: globalConfig.sale_title || 'Not set' },
+                { label: 'General Discount', value: `₹${globalConfig.gen_discount ?? 0}` },
+                { label: 'Sale Discount', value: `₹${globalConfig.sale_discount ?? 0}` },
+                { label: 'Bulk Discount', value: `₹${globalConfig.bulk_discount ?? 0}` },
+                { label: 'Custom Print Fee', value: `₹${globalConfig.cstm_print_fee ?? 0}` },
+                { label: 'Gift Packing Charge', value: `₹${globalConfig.gift_packing_charge ?? 0}` }
+              ].map(item => (
+                <div key={item.label} style={{background: 'var(--bg)', padding: '14px 16px', borderRadius: 14, border: '1px solid var(--line)'}}>
+                  <div style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--mute)', marginBottom: 4}}>{item.label}</div>
+                  <div style={{fontSize: '1.05rem', fontWeight: 800, color: 'var(--ink)'}}>{item.value}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
             <form onSubmit={async (e) => {
               e.preventDefault();
-              const fd = new FormData(e.currentTarget);
-              const newSale = {
-                id: Date.now().toString(),
-                title: fd.get('title'),
-                percent: Number(fd.get('percent')) || 10,
-                subtitle: fd.get('subtitle'),
-                active: true
-              };
-              let existing = [];
-              try { existing = JSON.parse(localStorage.getItem('salesList') || '[]'); } catch {}
-              const updated = [newSale, ...existing.map(s => ({...s, active: false}))];
+              setSaving(true);
               try {
-                localStorage.setItem('salesList', JSON.stringify(updated));
-                localStorage.setItem('saleBannerSettings', JSON.stringify({
-                  title: newSale.title,
-                  subtitle: newSale.subtitle,
-                  percent: newSale.percent
-                }));
-                alert('New Sale Event created and activated successfully!');
-                e.currentTarget.reset();
-              } catch {
-                alert('Saved successfully!');
+                const r = await api('/api/admin/global-configs', 'POST', globalConfig);
+                if (r && r.ok) {
+                  setSavedGlobalConfig(r.config || globalConfig);
+                  setEditingGlobal(false);
+                } else {
+                  alert(r?.error || 'Failed to save Global Settings');
+                }
+              } finally {
+                setSaving(false);
               }
-            }} style={{display: 'grid', gap: 14}}>
+            }} style={{display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16}}>
               <div>
-                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Sale Event Title</label>
-                <input name="title" placeholder="e.g. Mega Vibe Sale — Flat 10% OFF" required style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
+                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Sale Title</label>
+                <input required value={globalConfig.sale_title || ''} onChange={e => setGlobalConfig({...globalConfig, sale_title: e.target.value})} placeholder="e.g. Mega Vibe Sale" style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
               </div>
               <div>
-                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Discount Percentage (%)</label>
-                <input name="percent" type="number" min="1" max="100" defaultValue="10" required style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
+                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>General Discount (₹)</label>
+                <input required type="number" step="any" value={globalConfig.gen_discount ?? ''} onChange={e => setGlobalConfig({...globalConfig, gen_discount: e.target.value === '' ? '' : Number(e.target.value)})} style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
               </div>
               <div>
-                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Subtitle / Description</label>
-                <input name="subtitle" placeholder="e.g. Direct 10% OFF applied automatically!" required style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
+                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Sale Discount (₹)</label>
+                <input required type="number" step="any" value={globalConfig.sale_discount ?? ''} onChange={e => setGlobalConfig({...globalConfig, sale_discount: e.target.value === '' ? '' : Number(e.target.value)})} style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
               </div>
-              <button className="btn" style={{padding: '12px 24px', marginTop: 6, width: '100%', borderRadius: 12}}>+ Create &amp; Activate Sale Event</button>
+              <div>
+                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Bulk Discount (₹)</label>
+                <input required type="number" step="any" value={globalConfig.bulk_discount ?? ''} onChange={e => setGlobalConfig({...globalConfig, bulk_discount: e.target.value === '' ? '' : Number(e.target.value)})} style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
+              </div>
+              <div>
+                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Custom Print Fee (₹)</label>
+                <input required type="number" step="any" value={globalConfig.cstm_print_fee ?? ''} onChange={e => setGlobalConfig({...globalConfig, cstm_print_fee: e.target.value === '' ? '' : Number(e.target.value)})} style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
+              </div>
+              <div>
+                <label style={{fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: 4}}>Gift Packing Charge (₹)</label>
+                <input required type="number" step="any" value={globalConfig.gift_packing_charge ?? ''} onChange={e => setGlobalConfig({...globalConfig, gift_packing_charge: e.target.value === '' ? '' : Number(e.target.value)})} style={{width: '100%', padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.92rem'}} />
+              </div>
+              <div style={{gridColumn: '1 / -1', marginTop: 6, display: 'flex', gap: 10}}>
+                <button disabled={saving} className="btn" style={{padding: '12px 28px', borderRadius: 12}}>
+                  {saving ? 'Saving...' : 'Save Changes'}
+                </button>
+                <button type="button" className="btn ghost" onClick={() => { if (savedGlobalConfig) setGlobalConfig(savedGlobalConfig); setEditingGlobal(false); }} style={{padding: '12px 22px', borderRadius: 12}}>
+                  Cancel
+                </button>
+              </div>
             </form>
-          </div>
-
-          {/* Right Column: Live Storefront Preview & Controls */}
-          <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
-            {/* Live Banner Preview Box */}
-            <div style={{background: '#fff', padding: 24, borderRadius: 20, border: '1px solid var(--line)'}}>
-              <div style={{fontSize: '0.8rem', fontWeight: 800, color: 'var(--blue)', textTransform: 'uppercase', letterSpacing: '.05em', marginBottom: 14}}>
-                <IconSparkles size={16} color="var(--blue)" />Live Store Banner Preview
-              </div>
-
-              <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
-                {/* Sale Info Badge */}
-                <div
-                  style={{
-                    background: 'linear-gradient(135deg, var(--blue), #16202B)',
-                    color: '#fff',
-                    padding: '8px 16px',
-                    borderRadius: 99,
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6
-                  }}
-                >
-                  <IconZap size={16} color="#fff" />
-                  <span>Mega Vibe Sale &mdash; Flat 10% OFF &bull; <span style={{opacity: 0.9, fontWeight: 500}}>Direct 10% OFF</span></span>
-                </div>
-
-                {/* Heavy Discount Products CTA Button */}
-                <div
-                  style={{
-                    background: 'var(--blue)',
-                    color: '#fff',
-                    padding: '8px 16px',
-                    borderRadius: 99,
-                    fontSize: '0.82rem',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    boxShadow: '0 4px 14px rgba(36, 60, 143, 0.35)'
-                  }}
-                >
-                  <IconFlame size={16} color="#fff" />Heavy Discount Products &rarr;
-                </div>
-              </div>
-            </div>
-
-            {/* General Discount Info Box */}
-            <div style={{background: 'rgba(36,60,143,0.04)', padding: 20, borderRadius: 20, border: '1px solid rgba(36,60,143,0.12)', fontSize: '0.88rem', color: 'var(--ink)'}}>
-              <b style={{color: 'var(--blue)', fontSize: '0.92rem', display: 'block', marginBottom: 6}}><IconTag size={18} color="var(--blue)" />Automatic Direct Discounts Active</b>
-              <p style={{margin: 0, color: 'var(--mute)', lineHeight: 1.5}}>
-                Every product listed in your store automatically displays a 10% strikethrough original price, giving buyers an immediate direct discount without needing any promo codes.
-              </p>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
       {/* Full Image Preview Lightbox Modal */}
-      {previewImg && (
-        <div
-          onClick={() => setPreviewImg(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.8)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 99999,
-            padding: 16
-          }}
-        >
-          <div
-            onClick={e => e.stopPropagation()}
-            style={{
-              position: 'relative',
-              background: '#fff',
-              padding: 20,
-              borderRadius: 20,
-              maxWidth: 520,
-              width: '100%',
-              maxHeight: '90vh',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              border: '1px solid var(--line)',
-              boxShadow: '0 25px 60px rgba(0,0,0,0.4)',
-              boxSizing: 'border-box'
-            }}
-          >
-            <button
-              onClick={() => setPreviewImg(null)}
-              style={{
-                position: 'absolute',
-                top: 12,
-                right: 12,
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
-                background: 'var(--bg)',
-                border: '1px solid var(--line)',
-                fontSize: '1.2rem',
-                cursor: 'pointer',
-                display: 'grid',
-                placeItems: 'center',
-                fontWeight: 700,
-                color: 'var(--ink)',
-                zIndex: 10
-              }}
-            >
-              &times;
-            </button>
-            <img
-              src={getImgUrl(previewImg)}
-              alt="Full Product Preview"
-              style={{
-                width: '100%',
-                maxHeight: '65vh',
-                objectFit: 'contain',
-                borderRadius: 12,
-                background: '#fff',
-                marginBottom: 12
-              }}
-            />
-            <div style={{fontSize: '0.88rem', fontWeight: 600, color: 'var(--ink)'}}>
-              Product Image Preview
-            </div>
-          </div>
-        </div>
+      {previewImg && createPortal(
+        <div style={{position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", background: "rgba(0, 0, 0, 0.85)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 24, boxSizing: "border-box"}}>
+          <button type="button" aria-label="Close fullscreen image" onClick={() => setPreviewImg(null)} style={{position: "fixed", top: 20, right: 24, width: 42, height: 42, borderRadius: "50%", border: "none", background: "rgba(255, 255, 255, 0.15)", color: "#fff", fontSize: "1.5rem", lineHeight: 1, cursor: "pointer", display: "grid", placeItems: "center"}}>&times;</button>
+          <img src={getImgUrl(previewImg)} alt="Full preview" style={{maxWidth: "90vw", maxHeight: "90vh", objectFit: "contain", borderRadius: 12}} />
+        </div>,
+        document.body
       )}
-
-      <style jsx global>{`
-        @keyframes loadingBar {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(250%); }
-        }
-      `}</style>
     </div>
   );
 }

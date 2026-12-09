@@ -35,47 +35,41 @@ export default async function Product({params}) {
       <Buy p={p}/>
 
       {/* First Section: Same Design on Other Products */}
-      {sameDesignItems.length > 0 && (
-        <section style={{paddingTop: 48, paddingBottom: 36}}>
+      <section style={{paddingTop: 48, paddingBottom: 36}}>
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, gap: 16, flexWrap: 'wrap'}}>
             <div>
               <h2 style={{fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 800, margin: '0 0 4px'}}>Same Design on Other Products</h2>
               <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>Get this artwork printed on mugs, enamel cups, or water bottles</p>
             </div>
-            {combinedSameDesign.length > 4 && (
-              <Link href="/shop" className="btn ghost" style={{padding: '8px 20px', fontSize: '0.88rem', borderRadius: 99}}>
-                View All &rarr;
-              </Link>
-            )}
           </div>
-          <div className="grid">
-            {sameDesignItems.map(r => (
-              <ProductCard key={r.id || r.slug} p={r}/>
-            ))}
-          </div>
+          {sameDesignItems.length > 0 ? (
+            <div className="grid">
+              {sameDesignItems.map(r => (
+                <ProductCard key={r.id || r.slug} p={r}/>
+              ))}
+            </div>
+          ) : (
+            <p style={{color: 'var(--mute)'}}>No products found.</p>
+          )}
         </section>
-      )}
 
       {/* Second Section: You May Also Like */}
-      {youMayLikeItems.length > 0 && (
-        <section style={{paddingTop: 24, paddingBottom: 64, borderTop: '1px solid var(--line)'}}>
+      <section style={{paddingTop: 24, paddingBottom: 64, borderTop: '1px solid var(--line)'}}>
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, gap: 16, flexWrap: 'wrap'}}>
             <div>
               <h2 style={{fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 800, margin: 0}}>You May Also Like</h2>
             </div>
-            {combinedYouMayLike.length > 4 && (
-              <Link href={`/shop?niche=${encodeURIComponent(p.niche || '')}`} className="btn ghost" style={{padding: '8px 20px', fontSize: '0.88rem', borderRadius: 99}}>
-                View All &rarr;
-              </Link>
-            )}
           </div>
-          <div className="grid">
-            {youMayLikeItems.map(r => (
-              <ProductCard key={r.id || r.slug} p={r}/>
-            ))}
-          </div>
+          {youMayLikeItems.length > 0 ? (
+            <div className="grid">
+              {youMayLikeItems.map(r => (
+                <ProductCard key={r.id || r.slug} p={r}/>
+              ))}
+            </div>
+          ) : (
+            <p style={{color: 'var(--mute)'}}>No products found.</p>
+          )}
         </section>
-      )}
     </div>
   );
 }

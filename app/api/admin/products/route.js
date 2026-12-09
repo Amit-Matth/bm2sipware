@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import crypto from 'crypto';
+import { ObjectId } from 'mongodb';
 import {isAdmin} from '@/lib/admin';
 import {col,list,now} from '@/lib/db';
 import {uploadImage} from '@/lib/upload';
@@ -7,13 +7,21 @@ import {uploadImage} from '@/lib/upload';
 const deny=()=>NextResponse.json({error:'Unauthorized'},{status:401});
 
 const PRODUCT_SPECS_MAP = {
-  'White Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Features': 'Full White, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Features': 'Full Black Color, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Features': 'Dishwasher Safe, OEKO-TEX Certified, No Minimums' },
-  'Magic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Thermal Ceramic', 'Features': 'Magic Mug, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'Colour Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Features': '8 Colors, OEKO-TEX Certified, Box Packing, No Minimums' },
-  'Aluminium Sipper Bottle': { 'Capacity': '750 ml', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Features': 'Clip Cap, OEKO-TEX Certified, Eco-Friendly Nature, No Minimums' },
-  'Steel Bottle': { 'Capacity': '25 Oz', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Leak Proof, BPA Free, Eco Friendly, Custom Gifting, No Minimums' }
+  'White Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Features': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully White, OEKO-TEX Certified, Premium Quality' },
+  'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Features': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality' },
+  'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Features': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print' },
+  'Aluminium Sipper Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Features': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly' },
+  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' },
+  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' }
+};
+
+const PRODUCT_DESCRIPTIONS_MAP = {
+  'White Ceramic Mug': 'A timeless staple for every home kitchen and office desk, this classic white ceramic mug combines everyday comfort with a smooth glossy finish. Printed with OEKO-TEX certified original EPSON sublimation inks, it delivers sharp, long-lasting artwork with a fade-proof guarantee.',
+  'Black Ceramic Mug': 'Sleek, bold, and made for lovers of minimalist aesthetics, this premium black ceramic mug features a rich, fully black glossy finish. Printed using OEKO-TEX certified original EPSON sublimation inks, your custom design pops with vibrant clarity and comes backed by a fade-proof guarantee.',
+  'White Enamel Mug': 'Built for durability and everyday adventure, our White Enamel Mug features a tough, chip- and scratch-resistant enamel coating over sturdy stainless steel. Lightweight, shatterproof, and dishwasher-safe, it is the ideal companion for camping, hiking, traveling, or your daily morning brew—finished with a fade-proof print that lasts.',
+  'Steel Bottle': 'Crafted from premium 304 food-grade stainless steel, this sleek water bottle is built for everyday hydration on the go. Precision-engraved for a permanent, wear-resistant finish, it is completely leak-proof, BPA-free, and eco-friendly—making it a reliable, sustainable choice for work, travel, or gifting.',
+  'Stainless Steel Bottle': 'Crafted from premium 304 food-grade stainless steel, this sleek water bottle is built for everyday hydration on the go. Precision-engraved for a permanent, wear-resistant finish, it is completely leak-proof, BPA-free, and eco-friendly—making it a reliable, sustainable choice for work, travel, or gifting.',
+  'Aluminium Sipper Bottle': 'Ditch single-use plastics in style with our lightweight, eco-friendly Aluminium Sipper Bottle. Featuring a convenient carabiner clip cap and a vibrant glossy finish, each bottle is printed with original EPSON sublimation inks for a crisp, fade-proof design that stands out everywhere you go.'
 };
 
 export async function GET(){
@@ -26,87 +34,76 @@ export async function POST(req){
   const f=await req.formData();
 
   try {
+    const id = f.get('id');
+    const productType = String(f.get('product_type') || 'White Ceramic Mug');
+    const title = String(f.get('title') || f.get('name') || '');
+    const slug = title ? title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : 'product-' + Date.now();
+    const productFolder = `/products/${slug}`;
+
     let coverUrl = f.get('cover_image_url') || '';
     const coverFile = f.get('cover_image_file');
     if (coverFile && typeof coverFile === 'object' && coverFile.size > 0) {
-      coverUrl = await uploadImage(coverFile);
+      coverUrl = await uploadImage(coverFile, productFolder);
     }
 
     let designUrl = f.get('design_url') || '';
     const designFile = f.get('design_file');
     if (designFile && typeof designFile === 'object' && designFile.size > 0) {
-      designUrl = await uploadImage(designFile);
+      designUrl = await uploadImage(designFile, productFolder);
     }
 
     let dimensionsUrl = f.get('dimensions_url') || '';
     const dimensionsFile = f.get('dimensions_file');
     if (dimensionsFile && typeof dimensionsFile === 'object' && dimensionsFile.size > 0) {
-      dimensionsUrl = await uploadImage(dimensionsFile);
+      dimensionsUrl = await uploadImage(dimensionsFile, productFolder);
     }
 
     const imgs = [];
     for(const file of f.getAll('files')){
       if(file && typeof file === 'object' && file.size > 0) {
-        imgs.push(await uploadImage(file));
+        imgs.push(await uploadImage(file, productFolder));
       }
     }
 
-    const id=f.get('id');
-    const productType = f.get('product_type') || 'White Ceramic Mug';
-    const name = f.get('name');
-    const slug = name ? name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') : 'product-' + Date.now();
+    const otherPicsText = String(f.get('other_pics_text') || f.get('images_text') || '');
+    const other_pics = [];
+    if (otherPicsText) {
+      for (const s of otherPicsText.split(',').map(x => x.trim()).filter(Boolean)) {
+        if (!other_pics.includes(s)) other_pics.push(s);
+      }
+    }
+    for (const img of imgs) {
+      if (!other_pics.includes(img)) other_pics.push(img);
+    }
 
-    const highlightsText = f.get('highlights_text');
-    const defaultSpecs = PRODUCT_SPECS_MAP[productType] || { 'Material': 'Ceramic', 'Print': 'HD Sublimation', 'Capacity': '325ml', 'Care': 'Dishwasher & microwave safe' };
+    const gc = await (await col('globalConfigs')).findOne({}, { projection: { _id: 0, gen_discount: 1, sale_discount: 1 } });
+    const printed_price = Number(f.get('printed_price')) || 0;
+    const discount_price = (Number(gc?.gen_discount) || 0) + (Number(gc?.sale_discount) || 0);
+    const original_price = Math.max(0, printed_price - discount_price);
 
-    const rawPrice = +f.get('price') || 499;
-    const compare_at_price = Math.round(rawPrice * 1.10);
-
-    const row={
-      name,
+    const row = {
+      title,
       slug,
-      description: f.get('description'),
-      category: productType,
-      niche: f.get('niche') || 'Roots',
+      description: PRODUCT_DESCRIPTIONS_MAP[productType] || PRODUCT_DESCRIPTIONS_MAP['White Ceramic Mug'],
+      niche: String(f.get('niche') || 'Roots'),
       product_type: productType,
-      price: rawPrice,
-      compare_at_price,
-      qikink_sku: f.get('qikink_sku') || 'UMCM-Wh-11oz',
-      design_url: designUrl || coverUrl,
-      dimensions_url: dimensionsUrl,
-      cover_image_url: coverUrl,
-      active: true,
-      featured: true,
-      on_sale: f.get('on_sale') === 'on',
-      specs: highlightsText !== null && highlightsText !== undefined ? { ...defaultSpecs, 'Highlights': highlightsText } : defaultSpecs
+      printed_price,
+      original_price,
+      discount_price,
+      qikink_sku: String(f.get('qikink_sku') || 'UMCM-Wh-11oz'),
+      cover_img: coverUrl,
+      design_img: designUrl || coverUrl,
+      other_pics,
+      specs: PRODUCT_SPECS_MAP[productType] || PRODUCT_SPECS_MAP['White Ceramic Mug']
     };
 
-    const allImages = [];
-    if (coverUrl) allImages.push(coverUrl);
-    if (designUrl && !allImages.includes(designUrl)) allImages.push(designUrl);
-    if (dimensionsUrl && !allImages.includes(dimensionsUrl)) allImages.push(dimensionsUrl);
-
-    const imagesText = f.get('images_text');
-    if (imagesText) {
-      const extra = imagesText.split(',').map(s => s.trim()).filter(Boolean);
-      for (const e of extra) {
-        if (!allImages.includes(e)) allImages.push(e);
-      }
-    } else if (imgs.length > 0) {
-      for (const img of imgs) {
-        if (!allImages.includes(img)) allImages.push(img);
-      }
-    }
-
-    row.images = allImages.length > 0 ? allImages : (coverUrl ? [coverUrl] : []);
-
-    const c=await col('products');
-    if(id) {
-      await c.updateOne({id},{$set:row});
+    const c = await col('products');
+    if (id) {
+      await c.updateOne({ _id: new ObjectId(id) }, { $set: row });
     } else {
       await c.insertOne({
-        id: crypto.randomUUID(),
-        sold: 0,
+        ratings: 0,
+        reviews: [],
         created_at: now(),
         ...row
       });
@@ -120,6 +117,6 @@ export async function POST(req){
 export async function DELETE(req){
   if(!isAdmin())return deny();
   const{id}=await req.json();
-  await(await col('products')).deleteOne({id});
+  await(await col('products')).deleteOne({_id: new ObjectId(id)});
   return NextResponse.json({ok:true});
 }

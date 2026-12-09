@@ -1,45 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import {useState, useEffect} from 'react';
+import {useState} from 'react';
 import {inr} from '@/lib/format';
 
 export const Img = ({src, alt, ...p}) => {
-  const [imgSrc, setImgSrc] = useState(null);
-  const [useFallback, setUseFallback] = useState(false);
-
-  useEffect(() => {
-    setUseFallback(false);
-    if (!src) {
-      setImgSrc(null);
-      return;
-    }
-    const urlEndpoint = 'https://ik.imagekit.io/bm2sipware';
-    if (src.includes('ik.imagekit.io')) {
-      setImgSrc(src);
-    } else if (src.startsWith('/')) {
-      setImgSrc(`${urlEndpoint}${src}`);
-    } else if (!src.startsWith('http')) {
-      setImgSrc(`${urlEndpoint}/${src}`);
-    } else {
-      setImgSrc(src);
-    }
-  }, [src]);
-
-  if (!src || !imgSrc) return <div className="ph" role="img" aria-label={alt}>☕</div>;
-
-  const currentSrc = useFallback ? src : imgSrc;
-
   return (
     <img
-      src={currentSrc}
+      src={src}
       alt={alt}
       loading="lazy"
-      onError={() => {
-        if (!useFallback) {
-          setUseFallback(true);
-        }
-      }}
       {...p}
     />
   );
@@ -50,13 +20,17 @@ export default function ProductCard({p}){
   const [hovered, setHovered] = useState(false);
   const [navigating, setNavigating] = useState(false);
 
-  const title = p.name || p.title || 'Mug';
-  const price = p.price || 0;
-  const compare = p.compare_at_price || p.compare_price || 0;
+  const title = p.title || p.name || 'Mug';
+  const originalPrice = p.original_price || p.price || 0;
+  const printedPrice = p.printed_price || p.price || 0;
+  const discountPrice = p.discount_price || p.sale_price || printedPrice;
   const niche = p.niche || 'Roots';
 
-  const defaultImg = p.images?.[0];
-  const designImg = p.design_url || p.images?.[1];
+  const defaultImg = p.cover_img;
+  const designImg = p.design_img;
+
+  const hasDiscount = discountPrice < printedPrice;
+  const discountPct = hasDiscount ? Math.round(((printedPrice - discountPrice) / printedPrice) * 100) : 0;
 
   return (
     <article
@@ -100,29 +74,27 @@ export default function ProductCard({p}){
               </div>
             )}
           </Link>
+        </div>
 
-          {p.niche && (
+        {/* Niche badge - below image, above title */}
+        {p.niche && (
+          <div style={{marginTop: 10, marginBottom: 4}}>
             <span
               style={{
-                position: 'absolute',
-                top: 12,
-                left: 12,
-                fontSize: '0.72rem',
+                fontSize: '0.7rem',
                 fontWeight: 700,
-                color: 'var(--blue)',
-                background: 'rgba(255,255,255,0.92)',
-                backdropFilter: 'blur(8px)',
-                padding: '4px 12px',
+                color: '#fff',
+                background: 'var(--blue)',
+                padding: '3px 10px',
                 borderRadius: 99,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
                 letterSpacing: '.03em',
-                pointerEvents: 'none'
+                textTransform: 'uppercase'
               }}
             >
               {p.niche}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Card Info Section with Padding */}
         <div style={{padding: '16px 16px 16px 16px'}}>
@@ -144,12 +116,25 @@ export default function ProductCard({p}){
             {title}
           </Link>
 
-          <div style={{display: 'flex', alignItems: 'baseline', gap: 8}}>
+          <div style={{display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap'}}>
             <span style={{fontSize: '1.2rem', fontWeight: 800, color: 'var(--blue)'}}>
-              {inr(price)}
+              {inr(originalPrice)}
             </span>
-            {compare > price && (
-              <s style={{color: 'var(--mute)', fontSize: '0.88rem'}}>{inr(compare)}</s>
+            {hasDiscount && (
+              <s style={{color: 'var(--mute)', fontSize: '0.88rem'}}>{inr(printedPrice)}</s>
+            )}
+            {hasDiscount && (
+              <span style={{
+                background: 'var(--blue)',
+                color: '#fff',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                padding: '2px 8px',
+                borderRadius: 99,
+                lineHeight: 1
+              }}>
+                {discountPct}% OFF
+              </span>
             )}
           </div>
         </div>

@@ -11,14 +11,17 @@ export default function Shop() {
   const [loading, setLoading] = useState(true);
   const [selectedNiches, setSelectedNiches] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
-  const [sort, setSort] = useState('pop');
+  const [sort, setSort] = useState('low');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [banner, setBanner] = useState({
     title: 'Mega Vibe Sale — Flat 10% OFF',
     subtitle: 'Direct 10% OFF applied automatically on all products!'
   });
-  const {add} = useCart();
+  const [shareTag, setShareTag] = useState('');
+  const [saleTitle, setSaleTitle] = useState('');
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 4;
 
   useEffect(() => {
     try {
@@ -34,6 +37,16 @@ export default function Shop() {
       })
       .catch(() => setLoading(false));
 
+    fetch('/api/globalConfigs')
+      .then(r => r.json())
+      .then(data => {
+        if (data) {
+          if (data.shareTag) setShareTag(data.shareTag);
+          if (data.sale_title) setSaleTitle(data.sale_title);
+        }
+      })
+      .catch(() => {});
+
     const params = new URLSearchParams(location.search);
     if (params.get('cat')) setSelectedNiches([params.get('cat')]);
     if (params.get('niche')) setSelectedNiches([params.get('niche')]);
@@ -43,24 +56,21 @@ export default function Shop() {
     { label: 'Roots', value: 'Roots' },
     { label: 'Wealth', value: 'Wealth' },
     { label: 'Relationships', value: 'Relationships' },
-    { label: 'Technology', value: 'Technology' }
+    { label: 'Technology', value: 'Technology' },
+    { label: 'Base Products', value: 'Base Products' }
   ];
 
   const productTypes = [
-    { label: 'White Ceramic Mug', value: 'White Ceramic Coffee Mug' },
-    { label: 'Black Ceramic Mug', value: 'Black Ceramic Coffee Mug' },
+    { label: 'White Ceramic Mug', value: 'White Ceramic Mug' },
+    { label: 'Black Ceramic Mug', value: 'Black Ceramic Mug' },
     { label: 'White Enamel Mug', value: 'White Enamel Mug' },
-    { label: 'Magic Mug', value: 'Magic Ceramic Coffee Mug' },
-    { label: 'Colour Mug', value: 'Colour Ceramic Coffee Mug' },
-    { label: 'Aluminium Sipper Bottle', value: 'Aluminium Sipper Bottle' },
-    { label: 'Steel Bottle', value: 'Stainless Steel Water Bottle' }
+    { label: 'Stainless Steel Bottle', value: 'Stainless Steel Bottle' },
+    { label: 'Aluminium Sipper Bottle', value: 'Aluminium Sipper Bottle' }
   ];
 
   const sortOptions = [
-    { label: 'Most Popular', value: 'pop' },
     { label: 'Price: Low to High', value: 'low' },
-    { label: 'Price: High to Low', value: 'high' },
-    { label: 'Newest First', value: 'new' }
+    { label: 'Price: High to Low', value: 'high' }
   ];
 
   const toggleNiche = (val) => {
@@ -81,9 +91,10 @@ export default function Shop() {
       if (selectedNiches.length > 0 && !selectedNiches.includes(p.niche) && !selectedNiches.includes(p.category)) return false;
       if (selectedTypes.length > 0) {
         const title = (p.name || p.title || '').toLowerCase();
-        const category = (p.category || '').toLowerCase();
+        const category = (p.category || p.product_type || '').toLowerCase();
+        const productType = (p.product_type || '').toLowerCase();
         const matchesType = selectedTypes.some(t =>
-          title.includes(t.toLowerCase()) || category.includes(t.toLowerCase())
+          title.includes(t.toLowerCase()) || category.includes(t.toLowerCase()) || productType.includes(t.toLowerCase())
         );
         if (!matchesType) return false;
       }
@@ -91,18 +102,26 @@ export default function Shop() {
     });
     const s = {
       pop: (a, b) => (b.sold || 0) - (a.sold || 0),
-      low: (a, b) => (a.price || 0) - (b.price || 0),
-      high: (a, b) => (b.price || 0) - (a.price || 0),
+      low: (a, b) => (a.printed_price || a.original_price || a.price || 0) - (b.printed_price || b.original_price || b.price || 0),
+      high: (a, b) => (b.printed_price || b.original_price || b.price || 0) - (a.printed_price || a.original_price || a.price || 0),
       new: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
     }[sort];
     return [...l].sort(s);
   }, [all, selectedNiches, selectedTypes, sort]);
 
+  const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
+  const paginatedList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
   const clearFilters = () => {
     setSelectedNiches([]);
     setSelectedTypes([]);
     setSort('pop');
+    setPage(1);
   };
+
+  useEffect(() => {
+    setPage(1);
+  }, [list.length, selectedNiches, selectedTypes, sort]);
 
   return (
     <div className="wrap shop-container" style={{padding: '32px 16px 64px 16px', maxWidth: 1400}}>
@@ -116,6 +135,11 @@ export default function Shop() {
           <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
             Discover original art drinkware made to match your mood
           </p>
+          {shareTag && (
+            <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
+              {shareTag}
+            </p>
+          )}
         </div>
 
         {/* Promo Banner Section: Info Badge + Heavy Discount Products Button */}
@@ -135,11 +159,10 @@ export default function Shop() {
               boxShadow: '0 4px 16px rgba(36,60,143,0.15)'
             }}
           >
-            <span>⚡</span>
-            <span>{banner.title} &bull; <span style={{opacity: 0.9, fontWeight: 500}}>Direct 10% OFF</span></span>
+          <span>{saleTitle || '#################'}</span>
           </div>
 
-          {/* Heavy Discount Products CTA Button */}
+          {/* Offers & Savings Guide CTA Button */}
           <Link
             href="/deals"
             style={{
@@ -166,7 +189,7 @@ export default function Shop() {
               e.currentTarget.style.boxShadow = '0 4px 16px rgba(36, 60, 143, 0.35)';
             }}
           >
-            🔥 Heavy Discount Products &rarr;
+            Offers & Savings Guide &rarr;
           </Link>
         </div>
 
@@ -313,12 +336,6 @@ export default function Shop() {
             </div>
           </div>
 
-          {/* Clear Filters */}
-          {(selectedNiches.length > 0 || selectedTypes.length > 0 || sort !== 'pop') && (
-            <button className="link" onClick={clearFilters} style={{fontSize: '0.85rem', color: 'var(--mute)', display: 'flex', alignItems: 'center', gap: 6, marginTop: 12}}>
-              Clear all filters ↻
-            </button>
-          )}
         </aside>
 
         {/* Right Main Content */}
@@ -361,21 +378,25 @@ export default function Shop() {
                 </div>
               ))}
             </div>
-          ) : list.length ? (
+          ) : paginatedList.length ? (
             viewMode === 'grid' ? (
               <div className="grid" style={{gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 20}}>
-                {list.map(p => <ProductCard key={p.id || p.slug} p={p}/>)}
+                {paginatedList.map(p => <ProductCard key={p.id || p.slug} p={p}/>)}
               </div>
             ) : (
               <div style={{display: 'grid', gap: 14}}>
-                {list.map(p => {
+                {paginatedList.map(p => {
                   const title = p.name || p.title || 'Mug';
-                  const price = p.price || 0;
-                  const compare = p.compare_at_price || p.compare_price || 0;
+                  const originalPrice = p.original_price || p.price || 0;
+                  const printedPrice = p.printed_price || p.price || 0;
+                  const discountPrice = p.discount_price || p.sale_price || printedPrice;
+                  const hasDiscount = discountPrice < printedPrice;
+                  const discountPct = hasDiscount ? Math.round(((printedPrice - discountPrice) / printedPrice) * 100) : 0;
+                  const compare = p.compare_at_price || p.compare_price || printedPrice;
                   return (
                     <div key={p.id || p.slug} className="shop-list-item" style={{background: '#fff', borderRadius: 'var(--r)', border: '1px solid var(--line)', padding: 14, display: 'grid', gridTemplateColumns: '100px 1fr auto', gap: 16, alignItems: 'center'}}>
                       <div style={{aspectRatio: '1', borderRadius: 10, overflow: 'hidden', background: 'var(--sage)'}}>
-                        <Img src={p.images?.[0]} alt={title} style={{width: '100%', height: '100%', objectFit: 'cover'}}/>
+                        <Img src={p.cover_img} alt={title} style={{width: '100%', height: '100%', objectFit: 'cover'}}/>
                       </div>
                       <div>
                         <Link href={`/product/${p.slug || '#'}`} style={{fontWeight: 700, fontSize: '1rem', display: 'block', marginBottom: 2}}>{title}</Link>
@@ -385,7 +406,7 @@ export default function Shop() {
                         <p style={{fontSize: '0.85rem', color: 'var(--mute)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden'}}>{p.description}</p>
                       </div>
                       <div style={{textAlign: 'right', display: 'grid', gap: 6}}>
-                        <div style={{fontSize: '1rem', fontWeight: 700}}>{inr(price)} {compare > price && <s style={{fontSize: '0.8rem', color: 'var(--mute)', marginLeft: 4}}>{inr(compare)}</s>}</div>
+                        <div style={{fontSize: '1rem', fontWeight: 700}}>{inr(originalPrice)} {hasDiscount && <s style={{fontSize: '0.8rem', color: 'var(--mute)', marginLeft: 4}}>{inr(printedPrice)}</s>} {hasDiscount && <span style={{background: 'var(--blue)', color: '#fff', fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 99, marginLeft: 4}}>{discountPct}% OFF</span>}</div>
                         <Link href={`/product/${p.slug || '#'}`} className="btn" style={{padding: '8px 14px', fontSize: '0.85rem'}}>View details</Link>
                       </div>
                     </div>
@@ -398,6 +419,72 @@ export default function Shop() {
               <h3 style={{fontSize: '1.2rem', marginBottom: 8}}>No products match your filter</h3>
               <p style={{color: 'var(--mute)', marginBottom: 16, fontSize: '0.9rem'}}>Try clearing your active filters to explore more designs.</p>
               <button className="btn" onClick={clearFilters}>Reset filters</button>
+            </div>
+          )}
+          {totalPages > 1 && (
+            <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 32, marginBottom: 16}}>
+              <button
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  border: '1px solid var(--line)',
+                  background: page === 1 ? '#f3f4f6' : '#fff',
+                  color: page === 1 ? '#9ca3af' : 'var(--ink)',
+                  cursor: page === 1 ? 'not-allowed' : 'pointer',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Prev
+              </button>
+              {[...Array(totalPages)].map((_, i) => {
+                const p = i + 1;
+                const show = p === 1 || p === totalPages || (p >= page - 1 && p <= page + 1);
+                if (!show) {
+                  return page > 3 && page < totalPages - 2 && i === 1 ? (
+                    <span key="dots" style={{padding: '8px 10px', color: '#9ca3af', fontSize: '0.88rem'}}>...</span>
+                  ) : null;
+                }
+                return (
+                  <button
+                    key={p}
+                    onClick={() => setPage(p)}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      border: '1px solid var(--line)',
+                      background: page === p ? 'var(--blue)' : '#fff',
+                      color: page === p ? '#fff' : 'var(--ink)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      fontSize: '0.88rem',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+              <button
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  border: '1px solid var(--line)',
+                  background: page === totalPages ? '#f3f4f6' : '#fff',
+                  color: page === totalPages ? '#9ca3af' : 'var(--ink)',
+                  cursor: page === totalPages ? 'not-allowed' : 'pointer',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Next
+              </button>
             </div>
           )}
         </main>

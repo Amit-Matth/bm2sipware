@@ -34,6 +34,56 @@ function IconShoppingBag({ size = 18, color = 'currentColor' }) {
   );
 }
 
+function IconShoppingCart({ size = 20, color = 'currentColor' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 378 355" fill="none">
+      <defs>
+        <mask id="cart-cut">
+          <rect width="378" height="355" fill="#fff" />
+          <path
+            d="M143 120 A40 40 0 0 0 223 120"
+            fill="none"
+            stroke="#000"
+            strokeWidth="18"
+            strokeLinecap="round"
+          />
+        </mask>
+      </defs>
+      <g fill={color} mask="url(#cart-cut)">
+        <path
+          d="M144 95 V87 A39 39 0 0 1 222 87 V95"
+          fill="none"
+          stroke={color}
+          strokeWidth="16"
+          strokeLinecap="round"
+        />
+        <path
+          d="M110 80 H256 Q270 80 272 94 L289 215 Q294 264 245 264 H125 Q72 264 78 215 L94 94 Q96 80 110 80 Z"
+        />
+      </g>
+    </svg>
+  );
+}
+
+function IconUser({ size = 20, color = 'currentColor' }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ display: 'block', width: size, height: size }}
+    >
+      <circle cx="12" cy="8" r="7"></circle>
+      <path d="M5 19a14 14 0 0 1 14 0v-2"></path>
+    </svg>
+  );
+}
+
 function IconSparkles({ size = 18, color = 'currentColor' }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -67,9 +117,9 @@ export default function Header() {
   // Original desktop navigation links
   const desktopNavLinks = [
     { name: 'Shop', href: '/shop' },
+    { name: 'Custom', href: '/custom-print' },
     { name: 'About', href: '/about' },
     { name: 'Contact', href: '/contact' },
-    { name: 'Track order', href: '/account' },
   ];
 
   // Mobile drawer links
@@ -78,7 +128,6 @@ export default function Header() {
     { name: 'Custom Print', href: '/custom-print' },
     { name: 'About', href: '/about' },
     { name: 'Contact', href: '/contact' },
-    { name: 'Track order', href: '/account' },
   ];
 
   return (
@@ -137,7 +186,7 @@ export default function Header() {
           </div>
 
           {/* Center: Desktop Nav Items */}
-          <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.95rem' }}>
+          <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
             {desktopNavLinks.map((link) => {
               const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href));
               return (
@@ -147,12 +196,13 @@ export default function Header() {
                   style={{
                     padding: '8px 16px',
                     borderRadius: 99,
-                    fontWeight: isActive ? 700 : 600,
+                    fontWeight: 600,
                     color: isActive ? 'var(--blue)' : 'var(--ink)',
-                    background: isActive ? 'rgba(36, 60, 143, 0.08)' : 'transparent',
+                    background: 'transparent',
                     transition: 'all 0.2s ease',
-                    border: isActive ? '1px solid rgba(36, 60, 143, 0.15)' : '1px solid transparent',
-                    textDecoration: 'none'
+                    border: '1px solid transparent',
+                    textDecoration: 'none',
+                    cursor: 'pointer'
                   }}
                   className="nav-link-item"
                 >
@@ -162,40 +212,71 @@ export default function Header() {
             })}
           </nav>
 
-          {/* Right Side: Cart Link */}
-          <Link
-            href="/cart"
-            className="cartlink"
-            aria-label="Cart"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              padding: '8px 16px',
-              borderRadius: 99,
-              fontWeight: (pathname === '/cart' || cartBump) ? 700 : 600,
-              fontSize: '0.95rem',
-              color: (pathname === '/cart' || cartBump) ? 'var(--blue)' : 'var(--ink)',
-              background: (pathname === '/cart' || cartBump) ? 'rgba(36, 60, 143, 0.12)' : 'var(--bg)',
-              border: (pathname === '/cart' || cartBump) ? '1px solid rgba(36, 60, 143, 0.25)' : '1px solid var(--line)',
-              transform: cartBump ? 'scale(1.12)' : 'scale(1)',
-              transition: 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)'
-            }}
-          >
-            <span className="cart-text">Cart</span>
-            <b style={{
-              background: 'var(--blue)',
-              color: '#fff',
-              borderRadius: 99,
-              padding: '2px 8px',
-              fontSize: '0.8rem',
-              marginLeft: 6,
-              fontWeight: 700,
-              transform: cartBump ? 'scale(1.25)' : 'scale(1)',
-              transition: 'transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)'
-            }}>
-              {count}
-            </b>
-          </Link>
+          {/* Right Side: Cart & User Icons */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            <Link
+              href="/cart"
+              className="cartlink"
+              aria-label="Cart"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                position: 'relative',
+                background: (pathname === '/cart' || cartBump) ? 'rgba(36, 60, 143, 0.12)' : 'var(--bg)',
+                border: (pathname === '/cart' || cartBump) ? '1px solid rgba(36, 60, 143, 0.25)' : '1px solid var(--line)',
+                transform: cartBump ? 'scale(1.12)' : 'scale(1)',
+                transition: 'all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                cursor: 'pointer'
+              }}
+              onMouseEnter={(e) => { if (pathname !== '/cart' && !cartBump) { e.currentTarget.style.background = 'rgba(36, 60, 143, 0.08)'; e.currentTarget.style.borderColor = 'rgba(36, 60, 143, 0.15)'; }}}
+              onMouseLeave={(e) => { if (pathname !== '/cart' && !cartBump) { e.currentTarget.style.background = 'var(--bg)'; e.currentTarget.style.border = '1px solid var(--line)'; }}}
+            >
+              <IconShoppingCart size={36} />
+              <b style={{
+                position: 'absolute',
+                top: -6,
+                right: -6,
+                background: '#dc2626',
+                color: '#fff',
+                borderRadius: 99,
+                padding: '1px 6px',
+                fontSize: '0.65rem',
+                fontWeight: 700,
+                transform: cartBump ? 'scale(1.25)' : 'scale(1)',
+                transition: 'transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
+                minWidth: 'auto'
+              }}>
+                {count}
+              </b>
+            </Link>
+
+            <Link
+              href="/account"
+              className="userlink"
+              aria-label="Account"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                background: 'var(--bg)',
+                border: '1px solid var(--line)',
+                color: 'var(--ink)',
+                transition: 'all 0.2s ease',
+                cursor: 'pointer'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(36, 60, 143, 0.08)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--bg)'; }}
+            >
+              <IconUser size={24} />
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -333,7 +414,7 @@ export default function Header() {
               fontSize: '0.95rem'
             }}
           >
-            <IconShoppingBag size={18} color="#fff" />
+            <IconShoppingCart size={18} color="#fff" />
             <span>View Shopping Cart ({count})</span>
           </Link>
           <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--mute)', marginTop: 4 }}>

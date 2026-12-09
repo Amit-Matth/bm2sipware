@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 
 const FAQ = [
   ['How long does delivery take?', 'Standard orders typically arrive within 5 to 8 working days. For remote or pin codes serviced by India Post, delivery may take 3 to 15 working days.'],
@@ -15,24 +15,44 @@ const FAQ = [
 ];
 
 export default function Contact(){
+  const [user, setUser] = useState(null);
   const [sent, setSent] = useState(false);
+  const [type, setType] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [orderId, setOrderId] = useState('');
+  const [message, setMessage] = useState('');
   const [openFaq, setOpenFaq] = useState({});
   const toggleFaq = (idx) => setOpenFaq(prev => ({...prev, [idx]: !prev[idx]}));
+
+  useEffect(() => {
+    fetch('/api/users/me').then(r=>r.json()).then(d => {
+      if (d.user) { setUser(d.user); setName(d.user.name); setEmail(d.user.email); }
+    });
+  }, []);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!user) return;
+    await fetch('/api/queries', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type,name,email,message,order_id:orderId}) });
+    setSent(true);
+  };
+
 
   return (
     <div className="wrap" style={{maxWidth: 950, padding: '36px 16px'}}>
       <div style={{textAlign: 'center', marginBottom: 36}}>
-        <h1 style={{fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 800, marginBottom: 12}}>Get in Touch</h1>
-        <p style={{color: 'var(--mute)', fontSize: '0.98rem', maxWidth: 540, margin: '0 auto', lineHeight: 1.5}}>Have questions about our mugs, shipping, or custom orders? We&apos;re always here to help you out.</p>
+        <h1 style={{fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 800, marginBottom: 12}}></h1>
+
       </div>
 
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24, marginBottom: 48}}>
         {/* Left Support Card */}
         <div style={{background: '#fff', padding: 24, borderRadius: '20px', border: '1px solid var(--line)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20}}>
           <div>
-            <h3 style={{fontSize: '1.2rem', marginBottom: 12}}>Support, Bugs &amp; Feedback</h3>
+            <h3 style={{fontSize: '1.2rem', marginBottom: 12}}>Support, Feedback &amp; Enquiries</h3>
             <p style={{color: 'var(--mute)', marginBottom: 16, fontSize: '0.9rem', lineHeight: 1.5}}>
-              Reach out to us directly via email for any order inquiries, support, reporting website bugs, or sharing feedback.
+              We're here to help! Whether you have feedback to share, need assistance with an order, want to report a website issue, or have any other questions, feel free to reach out to us.
             </p>
             <div style={{display: 'grid', gap: 12, marginBottom: 10, fontSize: '0.9rem'}}>
               <div><small style={{color: 'var(--mute)', display: 'block'}}>Email us directly</small><b>support@bm2group.in</b></div>
@@ -41,11 +61,9 @@ export default function Contact(){
 
           <div style={{display: 'grid', gap: 10}}>
             <div style={{fontSize: '0.82rem', color: 'var(--mute)', lineHeight: 1.4, background: 'rgba(36, 60, 143, 0.04)', padding: 12, borderRadius: 12, borderLeft: '3px solid var(--blue)'}}>
-              <b>Filing a damage claim?</b> Email your unboxing video &amp; Order ID directly to <a href="mailto:support@bm2group.in" style={{color: 'var(--blue)', fontWeight: 600}}>support@bm2group.in</a>.
+              <b>For order-related issues:</b> Please include your Order ID and relevant details so our team can assist you faster.
             </div>
-            <div style={{background: 'var(--bg)', padding: 12, borderRadius: 12, fontSize: '0.82rem', color: 'var(--mute)'}}>
-              💡 Tip: Include your order ID or bug screenshots in your email for faster assistance.
-            </div>
+
           </div>
         </div>
 
@@ -58,12 +76,20 @@ export default function Contact(){
               <p style={{color: 'var(--mute)', fontSize: '0.88rem'}}>Thank you. We will review your message and reply within one working day.</p>
             </div>
           ) : (
-            <form className="form" onSubmit={e => {e.preventDefault(); setSent(true);}}>
-              <input required placeholder="Your Name" />
-              <input required type="email" placeholder="Email Address" />
-              <input placeholder="Order ID (Optional)" />
-              <textarea required rows={4} placeholder="How can we help you today?" />
-              <button className="btn" style={{width: '100%', marginTop: 4}}>Send Message</button>
+            <form className="form" onSubmit={submit}>
+              <select value={type} onChange={e=>setType(e.target.value)} required style={{padding:10,border:'1px solid var(--line)',borderRadius:8}}>
+                <option value="" disabled>---Select Type---</option>
+                <option value="any_feedback">Any Feedback</option>
+                <option value="order_issues">Order Issues</option>
+                <option value="other_enquiries">Other Enquiries</option>
+              </select>
+              <input placeholder="Order ID (Optional)" value={orderId} onChange={e=>setOrderId(e.target.value)} />
+              <textarea required rows={4} placeholder="How can we help you today?" value={message} onChange={e=>setMessage(e.target.value)} />
+              {user ? (
+                <button className="btn" style={{width: '100%', marginTop: 4}} type="submit">Submit</button>
+              ) : (
+                <button className="btn" style={{width: '100%', marginTop: 4}} type="button" disabled>Login to Submit</button>
+              )}
             </form>
           )}
         </div>

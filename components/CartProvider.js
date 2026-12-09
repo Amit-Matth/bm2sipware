@@ -42,7 +42,7 @@ export default function CartProvider({children}) {
       if (existing && existing.price === p.price) {
         return s.map(i => (i.cartKey === cartKey || i.id === p.id) ? {...i, qty: i.qty + qty} : i);
       }
-      return [...s, {id: p.id, cartKey, slug: p.slug, name: p.name, price: p.price, image: p.images?.[0] || p.image || '', qty}];
+      return [...s, {id: p.slug || p._id || p.id, cartKey, slug: p.slug, name: p.name, price: p.price, image: p.images?.[0] || p.image || '', qty}];
     });
 
     // Trigger Header Cart Pulse Animation
@@ -64,7 +64,7 @@ export default function CartProvider({children}) {
   const buyNow = (p, qty = 1) => {
     const cartKey = p.name;
     const newItem = {
-      id: p.id,
+      id: p.slug || p._id || p.id,
       cartKey,
       slug: p.slug,
       name: p.name,

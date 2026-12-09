@@ -1,0 +1,40 @@
+import { NextResponse } from 'next/server';
+import { col } from '@/lib/db';
+import { isAdmin } from '@/lib/admin';
+
+export async function GET() {
+  if (!isAdmin()) return NextResponse.json({}, { status: 401 });
+  const c = await col('globalConfigs');
+  const doc = await c.findOne({}, { projection: { _id: 0, admin_pwd: 0 } });
+  return NextResponse.json(doc || {
+    gen_discount: 0,
+    sale_discount: 0,
+    sale_title: '',
+    bulk_discount: 0,
+    cstm_print_fee: 0,
+    gift_packing_charge: 0,
+    active_count: 0
+  });
+}
+
+export async function POST(req) {
+  if (!isAdmin()) return NextResponse.json({}, { status: 401 });
+  const b = await req.json();
+  const doc = {
+    gen_discount: Number(b.gen_discount) || 0,
+    sale_discount: Number(b.sale_discount) || 0,
+    sale_title: String(b.sale_title || ''),
+    bulk_discount: Number(b.bulk_discount) || 0,
+    cstm_print_fee: Number(b.cstm_print_fee) || 0,
+    gift_packing_charge: Number(b.gift_packing_charge) || 0,
+    active_count: Number(b.active_count) || 0
+  };
+  const c = await col('globalConfigs');
+  const existing = await c.findOne({});
+  if (existing) {
+    await c.updateOne({ _id: existing._id }, { $set: doc });
+  } else {
+    await c.insertOne(doc);
+  }
+  return NextResponse.json({ ok: true, config: doc });
+}

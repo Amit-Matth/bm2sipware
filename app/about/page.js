@@ -13,44 +13,19 @@ function IconPalette({size=22, color="var(--blue)"}) {
 }
 
 function IconMug({size=22, color="var(--blue)"}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
-      <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"></path>
-      <line x1="6" y1="2" x2="6" y2="4"></line>
-      <line x1="10" y1="2" x2="10" y2="4"></line>
-      <line x1="14" y1="2" x2="14" y2="4"></line>
-    </svg>
-  );
+  return <i className="fa-solid fa-mug-hot" style={{ fontSize: size, color }} />;
 }
 
 function IconSparkles({size=22, color="var(--blue)"}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3l1.91 5.8 5.8 1.91-5.8 1.91L12 18.42l-1.91-5.8-5.8-1.91 5.8-1.91L12 3z"></path>
-      <path d="M5 3l.87 2.63L8.5 6.5 5.87 7.37 5 10l-.87-2.63L1.5 6.5l2.63-.87L5 3z"></path>
-      <path d="M19 14l.87 2.63 2.63.87-2.63.87L19 21l-.87-2.63-2.63-.87 2.63-.87L19 14z"></path>
-    </svg>
-  );
+  return <i className="fa-solid fa-wand-magic-sparkles" style={{ fontSize: size, color }} />;
 }
 
 function IconLightning({size=22, color="var(--blue)"}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-    </svg>
-  );
+  return <i className="fa-solid fa-bolt" style={{ fontSize: size, color }} />;
 }
 
 function IconTruck({size=22, color="var(--blue)"}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="1" y="3" width="15" height="13"></rect>
-      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-      <circle cx="5.5" cy="18.5" r="2.5"></circle>
-      <circle cx="18.5" cy="18.5" r="2.5"></circle>
-    </svg>
-  );
+  return <i className="fa-solid fa-truck" style={{ fontSize: size, color }} />;
 }
 
 export default function About(){
@@ -89,28 +64,12 @@ export default function About(){
           Engineered for curved surfaces. Crisp vector lines, vivid color accuracy, and zero-fade durability—printed on demand in small batches via Quikink to eliminate waste. Freshly printed, thoroughly inspected, and sustainably produced.
         </p>
       </div>
-
-      {/* Why Choose Us Section */}
-      <div style={{marginBottom: 24}}>
-        <div style={{textAlign: 'center', marginBottom: 24}}>
-          <h2 style={{fontSize: 'clamp(1.6rem, 4vw, 2.2rem)', fontWeight: 800, letterSpacing: '-.02em'}}>Why Choose Us</h2>
-        </div>
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16}}>
-          {[
-            {title: 'Premium Build Quality', desc: 'Heavyweight 11 oz (325 ml) and generous 25 oz (750 ml) options featuring ultra-glossy HD sublimation prints.', icon: <IconMug size={22} color="var(--blue)" />},
-            {title: 'Tech & Niche Artwork', desc: 'Custom collections spanning Developer Culture, Logic & Math, Technology, Roots & Wealth, and Relationships.', icon: <IconSparkles size={22} color="var(--blue)" />},
-            {title: 'On-Demand Precision', desc: 'Powered by Quikink for fresh printing, rigorous quality inspection, and zero-inventory waste on every unit.', icon: <IconLightning size={22} color="var(--blue)" />},
-            {title: 'Nationwide Shipping', desc: 'Fast, reliable Pan-India delivery direct to your door via premier courier partners and India Post.', icon: <IconTruck size={22} color="var(--blue)" />}
-          ].map((item, idx) => (
-            <div key={idx} style={{background: '#fff', padding: 24, borderRadius: '18px', border: '1px solid var(--line)', boxShadow: '0 4px 20px rgba(0,0,0,0.02)', display: 'flex', flexDirection: 'column', gap: 12}}>
-              <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
-                <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, borderRadius: 10, background: 'var(--bg)', display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-                  {item.icon}
-                </div>
-                <h3 style={{fontSize: '1.05rem', fontWeight: 700, margin: 0}}>{item.title}</h3>
-              </div>
-              <p style={{color: 'var(--mute)', fontSize: '0.88rem', lineHeight: 1.5, margin: 0}}>{item.desc}</p>
-            </div>
+{/* We Provide Section */}
+      <div style={{background: '#fff', borderRadius: '20px', padding: '32px 20px', border: '1px solid var(--line)', marginBottom: 32, boxShadow: '0 10px 30px rgba(0,0,0,0.02)'}}>
+        <h2 style={{fontSize: 'clamp(1.4rem, 4vw, 1.8rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 16}}>We Provide</h2>
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16}}>
+          {['Simple Products', 'Crazy Designs', 'Custom Prints'].map(item => (
+            <div key={item} style={{background: 'var(--bg)', padding: 20, borderRadius: 14, border: '1px solid var(--line)', textAlign: 'center', fontWeight: 700}}>{item}</div>
           ))}
         </div>
       </div>
