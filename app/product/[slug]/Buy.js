@@ -87,7 +87,7 @@ const printedPrice = p.printed_price || p.price || 0;
 const discountPrice = p.discount_price || p.sale_price || printedPrice;
 const hasDiscount = discountPrice < printedPrice;
 const discountPct = hasDiscount ? Math.round(((printedPrice - discountPrice) / printedPrice) * 100) : 0;
-const images = [p.cover_img, p.design_img, ...(p.other_pics || p.images || [])].filter(Boolean);
+const images = [p.cover_img, p.design_img, p.dimensions_img].filter(Boolean);
   const currentImg = images[i] || '';
   const isDesignPng = currentImg.toLowerCase().endsWith('.png') || currentImg.toLowerCase().includes('design');
 

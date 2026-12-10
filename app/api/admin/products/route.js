@@ -93,6 +93,7 @@ export async function POST(req){
       qikink_sku: String(f.get('qikink_sku') || 'UMCM-Wh-11oz'),
       cover_img: coverUrl,
       design_img: designUrl || coverUrl,
+      dimensions_img: dimensionsUrl,
       other_pics,
       specs: PRODUCT_SPECS_MAP[productType] || PRODUCT_SPECS_MAP['White Ceramic Mug']
     };

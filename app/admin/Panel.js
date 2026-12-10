@@ -110,9 +110,16 @@ export default function Panel() {
   const [saving, setSaving] = useState(false);
   const [editingGlobal, setEditingGlobal] = useState(false);
   const [queries, setQueries] = useState([]);
-const [customOrders, setCustomOrders] = useState([]);
-const [ratingReviews, setRatingReviews] = useState([]);
+  const [customOrders, setCustomOrders] = useState([]);
+  const [ratingReviews, setRatingReviews] = useState([]);
   const [productSearch, setProductSearch] = useState('');
+
+  const [productPage, setProductPage] = useState(1);
+  const PRODUCTS_PER_PAGE = 10;
+
+  useEffect(() => {
+    setProductPage(1);
+  }, [productSearch]);
   const [globalConfig, setGlobalConfig] = useState({
     admin_pwd: '',
     sale_discount: 0,
@@ -699,21 +706,63 @@ const [ratingReviews, setRatingReviews] = useState([]);
               {/* Product Images & Upload Options */}
               <div style={{display: 'grid', gridTemplateColumns: '1fr', gap: 14, background: '#f9f9f8', padding: 16, borderRadius: 12, border: '1px solid var(--line)'}}>
                 <div style={{fontWeight: 700, fontSize: '0.9rem'}}>1. Cover Image</div>
+                {edit.cover_img && (
+                  <div style={{display: 'flex', alignItems: 'center', gap: 10, background: '#fff', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)', marginBottom: 4}}>
+                    <img
+                      src={getImgUrl(edit.cover_img)}
+                      alt="Cover"
+                      onClick={() => setPreviewImg(getImgUrl(edit.cover_img))}
+                      title="Click to view full image preview"
+                      style={{width: 40, height: 40, objectFit: 'cover', borderRadius: 6, cursor: 'pointer', transition: 'transform 0.2s'}}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                    />
+                    <span style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--mute)'}}>Current Cover Image (Click to preview)</span>
+                  </div>
+                )}
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center'}}>
                   <input name="cover_image_url" placeholder="Cover Image URL" defaultValue={edit.cover_img || edit.cover_image_url || ''} />
                   <input type="file" name="cover_image_file" accept="image/*" style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
                 </div>
 
                 <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>2. Design Image</div>
+                {edit.design_img && (
+                  <div style={{display: 'flex', alignItems: 'center', gap: 10, background: '#fff', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)', marginBottom: 4}}>
+                    <img
+                      src={getImgUrl(edit.design_img)}
+                      alt="Design"
+                      onClick={() => setPreviewImg(getImgUrl(edit.design_img))}
+                      title="Click to view full image preview"
+                      style={{width: 40, height: 40, objectFit: 'cover', borderRadius: 6, cursor: 'pointer', transition: 'transform 0.2s'}}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                    />
+                    <span style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--mute)'}}>Current Design Image (Click to preview)</span>
+                  </div>
+                )}
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center'}}>
                   <input name="design_url" placeholder="Design Image URL" defaultValue={edit.design_img || edit.design_url || ''} />
                   <input type="file" name="design_file" accept="image/*" style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
                 </div>
 
-                <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>3. Other/Additional Product Images</div>
+                <div style={{fontWeight: 700, fontSize: '0.9rem', marginTop: 4}}>3. Dimensions Image</div>
+                {(edit.dimensions_img || edit.dimensions_url) && (
+                  <div style={{display: 'flex', alignItems: 'center', gap: 10, background: '#fff', padding: '6px 10px', borderRadius: 8, border: '1px solid var(--line)', marginBottom: 4}}>
+                    <img
+                      src={getImgUrl(edit.dimensions_img || edit.dimensions_url)}
+                      alt="Dimensions"
+                      onClick={() => setPreviewImg(getImgUrl(edit.dimensions_img || edit.dimensions_url))}
+                      title="Click to view full image preview"
+                      style={{width: 40, height: 40, objectFit: 'cover', borderRadius: 6, cursor: 'pointer', transition: 'transform 0.2s'}}
+                      onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
+                      onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                    />
+                    <span style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--mute)'}}>Current Dimensions Image (Click to preview)</span>
+                  </div>
+                )}
                 <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center'}}>
-                  <input name="other_pics_text" placeholder="Other Pics URLs (comma-separated)" defaultValue={edit.other_pics?.join(', ') || edit.images?.join(', ') || ''} />
-                  <input type="file" name="files" accept="image/*" multiple style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
+                  <input name="dimensions_url" placeholder="Dimensions Image URL" defaultValue={edit.dimensions_img || edit.dimensions_url || ''} />
+                  <input type="file" name="dimensions_file" accept="image/*" style={{width: '100%', padding: '12.5px 14px', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', fontSize: '0.9rem', boxSizing: 'border-box', outline: 'none'}} />
                 </div>
               </div>
 
@@ -742,80 +791,125 @@ const [ratingReviews, setRatingReviews] = useState([]);
             </form>
           )}
 
-          {!edit && (
-          <div style={{overflowX: 'auto', background: '#fff', borderRadius: 16, border: '1px solid var(--line)', marginTop: 20}}>
-            <table style={{minWidth: 540}}>
-              <thead>
-                <tr>
-                  <th style={{width: 68}}>Image</th>
-                  <th style={{width: 76, whiteSpace: 'nowrap'}}>Price</th>
-                  <th>Product Title</th>
-                  <th style={{width: 210, textAlign: 'center', whiteSpace: 'nowrap'}}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {prods
-                  .filter(p => !productSearch.trim() || (p.title || p.name || '').toLowerCase().includes(productSearch.trim().toLowerCase()))
-                  .map(p => (
-                  <tr key={p._id || p.id}>
-                    <td>
-                      <img
-                        src={getImgUrl(p.cover_img || p.cover_image_url || p.images?.[0])}
-                        alt={p.title || p.name}
-                        onClick={() => setPreviewImg(getImgUrl(p.cover_img || p.cover_image_url || p.images?.[0]))}
-                        title="Click to view full image preview"
-                        style={{width: 42, height: 42, objectFit: 'cover', borderRadius: 8, background: '#eee', cursor: 'pointer', transition: 'transform 0.2s'}}
-                        onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
-                        onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
-                      />
-                    </td>
-                    <td style={{whiteSpace: 'nowrap'}}>{inr(p.printed_price ?? p.price ?? 0)}</td>
-                    <td><b>{p.title || p.name || 'Untitled Product'}</b></td>
-                    <td style={{textAlign: 'center', whiteSpace: 'nowrap'}}>
-                      <div style={{display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center'}}>
-                        <button type="button" onClick={() => {
-                          setE(p);
-                          setFormNiche(p.niche || 'Roots');
-                          const pt = p.product_type || 'White Ceramic Mug';
-                          setFormProductType(pt);
-                          const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
-                          setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
-                          window.scrollTo({top: 0, behavior: 'smooth'});
-                        }} style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: 'rgba(36,60,143,0.08)', color: 'var(--blue)', border: '1px solid rgba(36,60,143,0.18)'}}>
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => {
-                          const { _id, id, ...cloned } = p;
-                          setE(cloned);
-                          setFormNiche(p.niche || 'Roots');
-                          const pt = p.product_type || 'White Ceramic Mug';
-                          setFormProductType(pt);
-                          const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
-                          setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
-                          window.scrollTo({top: 0, behavior: 'smooth'});
-                        }} style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--line)'}}>
-                          Clone
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            if (confirm('Delete this product?')) {
-                              await api('/api/admin/products', 'DELETE', {id: p._id || p.id});
-                              load();
-                            }
-                          }}
-                          style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca'}}
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          )}
+          {!edit && (() => {
+            const filteredProds = prods.filter(p => !productSearch.trim() || (p.title || p.name || '').toLowerCase().includes(productSearch.trim().toLowerCase()));
+            const totalPages = Math.ceil(filteredProds.length / PRODUCTS_PER_PAGE) || 1;
+            const paginatedProds = filteredProds.slice((productPage - 1) * PRODUCTS_PER_PAGE, productPage * PRODUCTS_PER_PAGE);
+
+            return (
+              <div style={{marginTop: 20}}>
+                <div style={{overflowX: 'auto', background: '#fff', borderRadius: 16, border: '1px solid var(--line)'}}>
+                  <table style={{minWidth: 540}}>
+                    <thead>
+                      <tr>
+                        <th style={{width: 68}}>Image</th>
+                        <th style={{width: 76, whiteSpace: 'nowrap'}}>Price</th>
+                        <th>Product Title</th>
+                        <th style={{width: 210, textAlign: 'center', whiteSpace: 'nowrap'}}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginatedProds.map(p => (
+                        <tr key={p._id || p.id}>
+                          <td>
+                            <img
+                              src={getImgUrl(p.cover_img || p.cover_image_url || p.images?.[0])}
+                              alt={p.title || p.name}
+                              onClick={() => setPreviewImg(getImgUrl(p.cover_img || p.cover_image_url || p.images?.[0]))}
+                              title="Click to view full image preview"
+                              style={{width: 42, height: 42, objectFit: 'cover', borderRadius: 8, background: '#eee', cursor: 'pointer', transition: 'transform 0.2s'}}
+                              onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.15)'}
+                              onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+                            />
+                          </td>
+                          <td style={{whiteSpace: 'nowrap'}}>{inr(p.printed_price ?? p.price ?? 0)}</td>
+                          <td><b>{p.title || p.name || 'Untitled Product'}</b></td>
+                          <td style={{textAlign: 'center', whiteSpace: 'nowrap'}}>
+                            <div style={{display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center'}}>
+                              <button type="button" onClick={() => {
+                                setE(p);
+                                setFormNiche(p.niche || 'Roots');
+                                const pt = p.product_type || 'White Ceramic Mug';
+                                setFormProductType(pt);
+                                const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
+                                setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
+                                window.scrollTo({top: 0, behavior: 'smooth'});
+                              }} style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: 'rgba(36,60,143,0.08)', color: 'var(--blue)', border: '1px solid rgba(36,60,143,0.18)'}}>
+                                Edit
+                              </button>
+                              <button type="button" onClick={() => {
+                                const { _id, id, ...cloned } = p;
+                                setE(cloned);
+                                setFormNiche(p.niche || 'Roots');
+                                const pt = p.product_type || 'White Ceramic Mug';
+                                setFormProductType(pt);
+                                const existingHighlights = p.specs?.Highlights || p.specs?.Features || PRODUCT_HIGHLIGHTS_MAP[pt] || '';
+                                setFormHighlights(existingHighlights ? existingHighlights.split(',').map(s => s.trim()).filter(Boolean) : []);
+                                window.scrollTo({top: 0, behavior: 'smooth'});
+                              }} style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--line)'}}>
+                                Clone
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (confirm('Delete this product?')) {
+                                    await api('/api/admin/products', 'DELETE', {id: p._id || p.id});
+                                    load();
+                                  }
+                                }}
+                                style={{padding: '6px 12px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca'}}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {!paginatedProds.length && (
+                        <tr>
+                          <td colSpan="4" style={{textAlign: 'center', padding: 24, color: 'var(--mute)'}}>
+                            No products found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination Controls */}
+                {totalPages > 1 && (
+                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, padding: '0 4px', gap: 12}}>
+                    <div style={{fontSize: '0.88rem', color: 'var(--mute)'}}>
+                      Showing {(productPage - 1) * PRODUCTS_PER_PAGE + 1} - {Math.min(productPage * PRODUCTS_PER_PAGE, filteredProds.length)} of {filteredProds.length} products
+                    </div>
+                    <div style={{display: 'flex', gap: 6, alignItems: 'center'}}>
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        disabled={productPage === 1}
+                        onClick={() => setProductPage(prev => Math.max(prev - 1, 1))}
+                        style={{padding: '6px 14px', fontSize: '0.85rem', borderRadius: 8}}
+                      >
+                        Prev
+                      </button>
+                      <span style={{padding: '0 8px', fontSize: '0.9rem', fontWeight: 700}}>
+                        Page {productPage} of {totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        disabled={productPage === totalPages}
+                        onClick={() => setProductPage(prev => Math.min(prev + 1, totalPages))}
+                        style={{padding: '6px 14px', fontSize: '0.85rem', borderRadius: 8}}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </>
       )}
 
