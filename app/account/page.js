@@ -2,6 +2,7 @@
 
 import {useState, useEffect} from 'react';
 import Link from 'next/link';
+import Loading from '../loading';
 
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 
@@ -544,11 +545,7 @@ export default function Account() {
   };
 
   if (loading) {
-    return (
-      <div className="wrap" style={{padding: '80px 16px', textAlign: 'center', minHeight: '60vh', display: 'grid', placeItems: 'center'}}>
-        <div style={{color: 'var(--mute)'}}>Loading account...</div>
-      </div>
-    );
+    return <Loading />;
   }
 
   // Unauthenticated: Floating card over art

@@ -1,15 +1,165 @@
+'use client';
+
 // BM2 Sipware loading screen
-// Mug (left) + bottle (right, mirrored spacing around the beaker) tilt, shake and pour into a beaker below.
-// Beaker fills with the mixed colours, then everything resets and loops.
+// Alternates strictly between MUG (0) and BOTTLE (1).
+// - If load is short (< 4.4s): next page is ALWAYS the opposite product.
+// - If load is long (> 4.4s): automatically flips to the other product live on screen.
 
-const WAVE = `M-96 0 q8 -5 16 0 ${'t16 0 '.repeat(30)}V400 H-96 Z`;
+import { useEffect, useRef, useState } from 'react';
 
-const MUG_BODY = 'M44 50 H100 V102 a10 10 0 0 1 -10 10 H54 a10 10 0 0 1 -10 -10 Z';
+// >>> Put your BM2 logo path here (inside /public) <<<
+const LOGO_SRC = '/favicon.png';
+
+const BLANK = '#eceef4';
+const CYCLE_MS = 4400; // 4.4 seconds per animation
+const STORAGE_KEY = 'bm2-loader-last-shown';
+
+const MUG_BODY = 'M-45 -102 H45 V-12 a12 12 0 0 1 -12 12 H-33 a12 12 0 0 1 -12 -12 Z';
 const BOTTLE_BODY =
-  'M250 50 h14 v12 c0 8 13 12 13 28 v48 a10 10 0 0 1 -10 10 H247 a10 10 0 0 1 -10 -10 V90 c0 -16 13 -20 13 -28 z';
-const BEAKER_BODY = 'M140 140 H210 V240 a10 10 0 0 1 -10 10 H150 a10 10 0 0 1 -10 -10 Z';
+  'M-8 -148 h16 v12 c0 8 22 12 22 26 v100 a10 10 0 0 1 -10 10 H-20 a10 10 0 0 1 -10 -10 V-110 c0 -14 22 -18 22 -26 z';
+
+const STROKE = { stroke: '#243c8f', strokeWidth: 4, strokeLinecap: 'round', strokeLinejoin: 'round' };
+
+// Only 2 products: 0 = Mug, 1 = Bottle
+const PRODUCTS = [
+  {
+    key: 'mug',
+    s: 1.3,
+    cx: 177,
+    half: 45,
+    body: MUG_BODY,
+    w: 90,
+    top: -102,
+    cy: -52,
+    r: 26,
+    outline: (
+      <g>
+        <path d="M-45 -102 V-12 a12 12 0 0 0 12 12 H33 a12 12 0 0 0 12 -12 V-102" {...STROKE} />
+        <path d="M-50 -102 H50" {...STROKE} strokeWidth="5" />
+        <path d="M45 -82 h12 a20 20 0 0 1 0 40 h-12" {...STROKE} />
+      </g>
+    )
+  },
+  {
+    key: 'bottle',
+    s: 1.1,
+    cx: 190,
+    half: 30,
+    body: BOTTLE_BODY,
+    w: 60,
+    top: -100,
+    cy: -50,
+    r: 21,
+    outline: (
+      <g>
+        <path d={BOTTLE_BODY} {...STROKE} />
+        <rect x="-11" y="-158" width="22" height="10" rx="4" fill="#243c8f" />
+      </g>
+    )
+  }
+];
+
+function Print({ w, top, cy, r }) {
+  const left = -w / 2;
+  const lr = r - 5;
+  return (
+    <g>
+      <rect x={left} y={top} width={w} height={-top} fill="#7b6dff" opacity="0.16" />
+      <rect x={left} y={top} width={w} height="10" fill="#2f4bb8" />
+      <rect x={left} y="-10" width={w} height="10" fill="#2f4bb8" />
+      <circle cx="0" cy={cy} r={r} fill="#ffffff" />
+      <circle cx="0" cy={cy} r={r} stroke="#7b6dff" strokeWidth="3" />
+      <image
+        href={LOGO_SRC}
+        x={-lr}
+        y={cy - lr}
+        width={lr * 2}
+        height={lr * 2}
+        preserveAspectRatio="xMidYMid meet"
+      />
+    </g>
+  );
+}
+
+function Item({ p }) {
+  const x0 = p.cx - p.half * p.s;
+  const sweep = p.half * 2 * p.s;
+
+  return (
+    <g className="sip-item">
+      <g transform={`translate(${p.cx} 214) scale(${p.s})`}>
+        <g className="sip-pop">
+          <defs>
+            <clipPath id="sipClip">
+              <path d={p.body} />
+            </clipPath>
+          </defs>
+
+          <path d={p.body} fill={BLANK} />
+
+          <g clipPath="url(#sipClip)">
+            <Print w={p.w} top={p.top} cy={p.cy} r={p.r} />
+            <g className="sip-cover" style={{ '--cdx': `${p.half * 2}px` }}>
+              <rect x={-p.half} y="-175" width={p.half * 2 + 14} height="185" fill={BLANK} />
+            </g>
+          </g>
+
+          {p.outline}
+        </g>
+      </g>
+
+      <g transform={`translate(${x0} 0)`}>
+        <g className="sip-head" style={{ '--dx': `${sweep}px` }}>
+          <line x1="0" y1="34" x2="0" y2="214" stroke="#7b6dff" strokeWidth="2.5" strokeLinecap="round" opacity="0.85" />
+          <rect x="-9" y="14" width="18" height="16" rx="5" fill="#243c8f" />
+          <rect x="-4" y="28" width="8" height="6" rx="2" fill="#7b6dff" />
+        </g>
+      </g>
+    </g>
+  );
+}
 
 export default function Loading() {
+  const [idx, setIdx] = useState(-1);
+  const initialized = useRef(false);
+
+  useEffect(() => {
+    // Prevent React 18 StrictMode from firing twice and canceling the toggle
+    if (initialized.current) return;
+    initialized.current = true;
+
+    let nextItem = 0;
+    try {
+      const lastShown = window.localStorage.getItem(STORAGE_KEY);
+      // If Mug (0) was last shown, show Bottle (1). If Bottle (1) was last shown, show Mug (0).
+      if (lastShown === '0') {
+        nextItem = 1;
+      } else {
+        nextItem = 0;
+      }
+      // Immediately remember what is showing right now
+      window.localStorage.setItem(STORAGE_KEY, String(nextItem));
+    } catch (e) {
+      nextItem = 0;
+    }
+
+    setIdx(nextItem);
+
+    // If page loading continues past 4.4 seconds, switch live on screen
+    const interval = setInterval(() => {
+      setIdx((prev) => {
+        const switched = prev === 0 ? 1 : 0;
+        try {
+          // Keep localStorage up to date with whatever is actively playing
+          window.localStorage.setItem(STORAGE_KEY, String(switched));
+        } catch (e) {}
+        return switched;
+      });
+    }, CYCLE_MS);
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div
       role="status"
@@ -27,264 +177,91 @@ export default function Loading() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 10px;
+          gap: 14px;
           opacity: 0;
           animation: sipFadeIn 0.2s ease-out 0.15s forwards;
         }
-
         @keyframes sipFadeIn {
           from { opacity: 0; transform: translateY(4px); }
           to { opacity: 1; transform: translateY(0); }
         }
 
         .sip-scene {
-          width: min(380px, 90vw);
+          width: min(400px, 92vw);
           height: auto;
           overflow: visible;
         }
 
-        .sip-mug-lvl { transform: translateY(62px); }
-        .sip-bottle-lvl { transform: translateY(76px); }
-        .sip-beaker-lvl { transform: translateY(248px); }
+        .sip-item { animation: sipItem 4.4s ease-in-out forwards; }
+        .sip-head { opacity: 0; animation: sipHead 4.4s linear forwards; }
+        .sip-cover { animation: sipCover 4.4s linear forwards; }
+        .sip-pop {
+          transform-box: fill-box;
+          transform-origin: 50% 100%;
+          animation: sipPop 4.4s ease-out forwards;
+        }
 
-        .sip-mug-rot, .sip-mug-wob, .sip-mug-ctr { transform-origin: 100px 50px; }
-        .sip-bottle-rot, .sip-bottle-wob, .sip-bottle-ctr { transform-origin: 250px 50px; }
-
-        .sip-mug-rot { animation: sipRotMug 2.8s ease-in-out infinite; }
-        .sip-mug-ctr { animation: sipCtrMug 2.8s ease-in-out infinite; }
-        .sip-mug-wob { animation: sipWobMug 2.8s ease-in-out infinite; }
-        .sip-mug-lvl { animation: sipLvlMug 2.8s ease-in-out infinite; }
-
-        .sip-bottle-rot { animation: sipRotBottle 2.8s ease-in-out infinite; }
-        .sip-bottle-ctr { animation: sipCtrBottle 2.8s ease-in-out infinite; }
-        .sip-bottle-wob { animation: sipWobBottle 2.8s ease-in-out infinite; }
-        .sip-bottle-lvl { animation: sipLvlBottle 2.8s ease-in-out infinite; }
-
-        .sip-beaker-lvl { animation: sipLvlBeaker 2.8s ease-in-out infinite; }
-        .sip-stream { animation: sipStream 2.8s ease-in-out infinite; }
-        .sip-shimmer { animation: sipShimmer 2.8s ease-in-out infinite, sipFlow 0.5s linear infinite; }
-
-        .sip-wave { animation: sipWave 1.1s linear infinite; }
-        .sip-bubble { animation: sipBubble 1.6s ease-in infinite; }
-        .sip-bubble.b2 { animation-delay: -0.5s; }
-        .sip-bubble.b3 { animation-delay: -1s; }
+        @keyframes sipItem {
+          0% { opacity: 0; }
+          6%, 90% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+        @keyframes sipHead {
+          0%, 8% { opacity: 0; transform: translateX(0); }
+          10% { opacity: 1; transform: translateX(0); }
+          58% { opacity: 1; transform: translateX(var(--dx)); }
+          62%, 100% { opacity: 0; transform: translateX(var(--dx)); }
+        }
+        @keyframes sipCover {
+          0%, 10% { transform: translateX(0); }
+          58%, 100% { transform: translateX(var(--cdx)); }
+        }
+        @keyframes sipPop {
+          0%, 58% { transform: scale(1); }
+          63% { transform: scale(1.045); }
+          70%, 100% { transform: scale(1); }
+        }
 
         .sip-text {
           margin: 0;
-          font-size: 14px;
+          font-size: 15px;
+          font-weight: 500;
           letter-spacing: 0.02em;
           color: #243c8f;
-          opacity: 0.75;
+          opacity: 0.85;
           animation: sipText 1.8s ease-in-out infinite;
         }
-
-        @keyframes sipRotMug {
-          0% { transform: rotate(0deg); }
-          18%, 62% { transform: rotate(50deg); }
-          82%, 100% { transform: rotate(0deg); }
-        }
-        @keyframes sipCtrMug {
-          0% { transform: rotate(0deg); }
-          18%, 62% { transform: rotate(-50deg); }
-          82%, 100% { transform: rotate(0deg); }
-        }
-        @keyframes sipRotBottle {
-          0% { transform: rotate(0deg); }
-          18%, 62% { transform: rotate(-60deg); }
-          82%, 100% { transform: rotate(0deg); }
-        }
-        @keyframes sipCtrBottle {
-          0% { transform: rotate(0deg); }
-          18%, 62% { transform: rotate(60deg); }
-          82%, 100% { transform: rotate(0deg); }
-        }
-
-        @keyframes sipWobMug {
-          0%, 18%, 60%, 100% { transform: rotate(0deg); }
-          22% { transform: rotate(3deg); }
-          26% { transform: rotate(-3deg); }
-          30% { transform: rotate(3deg); }
-          34% { transform: rotate(-3deg); }
-          38% { transform: rotate(3deg); }
-          42% { transform: rotate(-3deg); }
-          46% { transform: rotate(3deg); }
-          50% { transform: rotate(-3deg); }
-          54% { transform: rotate(3deg); }
-          58% { transform: rotate(-3deg); }
-        }
-        @keyframes sipWobBottle {
-          0%, 18%, 60%, 100% { transform: rotate(0deg); }
-          22% { transform: rotate(-3deg); }
-          26% { transform: rotate(3deg); }
-          30% { transform: rotate(-3deg); }
-          34% { transform: rotate(3deg); }
-          38% { transform: rotate(-3deg); }
-          42% { transform: rotate(3deg); }
-          46% { transform: rotate(-3deg); }
-          50% { transform: rotate(3deg); }
-          54% { transform: rotate(-3deg); }
-          58% { transform: rotate(3deg); }
-        }
-
-        @keyframes sipLvlMug {
-          0% { transform: translateY(62px); opacity: 1; }
-          18% { transform: translateY(52px); opacity: 1; }
-          60% { transform: translateY(90px); opacity: 1; }
-          68% { transform: translateY(92px); opacity: 0; }
-          78% { transform: translateY(114px); opacity: 0; }
-          82% { transform: translateY(114px); opacity: 1; }
-          100% { transform: translateY(62px); opacity: 1; }
-        }
-        @keyframes sipLvlBottle {
-          0% { transform: translateY(76px); opacity: 1; }
-          18% { transform: translateY(54px); opacity: 1; }
-          60% { transform: translateY(108px); opacity: 1; }
-          68% { transform: translateY(110px); opacity: 0; }
-          78% { transform: translateY(152px); opacity: 0; }
-          82% { transform: translateY(152px); opacity: 1; }
-          100% { transform: translateY(76px); opacity: 1; }
-        }
-        @keyframes sipLvlBeaker {
-          0%, 16% { transform: translateY(248px); }
-          60% { transform: translateY(172px); }
-          78% { transform: translateY(172px); }
-          100% { transform: translateY(248px); }
-        }
-
-        @keyframes sipStream {
-          0%, 10% { stroke-dashoffset: 100; }
-          20%, 60% { stroke-dashoffset: 0; }
-          68%, 100% { stroke-dashoffset: -100; }
-        }
-        @keyframes sipShimmer {
-          0%, 20% { opacity: 0; }
-          24%, 58% { opacity: 0.55; }
-          64%, 100% { opacity: 0; }
-        }
-        @keyframes sipFlow {
-          from { stroke-dashoffset: 0; }
-          to { stroke-dashoffset: -9; }
-        }
-        @keyframes sipWave {
-          from { transform: translateX(0); }
-          to { transform: translateX(32px); }
-        }
-        @keyframes sipBubble {
-          0% { transform: translateY(70px); opacity: 0; }
-          20% { opacity: 0.7; }
-          100% { transform: translateY(8px); opacity: 0; }
-        }
         @keyframes sipText {
-          0%, 100% { opacity: 0.45; }
-          50% { opacity: 0.85; }
+          0%, 100% { opacity: 0.65; }
+          50% { opacity: 1; }
         }
 
         @media (prefers-reduced-motion: reduce) {
           .sip-wrap { opacity: 1; animation: none; }
-          .sip-mug-rot, .sip-mug-ctr, .sip-mug-wob, .sip-mug-lvl,
-          .sip-bottle-rot, .sip-bottle-ctr, .sip-bottle-wob, .sip-bottle-lvl,
-          .sip-beaker-lvl, .sip-stream, .sip-shimmer, .sip-wave,
-          .sip-bubble, .sip-text { animation: none; }
-          .sip-stream, .sip-shimmer { opacity: 0; }
-          .sip-beaker-lvl { transform: translateY(200px); }
+          .sip-item, .sip-head, .sip-cover, .sip-pop, .sip-text { animation: none; }
+          .sip-head, .sip-cover { display: none; }
         }
       `}</style>
 
       <div className="sip-wrap">
         <svg
           className="sip-scene"
-          viewBox="-10 0 380 280"
+          viewBox="0 0 380 230"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
         >
-          <defs>
-            <clipPath id="sipMugClip">
-              <path d={MUG_BODY} />
-            </clipPath>
-            <clipPath id="sipBottleClip">
-              <path d={BOTTLE_BODY} />
-            </clipPath>
-            <clipPath id="sipBeakerClip">
-              <path d={BEAKER_BODY} />
-            </clipPath>
-            <linearGradient id="sipMix" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0.476" stopColor="#7b6dff" />
-              <stop offset="0.617" stopColor="#2f4bb8" />
-            </linearGradient>
-          </defs>
+          {/* gantry frame */}
+          <rect x="40" y="214" width="300" height="8" rx="4" fill="#243c8f" opacity="0.14" />
+          <path d="M70 22 V214" stroke="#243c8f" strokeWidth="3" strokeLinecap="round" opacity="0.3" />
+          <path d="M310 22 V214" stroke="#243c8f" strokeWidth="3" strokeLinecap="round" opacity="0.3" />
+          <path d="M64 22 H316" stroke="#243c8f" strokeWidth="4" strokeLinecap="round" opacity="0.5" />
 
-          <path className="sip-stream" d="M102 52 C 122 54, 154 90, 158 244" pathLength="100" stroke="#7b6dff" strokeWidth="4" strokeLinecap="round" strokeDasharray="100 100" strokeDashoffset="100" />
-          <path className="sip-shimmer" d="M102 52 C 122 54, 154 90, 158 244" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="3 6" opacity="0" />
-          <path className="sip-stream" d="M248 52 C 228 54, 196 90, 192 244" pathLength="100" stroke="#2f4bb8" strokeWidth="4" strokeLinecap="round" strokeDasharray="100 100" strokeDashoffset="100" />
-          <path className="sip-shimmer" d="M248 52 C 228 54, 196 90, 192 244" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="3 6" opacity="0" />
-
-          <path d={BEAKER_BODY} fill="rgba(36, 60, 143, 0.06)" />
-
-          <g clipPath="url(#sipBeakerClip)">
-            <g className="sip-beaker-lvl">
-              <g className="sip-wave">
-                <path d={WAVE} fill="url(#sipMix)" />
-              </g>
-              <circle className="sip-bubble" cx="158" cy="20" r="2.5" fill="#fff" opacity="0" />
-              <circle className="sip-bubble b2" cx="176" cy="30" r="2" fill="#fff" opacity="0" />
-              <circle className="sip-bubble b3" cx="192" cy="22" r="3" fill="#fff" opacity="0" />
-            </g>
-          </g>
-
-          <path d="M140 140 V240 a10 10 0 0 0 10 10 h50 a10 10 0 0 0 10 -10 V140" stroke="#243c8f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M135 140 H215" stroke="#243c8f" strokeWidth="5" strokeLinecap="round" />
-          <g stroke="#243c8f" strokeWidth="2.5" strokeLinecap="round" opacity="0.8">
-            <path d="M210 170 h-12" />
-            <path d="M210 185 h-7" />
-            <path d="M210 200 h-12" />
-            <path d="M210 215 h-7" />
-            <path d="M210 230 h-12" />
-          </g>
-
-          <g className="sip-mug-rot">
-            <g className="sip-mug-wob">
-              <path d={MUG_BODY} fill="rgba(36, 60, 143, 0.06)" />
-
-              <g clipPath="url(#sipMugClip)">
-                <g className="sip-mug-ctr">
-                  <g className="sip-mug-lvl">
-                    <g className="sip-wave">
-                      <path d={WAVE} fill="#7b6dff" />
-                    </g>
-                  </g>
-                </g>
-              </g>
-
-              <path d="M44 50 V102 a10 10 0 0 0 10 10 H90 a10 10 0 0 0 10 -10 V50" stroke="#243c8f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M40 50 H104" stroke="#243c8f" strokeWidth="5" strokeLinecap="round" />
-              <path d="M44 66 h-6 a14 14 0 0 0 0 28 h6" stroke="#243c8f" strokeWidth="4" strokeLinecap="round" />
-            </g>
-          </g>
-
-          <g className="sip-bottle-rot">
-            <g className="sip-bottle-wob">
-              <path d={BOTTLE_BODY} fill="rgba(36, 60, 143, 0.06)" />
-
-              <g clipPath="url(#sipBottleClip)">
-                <g className="sip-bottle-ctr">
-                  <g className="sip-bottle-lvl">
-                    <g className="sip-wave">
-                      <path d={WAVE} fill="#2f4bb8" />
-                    </g>
-                  </g>
-                </g>
-              </g>
-
-              <path d={BOTTLE_BODY} stroke="#243c8f" strokeWidth="4" strokeLinejoin="round" />
-              <rect x="247" y="46" width="20" height="6" rx="3" fill="#243c8f" />
-            </g>
-          </g>
+          {idx >= 0 && <Item key={idx} p={PRODUCTS[idx]} />}
         </svg>
 
-        <p className="sip-text">Brewing your page…</p>
+        <p className="sip-text">Printing your page…</p>
       </div>
     </div>
   );
 }
-

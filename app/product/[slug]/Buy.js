@@ -57,6 +57,53 @@ export default function Buy({p}) {
   const highlightsStr = displaySpecs.Highlights || displaySpecs.Features || 'Full White, OEKO-TEX Certified, Box Packing, No Minimums';
   const highlightsList = highlightsStr.split(',').map(s => s.trim()).filter(Boolean);
 
+  const animateProductToCart = () => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    // Bring the sticky header into view first so the image has a visible destination.
+    if (window.scrollY > 12) window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    window.setTimeout(() => {
+      const source = document.querySelector('.pg-stage .pg-img');
+      const target = document.querySelector('.cartlink');
+      if (!source || !target) return;
+
+      const from = source.getBoundingClientRect();
+      const to = target.getBoundingClientRect();
+      const flyer = source.cloneNode();
+      const startSize = Math.min(230, Math.max(150, from.width * 0.42));
+      const startX = from.left + from.width / 2 - startSize / 2;
+      const startY = from.top + from.height / 2 - startSize / 2;
+      const endSize = 38;
+      const endX = to.left + to.width / 2 - endSize / 2;
+      const endY = to.top + to.height / 2 - endSize / 2;
+      const duration = 1450;
+
+      Object.assign(flyer.style, {
+        position: 'fixed', left: `${startX}px`, top: `${startY}px`, width: `${startSize}px`, height: `${startSize}px`,
+        objectFit: 'cover', borderRadius: '22px', zIndex: '10000', pointerEvents: 'none',
+        boxShadow: '0 24px 60px rgba(15,23,42,.34)', border: '3px solid rgba(255,255,255,.96)',
+        transition: `left ${duration}ms cubic-bezier(.3,.05,.2,1), top ${duration}ms cubic-bezier(.3,.05,.2,1), width ${duration}ms cubic-bezier(.3,.05,.2,1), height ${duration}ms cubic-bezier(.3,.05,.2,1), border-radius ${duration}ms ease, opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.3,.05,.2,1)`,
+        transform: 'rotate(-5deg) scale(1)',
+      });
+      document.body.appendChild(flyer);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        flyer.style.left = `${endX}px`;
+        flyer.style.top = `${endY}px`;
+        flyer.style.width = `${endSize}px`;
+        flyer.style.height = `${endSize}px`;
+        flyer.style.borderRadius = '11px';
+        flyer.style.opacity = '0.15';
+        flyer.style.transform = 'rotate(8deg) scale(.3)';
+      }));
+      window.setTimeout(() => flyer.remove(), duration + 80);
+
+      target.animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }],
+        { duration: 650, delay: duration - 120, easing: 'cubic-bezier(.2,.8,.2,1)' }
+      );
+    }, window.scrollY > 12 ? 650 : 100);
+  };
+
   const handleRateClick = async () => {
     setCheckingAuth(true);
     try {
@@ -144,7 +191,10 @@ export default function Buy({p}) {
 
           <AddToCartButton
             inCart={inCart}
-            onAdd={() => add({...p, name: itemCartName, price: currentPrice}, q)}
+            onAdd={() => {
+              animateProductToCart();
+              add({...p, name: itemCartName, price: currentPrice}, q);
+            }}
             onRemove={() => setQty(itemCartName, 0)}
             style={{flex: '1 1 140px', height: 46, fontSize: '0.95rem'}}
           />

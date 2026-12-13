@@ -124,6 +124,7 @@ export async function POST(req) {
     const orderId = crypto.randomUUID();
     const accessToken = makeOrderToken(orderId);
     const authUser = await getAuthUser(req);
+    const orderEmail = String(authUser?.email || c.email).toLowerCase().trim();
 
     const o = {
       id: orderId,
@@ -131,7 +132,7 @@ export async function POST(req) {
       user_id: authUser?._id || null,
       number,
       name: String(c.name).trim(),
-      email: String(c.email).toLowerCase().trim(),
+      email: orderEmail,
       phone: cleanPhone,
       address: {
         line1: String(a.line1).trim(),

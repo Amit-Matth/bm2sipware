@@ -78,7 +78,7 @@ export default function ClientLayout({children}){
       const vh = window.innerHeight || 800;
 
       targets.forEach((el) => {
-        if (observed.has(el) || el.closest('.ac-page')) return;
+        if (observed.has(el) || el.closest('.ac-page') || el.classList.contains('om-rise')) return;
         observed.add(el);
 
         if (reducedMotion || !observer) {

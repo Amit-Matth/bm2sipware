@@ -10,14 +10,16 @@ export async function GET(req) {
     const u = await getAuthUser(req);
     if (!u) return NextResponse.json({ user: null });
 
+    const ownerFilter = { $or: [{ email: u.email }, { user_id: u._id }] };
+
     const ordersCol = await col('orders');
-    const userOrders = await ordersCol.find({ email: u.email }).sort({ created_at: -1 }).toArray();
+    const userOrders = await ordersCol.find(ownerFilter).sort({ created_at: -1 }).toArray();
 
     const queriesCol = await col('queries');
-    const userQueries = await queriesCol.find({ email: u.email }).sort({ created_at: -1 }).toArray();
+    const userQueries = await queriesCol.find(ownerFilter).sort({ created_at: -1 }).toArray();
 
     const customOrdersCol = await col('customOrders');
-    const userCustomOrders = await customOrdersCol.find({ email: u.email }).sort({ created_at: -1 }).toArray();
+    const userCustomOrders = await customOrdersCol.find(ownerFilter).sort({ created_at: -1 }).toArray();
 
     return NextResponse.json({
       user: {
@@ -53,14 +55,16 @@ export async function PATCH(req) {
     }
 
     const updatedUser = await c.findOne({ _id: oid }, { projection: { password: 0 } });
+    const ownerFilter = { $or: [{ email: updatedUser.email }, { user_id: u._id }] };
+
     const ordersCol = await col('orders');
-    const userOrders = await ordersCol.find({ email: updatedUser.email }).sort({ created_at: -1 }).toArray();
+    const userOrders = await ordersCol.find(ownerFilter).sort({ created_at: -1 }).toArray();
 
     const queriesCol = await col('queries');
-    const userQueries = await queriesCol.find({ email: updatedUser.email }).sort({ created_at: -1 }).toArray();
+    const userQueries = await queriesCol.find(ownerFilter).sort({ created_at: -1 }).toArray();
 
     const customOrdersCol = await col('customOrders');
-    const userCustomOrders = await customOrdersCol.find({ email: updatedUser.email }).sort({ created_at: -1 }).toArray();
+    const userCustomOrders = await customOrdersCol.find(ownerFilter).sort({ created_at: -1 }).toArray();
 
     return NextResponse.json({
       user: {

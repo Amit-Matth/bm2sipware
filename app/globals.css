@@ -408,7 +408,7 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
 .page-transition .grid > [data-reveal="in"]:nth-child(n+7){animation-delay:0.1s}
 
 .page-transition .showcase-card[data-reveal="in"],.page-transition .addon-card[data-reveal="in"],.page-transition .category-card[data-reveal="in"]{animation:popBounceUp 0.55s cubic-bezier(0.22,1,0.36,1) backwards}
-.page-transition .box:not(.ac-card)[data-reveal="in"]{animation:popBounceUp 0.55s cubic-bezier(0.22,1,0.36,1) 0.06s backwards}
+.page-transition .box:not(.ac-card):not(.om-rise)[data-reveal="in"]{animation:popBounceUp 0.55s cubic-bezier(0.22,1,0.36,1) 0.06s backwards}
 
 @media(prefers-reduced-motion:reduce){
   *{transition:none!important}

@@ -23,14 +23,17 @@ export async function POST(req) {
     const b = await req.json();
     const st = String(b.status || '').toLowerCase();
     const trackingUrl = b.tracking_url || b.awb_url || null;
-    const orderNumber = String(b.order_number || '').trim();
+    const rawOrderNumber = String(b.order_number || '').trim();
+    const strippedOrderNumber = rawOrderNumber.replace(/^\d+_/, '');
 
-    if (!orderNumber) {
+    if (!rawOrderNumber) {
       return NextResponse.json({ error: 'order_number missing' }, { status: 400 });
     }
 
     const orders = await col('orders');
-    const order = await orders.findOne({ number: orderNumber });
+    const order = await orders.findOne({
+      number: { $in: [rawOrderNumber, strippedOrderNumber] },
+    });
     if (!order) {
       return NextResponse.json({ ok: true, ignored: 'Order not found' });
     }

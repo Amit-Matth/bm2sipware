@@ -380,17 +380,30 @@ function CheckoutStyles() {
         box-shadow: 0 0 0 4px rgba(36, 60, 143, 0.14);
       }
 
+      .ck-page .ck-form input:disabled {
+        background: var(--bg);
+        color: var(--mute);
+        cursor: not-allowed;
+        opacity: 0.92;
+      }
+
       /* Mobile with fixed +91 prefix */
       .ck-page .ck-phone {
         display: flex;
         align-items: stretch;
         min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
         overflow: hidden;
         background: #fff;
         border: 1.5px solid rgba(36, 60, 143, 0.14);
         border-radius: 16px;
         box-shadow: 0 8px 18px -14px var(--ck-glow);
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .ck-page .ck-phone.is-disabled {
+        background: var(--bg);
       }
 
       .ck-page .ck-phone:focus-within {
@@ -401,8 +414,11 @@ function CheckoutStyles() {
       .ck-page .ck-phone span {
         display: flex;
         align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
         padding: 0 14px;
         background: var(--ck-soft);
+        border-right: 1px solid rgba(36, 60, 143, 0.12);
         color: var(--ck-deep);
         font-weight: 800;
         font-size: 0.92rem;
@@ -411,9 +427,11 @@ function CheckoutStyles() {
       .ck-page .ck-form .ck-phone input {
         flex: 1;
         min-width: 0;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
+        height: 100%;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
       }
 
       /* ───────── Option tiles (payment + packaging) ───────── */
@@ -717,35 +735,179 @@ function CheckoutStyles() {
       }
 
       /* ───────── Full-screen states ───────── */
+      @keyframes ck-pulse-ring {
+        0% { transform: scale(0.88); opacity: 0.65; }
+        70% { transform: scale(1.28); opacity: 0; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes ck-bar-slide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(260%); }
+      }
+      @keyframes ck-check-draw {
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes ck-card-in {
+        from { opacity: 0; transform: translateY(14px) scale(0.96); }
+        to { opacity: 1; transform: none; }
+      }
+
       .ck-overlay {
         position: fixed;
         inset: 0;
         z-index: 9999;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 16px;
         padding: 20px;
         text-align: center;
         background:
-          radial-gradient(600px 300px at 50% 0%, rgba(191, 243, 212, 0.45), transparent 70%),
-          rgba(255, 255, 255, 0.94);
-        backdrop-filter: blur(6px);
+          radial-gradient(640px 360px at 50% 15%, rgba(36, 60, 143, 0.14), transparent 70%),
+          radial-gradient(520px 320px at 50% 85%, rgba(16, 185, 129, 0.14), transparent 70%),
+          rgba(246, 246, 243, 0.86);
+        backdrop-filter: blur(12px);
+      }
+
+      .ck-overlay-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 38px 30px 32px;
+        border-radius: 28px;
+        background: rgba(255, 255, 255, 0.96);
+        border: 1.5px solid rgba(36, 60, 143, 0.12);
+        box-shadow: 0 28px 70px -18px rgba(22, 32, 43, 0.22);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        animation: ck-card-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .ck-success-card {
+        border-color: rgba(5, 150, 105, 0.18);
+        box-shadow: 0 28px 70px -18px rgba(5, 150, 105, 0.22);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ck-success-icon, .ck-success-tick, .ck-loader-ring, .ck-loader-orb::before, .ck-loader-bar > span {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+        }
+      }
+
+      .ck-success-icon {
+        width: 76px;
+        height: 76px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        color: #059669;
+        background: radial-gradient(circle, #ecfdf5 0 58%, #d1fae5 59% 100%);
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.08);
+        animation: ck-success-pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      .ck-success-tick {
+        stroke-dasharray: 24;
+        stroke-dashoffset: 24;
+        animation: ck-check-draw 0.65s ease 0.25s forwards;
+      }
+
+      @keyframes ck-success-pop {
+        0% { opacity: 0; transform: scale(0.55); }
+        75% { opacity: 1; transform: scale(1.12); }
+        100% { transform: scale(1); }
+      }
+
+      .ck-loader-orb {
+        position: relative;
+        width: 84px;
+        height: 84px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 4px;
+      }
+
+      .ck-loader-orb::before {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: rgba(36, 60, 143, 0.16);
+        animation: ck-pulse-ring 1.8s ease-out infinite;
+      }
+
+      .ck-loader-ring {
+        position: absolute;
+        inset: 0;
+        animation: ck-spin 1.4s linear infinite;
+      }
+
+      .ck-loader-bar {
+        width: 100%;
+        max-width: 240px;
+        height: 5px;
+        border-radius: 99px;
+        background: rgba(36, 60, 143, 0.1);
+        overflow: hidden;
+        margin-top: 6px;
+      }
+
+      .ck-loader-bar > span {
+        display: block;
+        width: 42%;
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--blue), #10b981, var(--blue));
+        animation: ck-bar-slide 1.25s ease-in-out infinite;
       }
 
       .ck-overlay h3 {
         margin: 0;
-        font-size: 1.4rem;
+        font-size: 1.32rem;
         font-weight: 800;
         letter-spacing: -0.02em;
+        color: var(--ink);
       }
 
       .ck-overlay p {
         margin: 0;
-        max-width: 360px;
-        line-height: 1.5;
+        max-width: 320px;
+        font-size: 0.92rem;
+        line-height: 1.55;
         color: var(--mute);
+      }
+
+      .ck-secure-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 99px;
+        background: #f0f4ff;
+        color: var(--blue);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+      }
+
+      .ck-success-icon {
+        width: 82px;
+        height: 82px;
+        margin: 0 auto 18px;
+        border-radius: 50%;
+        background: #ecfdf5;
+        border: 1.5px solid #a7f3d0;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 12px 28px -10px rgba(16, 185, 129, 0.45);
+      }
+
+      .ck-success-tick {
+        stroke-dasharray: 40;
+        stroke-dashoffset: 40;
+        animation: ck-check-draw 0.55s ease 0.15s forwards;
       }
 
       .wrap.ck-state {
@@ -856,6 +1018,7 @@ export default function Checkout() {
   const r = useRouter();
   const [isBuyNowMode, setIsBuyNowMode] = useState(false);
   const [f, setF] = useState({name: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: ''});
+  const [accountUser, setAccountUser] = useState(null);
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddrId, setSelectedAddrId] = useState('');
   const [couponInput, setCouponInput] = useState('');
@@ -878,19 +1041,25 @@ export default function Checkout() {
     } catch {}
 
     // Prefill checkout fields from logged-in account & default address
-    fetch('/api/users/me')
+    fetch('/api/users/me', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         const u = data?.user;
         if (!u) return;
+        const acctPhone = normalizePhone10(u.phone || '');
+        setAccountUser({
+          name: u.name || '',
+          email: u.email || '',
+          phone: acctPhone,
+        });
         const addrs = Array.isArray(u.addresses) ? u.addresses : [];
         setSavedAddresses(addrs);
         const def = addrs.find(a => a.isDefault) || addrs[0] || null;
         if (def) setSelectedAddrId(def.id || '');
         setF(prev => ({
-          name: prev.name || u.name || '',
-          email: prev.email || u.email || '',
-          phone: prev.phone || normalizePhone10(def?.phone || u.phone || ''),
+          name: u.name || prev.name || '',
+          email: u.email || prev.email || '',
+          phone: acctPhone || normalizePhone10(def?.phone || '') || prev.phone,
           line1: prev.line1 || def?.street || def?.line1 || '',
           line2: prev.line2 || def?.line2 || '',
           city: prev.city || def?.city || '',
@@ -913,7 +1082,7 @@ export default function Checkout() {
     setSelectedAddrId(addr.id || '');
     setF(prev => ({
       ...prev,
-      phone: normalizePhone10(addr.phone || prev.phone),
+      phone: accountUser?.phone || normalizePhone10(addr.phone || '') || prev.phone,
       line1: addr.street || addr.line1 || '',
       line2: addr.line2 || '',
       city: addr.city || '',
@@ -1042,10 +1211,19 @@ export default function Checkout() {
 
   if (redirecting) {
     return (
-      <div className="wrap ck-state">
+      <div className="ck-overlay ck-state" role="status" aria-live="polite">
         <CheckoutStyles />
-        <h2>Payment Successful!</h2>
-        <p>Generating order confirmation and syncing fulfillment…</p>
+        <div className="ck-overlay-card ck-success-card">
+          <div className="ck-success-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+              <polyline className="ck-success-tick" points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <span className="ck-secure-pill">Payment verified securely</span>
+          <h2>Payment Successful!</h2>
+          <p>Generating order confirmation and syncing fulfillment…</p>
+          <div className="ck-loader-bar"><span /></div>
+        </div>
       </div>
     );
   }
@@ -1072,9 +1250,25 @@ export default function Checkout() {
       <CheckoutStyles />
 
       {busy && (
-        <div className="ck-overlay">
-          <h3>Processing your order &amp; payment…</h3>
-          <p>Please do not refresh or close this window while we secure your order.</p>
+        <div className="ck-overlay" role="status" aria-live="polite">
+          <div className="ck-overlay-card">
+            <div className="ck-loader-orb" aria-hidden="true">
+              <svg className="ck-loader-ring" viewBox="0 0 84 84" width="84" height="84" fill="none">
+                <circle cx="42" cy="42" r="37" stroke="rgba(36, 60, 143, 0.12)" strokeWidth="4" />
+                <path d="M42 5 A37 37 0 0 1 79 42" stroke="var(--blue)" strokeWidth="4.5" strokeLinecap="round" />
+                <path d="M42 79 A37 37 0 0 1 12 64" stroke="#10b981" strokeWidth="4" strokeLinecap="round" />
+              </svg>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="3" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                <circle cx="12" cy="16.5" r="1.2" fill="var(--blue)" />
+              </svg>
+            </div>
+            <span className="ck-secure-pill">256-Bit Encrypted Checkout</span>
+            <h3>Processing your order &amp; payment…</h3>
+            <p>Please do not refresh or close this window while we secure your order.</p>
+            <div className="ck-loader-bar"><span /></div>
+          </div>
         </div>
       )}
 
@@ -1105,32 +1299,41 @@ export default function Checkout() {
               <div className="ck-card">
                 <CardHead icon={<IconPin />}>Contact &amp; Shipping Address</CardHead>
 
-                {savedAddresses.length > 0 && (
-                  <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14}}>
-                    {savedAddresses.map((addr, idx) => {
-                      const active = selectedAddrId && addr.id === selectedAddrId;
-                      return (
-                        <button
-                          key={addr.id || idx}
-                          type="button"
-                          onClick={() => applySavedAddress(addr)}
-                          style={{
-                            padding: '6px 12px',
-                            borderRadius: 99,
-                            fontSize: '0.8rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            border: active ? '1.5px solid var(--blue)' : '1.5px solid rgba(36, 60, 143, 0.2)',
-                            background: active ? 'rgba(36, 60, 143, 0.1)' : '#fff',
-                            color: active ? 'var(--blue)' : 'var(--ink)'
-                          }}
-                        >
-                          {addr.tag || `Saved #${idx + 1}`}{addr.isDefault ? ' (Default)' : ''}
-                        </button>
-                      );
-                    })}
+                {savedAddresses.length > 0 ? (
+                  <div style={{marginBottom: 14}}>
+                    <div style={{fontSize: '0.78rem', fontWeight: 700, color: 'var(--mute)', marginBottom: 8}}>
+                      Use saved address tag:
+                    </div>
+                    <div style={{display: 'flex', gap: 8, flexWrap: 'wrap'}}>
+                      {savedAddresses.map((addr, idx) => {
+                        const active = selectedAddrId && addr.id === selectedAddrId;
+                        return (
+                          <button
+                            key={addr.id || idx}
+                            type="button"
+                            onClick={() => applySavedAddress(addr)}
+                            style={{
+                              padding: '6px 12px',
+                              borderRadius: 99,
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: active ? '1.5px solid var(--blue)' : '1.5px solid rgba(36, 60, 143, 0.2)',
+                              background: active ? 'rgba(36, 60, 143, 0.1)' : '#fff',
+                              color: active ? 'var(--blue)' : 'var(--ink)'
+                            }}
+                          >
+                            {addr.tag || `Saved #${idx + 1}`}{addr.isDefault ? ' (Default)' : ''}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                )}
+                ) : accountUser ? (
+                  <div style={{fontSize: '0.8rem', color: 'var(--mute)', marginBottom: 12}}>
+                    Save address tags in <a href="/account" style={{color: 'var(--blue)', fontWeight: 700, textDecoration: 'underline'}}>My Account</a> for one-click autofill.
+                  </div>
+                ) : null}
 
                 <div className="form ck-form">
                   <input
@@ -1138,6 +1341,8 @@ export default function Checkout() {
                     placeholder="Full name"
                     value={f.name}
                     onChange={set('name')}
+                    disabled={!!accountUser?.name}
+                    title={accountUser?.name ? 'Linked to your account details' : undefined}
                   />
 
                   <div className="f2">
@@ -1147,10 +1352,12 @@ export default function Checkout() {
                       placeholder="Email address"
                       value={f.email}
                       onChange={set('email')}
+                      disabled={!!accountUser?.email}
+                      title={accountUser?.email ? 'Linked to your logged-in account' : undefined}
                     />
 
                     {/* Mobile Input with fixed +91 prefix */}
-                    <div className="ck-phone">
+                    <div className={'ck-phone' + (accountUser?.phone ? ' is-disabled' : '')}>
                       <span>+91</span>
                       <input
                         required
@@ -1159,6 +1366,8 @@ export default function Checkout() {
                         maxLength={10}
                         placeholder="Mobile (10 digits)"
                         value={f.phone}
+                        disabled={!!accountUser?.phone}
+                        title={accountUser?.phone ? 'Linked to your account details' : undefined}
                         onChange={e => setF({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
                       />
                     </div>

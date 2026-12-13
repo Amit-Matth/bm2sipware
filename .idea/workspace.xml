@@ -7,42 +7,16 @@
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/account/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/admin/Panel.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/admin/Panel.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/admin/orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/orders/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/custom-orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/custom-orders/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/imagekit/upload/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/imagekit/upload/route.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/api/orders/create/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/orders/create/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/orders/verify/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/orders/verify/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/queries/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/queries/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/rating-reviews/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/rating-reviews/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/track/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/track/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/login/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/login/route.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/api/users/me/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/me/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/send-code/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/send-code/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/verify-code/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/verify-code/route.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/api/webhooks/qikink/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/webhooks/qikink/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/cart/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/cart/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/checkout/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/checkout/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/custom-print/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/custom-print/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/deals/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/deals/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/globals.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/loading.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/loading.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/order/[id]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/order/[id]/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/policy/[slug]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/policy/[slug]/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/product/[slug]/Buy.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/Buy.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/product/[slug]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/shop/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/shop/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/CartProvider.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/CartProvider.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/components/ClientLayout.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ClientLayout.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/ProductCard.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ProductCard.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/WhatWeSellSection.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/WhatWeSellSection.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/format.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/format.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/fulfil.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/fulfil.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/mail.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/mail.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/qikink.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/qikink.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package-lock.json" beforeDir="false" afterPath="$PROJECT_DIR$/package-lock.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -55,6 +29,65 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.013739411991896" />
+      <entry key="MS500" value="1.6476588481152732" />
+      <entry key="S2" value="3.496716631466773" />
+      <entry key="S5" value="6.987982822648929" />
+      <entry key="S10" value="10.716828010477261" />
+      <entry key="S30" value="17.63214847218208" />
+      <entry key="S60" value="24.785920275237455" />
+      <entry key="M2" value="36.97217167435348" />
+      <entry key="M5" value="74.76381122306682" />
+      <entry key="M10" value="122.22920763016877" />
+      <entry key="M15" value="151.26491329237754" />
+      <entry key="M30" value="196.26074381567557" />
+      <entry key="H1" value="235.97979751794088" />
+      <entry key="H2" value="268.5645213028084" />
+      <entry key="H4" value="291.0942557954659" />
+      <entry key="D1" value="314.6423878779762" />
+      <entry key="W1" value="319.2199005068495" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9861081627192644" />
+      <entry key="MS500" value="1.639114257469726" />
+      <entry key="S2" value="3.4915867790202713" />
+      <entry key="S5" value="6.982414018187753" />
+      <entry key="S10" value="10.711828370044142" />
+      <entry key="S30" value="17.62927507552303" />
+      <entry key="S60" value="24.784026504792894" />
+      <entry key="M2" value="36.970882668549855" />
+      <entry key="M5" value="74.7628697739578" />
+      <entry key="M10" value="122.22845190359853" />
+      <entry key="M15" value="151.26428765555295" />
+      <entry key="M30" value="196.26032995267013" />
+      <entry key="H1" value="235.97953984666367" />
+      <entry key="H2" value="268.5643694588782" />
+      <entry key="H4" value="291.0941714980805" />
+      <entry key="D1" value="314.64237232466473" />
+      <entry key="W1" value="319.2198982425665" />
+    </decayedShown>
+  </component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 7,
   &quot;fromUser&quot;: false
@@ -65,44 +98,44 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "CidrDebugProfileConversion": "true",
-    "CidrDebugProfileConversion262": "true",
-    "JavaScript Debug.Next.js: debug client-side.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "main",
-    "ignore.virus.scanning.warn.message": "true",
-    "js.debugger.nextJs.config.created.client": "true",
-    "js.debugger.nextJs.config.created.server": "true",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/Ankit/Desktop/BM2 Group/Sipware/bm2sipware",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "npm.Next.js: server-side.executor": "Run",
-    "settings.editor.selected.configurable": "air.chat.gui.settings",
-    "show.migrate.to.gradle.popup": "false",
-    "studio.ml.bot.history.legacyLocationsMigrated": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
+    &quot;CidrDebugProfileConversion262&quot;: &quot;true&quot;,
+    &quot;JavaScript Debug.Next.js: debug client-side.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
+    &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/Ankit/Desktop/BM2 Group/Sipware/bm2sipware&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;npm.Next.js: server-side.executor&quot;: &quot;Run&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.android.studio.ml.AcpConfigurable&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;,
+    &quot;studio.ml.bot.history.legacyLocationsMigrated&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\Ankit\Desktop\bm2sipware\public\products" />
       <recent name="C:\Users\Ankit\Desktop\bm2sipware\public" />
     </key>
   </component>
-  <component name="RunManager" selected="npm.Next.js: server-side">
+  <component name="RunManager">
     <configuration name="Next.js: debug client-side" type="JavascriptDebugType" uri="http://localhost:3000/">
       <method v="2" />
     </configuration>
@@ -139,7 +172,7 @@
       <list>
         <HostState>
           <option name="agentId" value="android-studio-agent-v2" />
-          <option name="conversationId" value="8bad4db9-43c7-4bf9-b8e2-4df421fcce4f" />
+          <option name="conversationId" value="e7dd082f-baff-4afb-b56e-10e5d9a0bb9d" />
           <option name="hostId" value="TOOL_WINDOW" />
         </HostState>
       </list>
