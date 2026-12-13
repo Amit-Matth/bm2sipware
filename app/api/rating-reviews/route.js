@@ -1,10 +1,21 @@
-import {NextResponse} from 'next/server';
-import {col, now} from '@/lib/db';
+import { NextResponse } from 'next/server';
+import { col, now } from '@/lib/db';
+import { isAdmin } from '@/lib/admin';
+import { getAuthUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req) {
   try {
+    if (!isAdmin()) {
+      const user = await getAuthUser(req);
+      if (!user) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const c = await col('RatingReviews');
+      const docs = await c.find({ email: user.email }).sort({ created_at: -1 }).toArray();
+      return NextResponse.json(docs.map(d => ({ ...d, _id: d._id.toString() })));
+    }
     const c = await col('RatingReviews');
     const docs = await c.find({}).sort({ created_at: -1 }).toArray();
     return NextResponse.json(docs.map(d => ({ ...d, _id: d._id.toString() })));
@@ -15,17 +26,25 @@ export async function GET() {
 
 export async function POST(req) {
   try {
+    const user = await getAuthUser(req);
+    if (!user) {
+      return NextResponse.json({ error: 'Please login to submit a review.' }, { status: 401 });
+    }
     const body = await req.json();
-    const { name, email, order_id, message, photos, product_slug } = body;
-    if (!name || !email || !message) {
+    const { name, email, order_id, message, photos, product_slug, rating } = body;
+    const safeName = String(name || user.name || '').trim();
+    const safeEmail = String(user.email || email || '').toLowerCase().trim();
+    if (!safeName || !safeEmail || !message) {
       return NextResponse.json({ error: 'name, email and message are required' }, { status: 400 });
     }
     const c = await col('RatingReviews');
     const review = {
+      user_id: user._id,
       product_slug: product_slug || '',
-      name: String(name).trim(),
-      email: String(email).toLowerCase().trim(),
+      name: safeName,
+      email: safeEmail,
       order_id: order_id ? String(order_id).trim() : '',
+      rating: Math.min(5, Math.max(1, Number(rating || 5))),
       message: String(message).trim(),
       photos: Array.isArray(photos) ? photos : [],
       created_at: now(),

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useCart } from '@/components/CartProvider';
 import { inr } from '@/lib/format';
 import { buildSrc } from '@imagekit/next';
@@ -9,26 +10,97 @@ import { buildSrc } from '@imagekit/next';
 const urlEndpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/bm2sipware';
 
 const PRODUCTS = [
-  { id: 'custom-ceramic-white', name: 'White Ceramic Coffee Mug', basePrice: 499, image: '/White Ceramic Coffee Mug\.webp', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-ceramic-black', name: 'Black Ceramic Coffee Mug', basePrice: 520, image: '/Black Ceramic Coffee Mug\.webp', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-enamel', name: 'White Enamel Mug', basePrice: 499, image: '/White Enamel Mug\.webp', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-sipper', name: 'Aluminium Sipper Bottle', basePrice: 549, image: '/Aluminium Sipper Bottle\.webp', type: 'bottle', size: '25 OZ (750 ml)' },
-  { id: 'custom-steel', name: 'Stainless Steel Water Bottle', basePrice: 599, image: '/Stainless Steel Water Bottle\.webp', type: 'bottle', size: '25 OZ (750 ml)' }
+  { id: 'custom-ceramic-white', name: 'White Ceramic Mug', basePrice: 499, image: '/White Ceramic Coffee Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-ceramic-black', name: 'Black Ceramic Mug', basePrice: 520, image: '/Black Ceramic Coffee Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-enamel', name: 'White Enamel Mug', basePrice: 499, image: '/White Enamel Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-sipper', name: 'Aluminium Sipper Bottle', basePrice: 549, image: '/Aluminium Sipper Bottle.webp', type: 'bottle', size: '25 OZ (750 ml)' },
+  { id: 'custom-steel', name: 'Stainless Steel Water Bottle', basePrice: 599, image: '/Stainless Steel Water Bottle.webp', type: 'bottle', size: '25 OZ (750 ml)' }
 ];
 
 const CUSTOM_DESIGN_FEE = 9;
 
+// Top timeline now mirrors the 3 form sections exactly (1 / 2 / 3).
 const STEPS = [
-  { t: 'Pick your drinkware', d: 'Choose the mug or bottle you want printed.' },
+  { t: 'Choose your drinkware', d: 'Pick the mug or bottle you want printed.' },
   { t: 'Upload your design', d: 'Artwork, a photo or a logo, whatever you like.' },
+  { t: 'Send us your details', d: "Tell us where to reach you. We'll send a preview to check before anything is printed." },
+];
+
+// What happens AFTER submitting (shown next to the submit button, not as form steps)
+const NEXT = [
   { t: 'Approve the preview', d: "We'll send you a preview to check before anything is printed." },
   { t: 'Confirm your order', d: 'Happy with it? We take care of the rest.' },
 ];
+
+function DrinkwareSelect({ products, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = e => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    const onKey = e => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="cs-dd" ref={boxRef}>
+      <button
+        type="button"
+        className={`cs-dd-btn ${open ? 'is-open' : ''}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen(o => !o)}
+      >
+        <span className="cs-row-thumb"><img src={value.image} alt="" /></span>
+        <span className="cs-row-main">
+          <span className="cs-row-title">{value.name}</span>
+          <span className="cs-row-sub">{value.size}</span>
+        </span>
+        <span className="cs-row-price is-on">{inr(value.basePrice)}</span>
+        <span className="cs-dd-chev" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+        </span>
+      </button>
+
+      {open && (
+        <ul className="cs-dd-menu" role="listbox" aria-label="Drinkware base">
+          {products.map(p => {
+            const sel = p.id === value.id;
+            return (
+              <li key={p.id} role="option" aria-selected={sel}>
+                <button
+                  type="button"
+                  className={`cs-dd-opt ${sel ? 'is-active' : ''}`}
+                  onClick={() => { onChange(p); setOpen(false); }}
+                >
+                  <span className="cs-row-thumb"><img src={p.image} alt="" /></span>
+                  <span className="cs-row-main">
+                    <span className="cs-row-title">{p.name}</span>
+                    <span className="cs-row-sub">{p.size}</span>
+                  </span>
+                  <span className="cs-row-price">{inr(p.basePrice)}</span>
+                  {sel && <span className="cs-dd-tick">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export default function CustomPrint() {
   const { add } = useCart();
   const router = useRouter();
 
+  const [productsList, setProductsList] = useState(PRODUCTS);
   const [selectedProduct, setSelectedProduct] = useState(PRODUCTS[0]);
   const [size, setSize] = useState(PRODUCTS[0].size);
   const [sizeExtra, setSizeExtra] = useState(0);
@@ -38,6 +110,7 @@ export default function CustomPrint() {
   const [ikUrl, setIkUrl] = useState('');
   const [ikFileId, setIkFileId] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   // ImageKit transformation options
   const [rotation, setRotation] = useState(0);
@@ -55,11 +128,81 @@ export default function CustomPrint() {
   const [authLoading, setAuthLoading] = useState(true);
   const [submitError, setSubmitError] = useState('');
 
-  // Load gift packaging preference and fetch logged-in user profile on mount
+  // Fetch real original_price from database (/api/products); never use printed_price (strikethrough only)
+  useEffect(() => {
+    fetch('/api/products', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(dbProducts => {
+        if (Array.isArray(dbProducts) && dbProducts.length > 0) {
+          setProductsList(prev => {
+            return prev.map(prod => {
+              const matches = dbProducts.filter(p => {
+                const pt = (p.product_type || p.title || p.name || '').toLowerCase();
+                if (pt.includes('black') && prod.id.includes('black')) return true;
+                if (pt.includes('colour') && prod.id.includes('colour')) return true;
+                if (pt.includes('magic') && prod.id.includes('magic')) return true;
+                if (((pt.includes('white') && pt.includes('ceramic')) || (pt.includes('white') && !pt.includes('enamel'))) && prod.id.includes('white')) return true;
+                if (pt.includes('enamel') && prod.id.includes('enamel')) return true;
+                if ((pt.includes('sipper') || pt.includes('aluminium')) && prod.id.includes('sipper')) return true;
+                if ((pt.includes('steel') || pt.includes('stainless')) && prod.id.includes('steel')) return true;
+                return false;
+              });
+
+              const validPrices = matches
+                .map(m => Number(m.original_price ?? m.price ?? 0))
+                .filter(n => Number.isFinite(n) && n > 0);
+
+              if (validPrices.length > 0) {
+                return { ...prod, basePrice: Math.min(...validPrices) };
+              }
+              return prod;
+            });
+          });
+        }
+      })
+      .catch(err => console.error('Error fetching product prices from DB:', err));
+  }, []);
+
+  // Synchronize selectedProduct basePrice with updated productsList
+  useEffect(() => {
+    const updatedSel = productsList.find(p => p.id === selectedProduct.id);
+    if (updatedSel && updatedSel.basePrice !== selectedProduct.basePrice) {
+      setSelectedProduct(updatedSel);
+    }
+  }, [productsList, selectedProduct.id]);
+
+  // Load gift packaging preference, pre-select product from URL, and fetch logged-in user profile on mount
   useEffect(() => {
     try {
       setGiftPackaging(localStorage.getItem('giftPackaging') === 'true');
     } catch {}
+
+    // Auto-select product from URL query param ?type=...
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const typeParam = params.get('type') || params.get('product') || params.get('id') || '';
+      if (typeParam) {
+        const q = typeParam.toLowerCase().trim();
+        const found = productsList.find(prod => {
+          const prodName = prod.name.toLowerCase();
+          const prodId = prod.id.toLowerCase();
+          if (prodId === q || prodName === q) return true;
+          if (q.includes('black') && prodId.includes('black')) return true;
+          if (q.includes('colour') && prodId.includes('colour')) return true;
+          if (q.includes('magic') && prodId.includes('magic')) return true;
+          if (((q.includes('white') && q.includes('ceramic')) || (q.includes('white') && !q.includes('enamel'))) && prodId.includes('white')) return true;
+          if (q.includes('enamel') && prodId.includes('enamel')) return true;
+          if ((q.includes('sipper') || q.includes('aluminium')) && prodId.includes('sipper')) return true;
+          if ((q.includes('steel') || q.includes('stainless')) && prodId.includes('steel')) return true;
+          return prodName.includes(q) || q.includes(prodName);
+        });
+
+        if (found) {
+          setSelectedProduct(found);
+          setSize(found.size);
+        }
+      }
+    }
 
     fetch('/api/users/me')
       .then(res => res.json())
@@ -234,7 +377,6 @@ export default function CustomPrint() {
 
   return (
     <div className="wrap cs-wrap">
-      {/* ───────── Hero: left aligned, steps as one timeline ───────── */}
       <header className="cs-hero">
         <div className="cs-hero-top">
           <h1 className="cs-title">
@@ -257,35 +399,20 @@ export default function CustomPrint() {
         </ol>
       </header>
 
-      {/* ───────── Studio ───────── */}
       <form onSubmit={handleAddToCart} className="cs-studio">
-        {/* Left: preview stage + receipt (sticky) */}
         <aside className="cs-left">
           <div className="cs-stage">
-            <div
-              className="cs-stage-inner"
-              style={{ padding: shouldCropPreview ? 0 : 28 }}
-            >
+            <div className="cs-stage-inner">
               <img
+                className="cs-stage-img"
                 src={activeDesignUrl}
                 alt={selectedProduct.name}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: shouldCropPreview ? 'cover' : 'contain',
-                  objectPosition: 'center',
-                  display: 'block',
-                  transition: 'all 0.3s ease',
-                }}
               />
             </div>
-
-            <span className="cs-stage-tag">Live preview</span>
 
             {uploading && (
               <div className="cs-stage-overlay">
                 <div style={{ textAlign: 'center' }}>
-                  <div className="cs-spinner" />
                   Processing on ImageKit.io...
                 </div>
               </div>
@@ -350,46 +477,21 @@ export default function CustomPrint() {
           </div>
         </aside>
 
-        {/* Right: one continuous flow, no boxes */}
         <div className="cs-right">
-          {/* 1. Product */}
-          <section className="cs-sec">
+          <div className="cs-sec cs-sec-pick">
             <div className="cs-sec-head">
               <span className="cs-sec-n">1</span>
               <h3 className="cs-sec-title">Choose your drinkware</h3>
             </div>
 
-            <div className="cs-list" role="radiogroup" aria-label="Drinkware base">
-              {PRODUCTS.map(p => {
-                const isSelected = selectedProduct.id === p.id;
-                return (
-                  <label
-                    key={p.id}
-                    className={`cs-row ${isSelected ? 'is-active' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="product"
-                      checked={isSelected}
-                      onChange={() => handleProductChange(p)}
-                      className="cs-sr"
-                    />
-                    <span className="cs-row-thumb">
-                      <img src={p.image} alt="" />
-                    </span>
-                    <span className="cs-row-main">
-                      <span className="cs-row-title">{p.name}</span>
-                      <span className="cs-row-sub">{p.size}</span>
-                    </span>
-                    <span className="cs-row-price">{inr(p.basePrice)}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </section>
+            <DrinkwareSelect
+              products={productsList}
+              value={selectedProduct}
+              onChange={handleProductChange}
+            />
+          </div>
 
-          {/* 2. Upload */}
-          <section className="cs-sec">
+          <div className="cs-sec">
             <div className="cs-sec-head">
               <span className="cs-sec-n">2</span>
               <h3 className="cs-sec-title">Upload your design</h3>
@@ -425,7 +527,6 @@ export default function CustomPrint() {
               </span>
             </label>
 
-            {/* Adjustments, only once a design exists */}
             {imagePreview && (
               <div className="cs-adjust">
                 <div className="cs-adjust-head">
@@ -488,13 +589,12 @@ export default function CustomPrint() {
                 </div>
               </div>
             )}
-          </section>
+          </div>
 
-          {/* 3. Details */}
-          <section className="cs-sec">
+          <div className="cs-sec">
             <div className="cs-sec-head">
               <span className="cs-sec-n">3</span>
-              <h3 className="cs-sec-title">Where should we send the preview?</h3>
+              <h3 className="cs-sec-title">Send us your details</h3>
             </div>
 
             <div className="cs-fields">
@@ -531,7 +631,7 @@ export default function CustomPrint() {
                 />
               </div>
             </div>
-          </section>
+          </div>
 
           {submitError && (
             <p className="cs-fineprint" role="alert" style={{ color: '#b42318', fontWeight: 700 }}>
@@ -539,21 +639,78 @@ export default function CustomPrint() {
             </p>
           )}
 
-          <button
-            className="btn cs-submit"
-            disabled={added || uploading || authLoading}
-          >
-            {added ? '✓ Request submitted' : 'Submit request'}
-          </button>
-          <p className="cs-fineprint">
-            Nothing is charged yet. We'll contact you with a preview first.
-          </p>
+          {added ? (
+            <div className="cs-success-card">
+              <h3>✓ Request submitted successfully!</h3>
+              <p>We’ve received your custom print request. You can track your requests anytime in your Account under the Custom Orders tab.</p>
+              <Link href="/account?tab=custom-orders" className="btn" style={{padding: '12px 28px', borderRadius: 99, fontWeight: 700, display: 'inline-block', textDecoration: 'none'}}>
+                View Custom Orders in Account
+              </Link>
+            </div>
+          ) : (
+            <>
+              <button
+                className="btn cs-submit"
+                disabled={uploading || authLoading}
+              >
+                Submit request
+              </button>
+              <p className="cs-fineprint">
+                Nothing is charged yet. We'll contact you with a preview first.
+              </p>
+            </>
+          )}
+
+          <div className="cs-next">
+            <span className="cs-next-label">After you submit</span>
+            <div className="cs-next-grid">
+              {NEXT.map((s, i) => (
+                <div key={s.t} className="cs-next-item">
+                  <span className="cs-next-dot">{i + 4}</span>
+                  <span>
+                    <strong>{s.t}</strong>
+                    <small>{s.d}</small>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </form>
 
       <style jsx global>{`
         @keyframes cs-spin {
           to { transform: rotate(360deg); }
+        }
+
+        @keyframes cs-fade-in {
+          from { opacity: 0; transform: translateY(12px) scale(0.98); }
+          to   { opacity: 1; transform: none; }
+        }
+
+        .cs-success-card {
+          animation: cs-fade-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          background: linear-gradient(135deg, rgba(191, 243, 212, 0.35), #fff);
+          border: 2px solid #22c55e;
+          border-radius: 20px;
+          padding: 28px 24px;
+          text-align: center;
+          margin-bottom: 24px;
+          box-shadow: 0 20px 40px -16px rgba(34, 197, 94, 0.25);
+        }
+
+        .cs-success-card h3 {
+          font-size: 1.2rem;
+          font-weight: 800;
+          color: var(--ink);
+          margin: 0 0 8px;
+        }
+
+        .cs-success-card p {
+          font-size: 0.92rem;
+          color: var(--mute);
+          margin: 0 0 18px;
+          line-height: 1.5;
         }
 
         @keyframes cs-pulse {
@@ -565,6 +722,11 @@ export default function CustomPrint() {
         @keyframes cs-float {
           0%, 100% { transform: translateY(0); }
           50%      { transform: translateY(-8px); }
+        }
+
+        @keyframes cs-drop {
+          from { opacity: 0; transform: translateY(-8px) scale(.98); }
+          to   { opacity: 1; transform: none; }
         }
 
         .cs-wrap {
@@ -579,6 +741,8 @@ export default function CustomPrint() {
           overflow-x: clip;
         }
 
+        .cs-wrap *, .cs-wrap *::before, .cs-wrap *::after { box-sizing: border-box; }
+
         .cs-sr {
           position: absolute;
           opacity: 0;
@@ -587,7 +751,7 @@ export default function CustomPrint() {
           height: 1px;
         }
 
-        /* ───── Hero: a deep colour banner ───── */
+        /* ---------------- hero ---------------- */
         .cs-hero {
           position: relative;
           overflow: hidden;
@@ -600,7 +764,6 @@ export default function CustomPrint() {
           box-shadow: 0 40px 80px -40px var(--cs-glow);
         }
 
-        /* Concentric rings, top right */
         .cs-hero::before {
           content: '';
           position: absolute;
@@ -617,7 +780,6 @@ export default function CustomPrint() {
           pointer-events: none;
         }
 
-        /* Soft mint orb */
         .cs-hero::after {
           content: '';
           position: absolute;
@@ -660,7 +822,6 @@ export default function CustomPrint() {
           padding-bottom: 6px;
         }
 
-        /* Timeline: glowing stops on a dashed line */
         .cs-timeline {
           position: relative;
           z-index: 1;
@@ -668,7 +829,7 @@ export default function CustomPrint() {
           margin: 56px 0 0;
           padding: 0;
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 24px;
         }
 
@@ -694,10 +855,11 @@ export default function CustomPrint() {
           z-index: 1;
           width: 36px;
           height: 36px;
-          border-radius: 50%;
+          border-radius: 12px;
+          transform: rotate(-6deg);
           background: var(--cs-mint);
           color: var(--cs-deep);
-          font-size: 0.84rem;
+          font-size: 0.9rem;
           font-weight: 800;
           display: flex;
           align-items: center;
@@ -716,21 +878,20 @@ export default function CustomPrint() {
           font-size: 0.86rem;
           color: rgba(255, 255, 255, 0.7);
           line-height: 1.5;
-          max-width: 26ch;
+          max-width: 30ch;
         }
 
-        /* ───── Studio layout ───── */
+        /* ---------------- studio layout ---------------- */
         .cs-studio {
           position: relative;
           z-index: 0;
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-          gap: 64px;
-          align-items: start;
+          gap: 48px;
+          align-items: stretch;
           margin-top: 64px;
         }
 
-        /* Background blobs behind the studio */
         .cs-studio::before,
         .cs-studio::after {
           content: '';
@@ -742,11 +903,7 @@ export default function CustomPrint() {
         }
 
         .cs-studio::before {
-          width: 440px;
-          height: 440px;
-          left: -160px;
-          top: 40px;
-          background: rgba(191, 243, 212, 0.55);
+          display: none;
         }
 
         .cs-studio::after {
@@ -760,49 +917,30 @@ export default function CustomPrint() {
         .cs-left {
           position: sticky;
           top: 96px;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          height: fit-content;
         }
 
-        /* Stage: product on a glowing disc */
+        .cs-right {
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        /* ---------------- preview card ---------------- */
         .cs-stage {
           position: relative;
           width: 100%;
-          aspect-ratio: 1 / 1;
+          aspect-ratio: 1 / 1.15;
           border-radius: 36px;
           overflow: hidden;
-          background:
-            radial-gradient(circle, color-mix(in srgb, var(--blue) 14%, transparent) 1.3px, transparent 1.6px) 0 0 / 22px 22px,
-            linear-gradient(160deg, #ffffff 0%, var(--sage, #e8eee8) 100%);
-          box-shadow:
-            0 40px 70px -34px var(--cs-glow),
-            0 0 0 1px color-mix(in srgb, var(--blue) 10%, transparent);
-        }
-
-        /* White disc */
-        .cs-stage::before {
-          content: '';
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          width: 82%;
-          aspect-ratio: 1 / 1;
-          transform: translate(-50%, -50%);
-          border-radius: 50%;
-          background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f4f7f4 70%);
-          box-shadow: 0 30px 60px -30px var(--cs-glow);
-        }
-
-        /* Dashed orbit */
-        .cs-stage::after {
-          content: '';
-          position: absolute;
-          left: 50%;
-          top: 50%;
-          width: 94%;
-          aspect-ratio: 1 / 1;
-          transform: translate(-50%, -50%);
-          border-radius: 50%;
-          border: 1.5px dashed color-mix(in srgb, var(--blue) 28%, transparent);
-          pointer-events: none;
+          isolation: isolate;
+          background: #fff;
+          box-shadow: 0 20px 40px -20px var(--cs-glow);
         }
 
         .cs-stage-inner {
@@ -814,8 +952,13 @@ export default function CustomPrint() {
           justify-content: center;
         }
 
-        .cs-stage-inner img {
-          filter: drop-shadow(0 22px 22px rgba(15, 23, 42, 0.2));
+        .cs-stage-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          padding: 0;
+          object-position: center;
+          display: block;
         }
 
         .cs-stage-tag {
@@ -872,16 +1015,6 @@ export default function CustomPrint() {
           font-size: 0.95rem;
         }
 
-        .cs-spinner {
-          width: 34px;
-          height: 34px;
-          border: 3px solid var(--blue);
-          border-top-color: transparent;
-          border-radius: 50%;
-          animation: cs-spin 1s linear infinite;
-          margin: 0 auto 10px;
-        }
-
         .cs-name-row {
           display: flex;
           align-items: center;
@@ -907,7 +1040,6 @@ export default function CustomPrint() {
           font-weight: 800;
         }
 
-        /* Receipt: a floating ticket */
         .cs-receipt {
           position: relative;
           background: #fff;
@@ -918,7 +1050,6 @@ export default function CustomPrint() {
             0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
         }
 
-        /* Little coloured top edge */
         .cs-receipt::before {
           content: '';
           position: absolute;
@@ -997,19 +1128,25 @@ export default function CustomPrint() {
           margin: 0;
         }
 
-        /* ───── Right: flowing sections ───── */
+        /* ---------------- sections ---------------- */
         .cs-sec {
-          margin-bottom: 48px;
+          position: relative;
+          margin: 0 0 60px;
+          padding: 0;
+          min-height: 0;
+          height: auto;
+          box-sizing: border-box;
         }
+
+        .cs-sec-pick { z-index: 30; }
 
         .cs-sec-head {
           display: flex;
           align-items: center;
-          gap: 14px;
-          margin-bottom: 22px;
+          gap: 12px;
+          margin-bottom: 14px;
         }
 
-        /* Rule that trails off after each heading */
         .cs-sec-head::after {
           content: '';
           flex: 1;
@@ -1041,80 +1178,110 @@ export default function CustomPrint() {
           margin: 0;
         }
 
-        /* Product options: soft tiles in a list */
-        .cs-list {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
+        /* ---------------- drinkware dropdown ---------------- */
+        .cs-dd { position: relative; }
 
-        .cs-row {
-          position: relative;
+        .cs-dd-btn {
+          width: 100%;
           display: flex;
           align-items: center;
           gap: 14px;
-          padding: 12px 18px 12px 12px;
+          padding: 12px 14px 12px 12px;
+          text-align: left;
           cursor: pointer;
+          font: inherit;
+          color: inherit;
           border-radius: 20px;
-          background: #fff;
-          border: 1.5px solid color-mix(in srgb, var(--blue) 10%, var(--line));
-          transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-        }
-
-        .cs-row:hover {
-          transform: translateY(-2px);
-          border-color: color-mix(in srgb, var(--blue) 40%, transparent);
-          box-shadow: 0 16px 28px -18px var(--cs-glow);
-        }
-
-        .cs-row.is-active {
-          border-color: var(--blue);
           background: linear-gradient(100deg, var(--cs-soft) 0%, #fff 70%);
+          border: 1.5px solid var(--blue);
           box-shadow:
-            0 0 0 4px color-mix(in srgb, var(--blue) 12%, transparent),
+            0 0 0 4px color-mix(in srgb, var(--blue) 10%, transparent),
+            0 18px 30px -22px var(--cs-glow);
+          transition: box-shadow .18s ease, transform .18s ease;
+        }
+
+        .cs-dd-btn:hover { transform: translateY(-1px); }
+        .cs-dd-btn.is-open {
+          box-shadow:
+            0 0 0 5px color-mix(in srgb, var(--blue) 18%, transparent),
             0 18px 30px -20px var(--cs-glow);
         }
 
-        /* Tick badge on the selected row */
-        .cs-row.is-active::after {
-          content: '✓';
-          position: absolute;
-          top: -9px;
-          right: 16px;
-          width: 22px;
-          height: 22px;
+        .cs-dd-chev {
+          flex-shrink: 0;
+          width: 34px;
+          height: 34px;
           border-radius: 50%;
+          display: grid;
+          place-items: center;
           background: var(--blue);
           color: #fff;
-          font-size: 0.72rem;
-          font-weight: 800;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-shadow: 0 6px 12px -4px var(--cs-glow);
+          transition: transform .25s cubic-bezier(.2,.8,.2,1);
+        }
+        .cs-dd-btn.is-open .cs-dd-chev { transform: rotate(180deg); }
+
+        .cs-dd-menu {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: calc(100% + 10px);
+          z-index: 50;
+          margin: 0;
+          padding: 8px;
+          list-style: none;
+          max-height: 360px;
+          overflow-y: auto;
+          border-radius: 22px;
+          background: #fff;
+          border: 1.5px solid color-mix(in srgb, var(--blue) 18%, var(--line));
+          box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .35);
+          animation: cs-drop .2s cubic-bezier(.2,.8,.2,1);
         }
 
-        .cs-sr:focus-visible + .cs-row-thumb {
-          outline: 2px solid var(--blue);
-          outline-offset: 2px;
+        .cs-dd-opt {
+          position: relative;
+          width: 100%;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 10px 12px;
+          border: 0;
+          border-radius: 16px;
+          background: transparent;
+          text-align: left;
+          cursor: pointer;
+          font: inherit;
+          color: inherit;
+          transition: background .15s ease;
+        }
+        .cs-dd-opt:hover { background: var(--cs-soft); }
+        .cs-dd-opt.is-active { background: color-mix(in srgb, var(--blue) 8%, #fff); }
+
+        .cs-dd-tick {
+          position: absolute;
+          top: 50%;
+          right: -2px;
+          transform: translateY(-50%);
+          display: none;
         }
 
         .cs-row-thumb {
           width: 56px;
           height: 56px;
           border-radius: 16px;
-          background: linear-gradient(160deg, #fff, var(--sage, #e8eee8));
-          padding: 6px;
+          background: #fff;
+          padding: 0;
           flex-shrink: 0;
           display: flex;
           align-items: center;
           justify-content: center;
+          overflow: hidden;
         }
 
         .cs-row-thumb img {
           width: 100%;
           height: 100%;
-          object-fit: contain;
+          object-fit: cover;
           display: block;
         }
 
@@ -1126,15 +1293,8 @@ export default function CustomPrint() {
           gap: 3px;
         }
 
-        .cs-row-title {
-          font-size: 0.96rem;
-          font-weight: 700;
-        }
-
-        .cs-row-sub {
-          font-size: 0.8rem;
-          color: var(--mute);
-        }
+        .cs-row-title { font-size: 0.96rem; font-weight: 700; }
+        .cs-row-sub { font-size: 0.8rem; color: var(--mute); }
 
         .cs-row-price {
           flex-shrink: 0;
@@ -1145,24 +1305,18 @@ export default function CustomPrint() {
           font-weight: 800;
           font-size: 0.9rem;
         }
+        .cs-row-price.is-on,
+        .cs-dd-opt.is-active .cs-row-price { background: var(--blue); color: #fff; }
 
-        .cs-row.is-active .cs-row-price {
-          background: var(--blue);
-          color: #fff;
-        }
-
-        /* Upload */
-        .cs-drop {
-          display: block;
-          cursor: pointer;
-        }
+        /* ---------------- upload ---------------- */
+        .cs-drop { display: block; cursor: pointer; }
 
         .cs-drop-body {
           display: flex;
           align-items: center;
-          gap: 18px;
-          padding: 22px 24px;
-          border-radius: 24px;
+          gap: 14px;
+          padding: 14px 18px;
+          border-radius: 20px;
           background:
             radial-gradient(circle, color-mix(in srgb, var(--blue) 12%, transparent) 1.2px, transparent 1.5px) 0 0 / 18px 18px,
             linear-gradient(135deg, #fff, var(--cs-soft));
@@ -1182,57 +1336,40 @@ export default function CustomPrint() {
         }
 
         .cs-drop-plus {
-          width: 54px;
-          height: 54px;
+          width: 42px;
+          height: 42px;
           border-radius: 50%;
           background: linear-gradient(135deg, var(--blue), var(--cs-deep));
           color: #fff;
-          font-size: 1.9rem;
+          font-size: 1.5rem;
           line-height: 1;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 0 0 8px color-mix(in srgb, var(--blue) 12%, transparent);
+          box-shadow: 0 0 0 6px color-mix(in srgb, var(--blue) 12%, transparent);
         }
 
         .cs-drop-thumb {
-          width: 60px;
-          height: 60px;
-          border-radius: 16px;
+          width: 48px;
+          height: 48px;
+          border-radius: 12px;
           overflow: hidden;
           background: #fff;
           flex-shrink: 0;
           box-shadow: 0 0 0 3px #fff, 0 10px 20px -8px var(--cs-glow);
         }
 
-        .cs-drop-thumb img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          display: block;
-        }
+        .cs-drop-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-        .cs-drop-text {
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-        }
+        .cs-drop-text { display: flex; flex-direction: column; gap: 2px; }
+        .cs-drop-text strong { font-size: 0.94rem; }
+        .cs-drop-text small { color: var(--mute); font-size: 0.78rem; }
 
-        .cs-drop-text strong {
-          font-size: 1rem;
-        }
-
-        .cs-drop-text small {
-          color: var(--mute);
-          font-size: 0.82rem;
-        }
-
-        /* Adjust tools */
         .cs-adjust {
-          margin-top: 20px;
-          padding: 20px 20px 20px 22px;
-          border-radius: 8px 22px 22px 8px;
+          margin-top: 14px;
+          padding: 14px 16px 14px 18px;
+          border-radius: 8px 18px 18px 8px;
           border-left: 4px solid var(--blue);
           background: linear-gradient(100deg, var(--cs-soft), rgba(255, 255, 255, 0));
         }
@@ -1245,14 +1382,8 @@ export default function CustomPrint() {
           margin-bottom: 16px;
         }
 
-        .cs-adjust-head strong {
-          font-size: 0.98rem;
-        }
-
-        .cs-adjust-head span {
-          font-size: 0.78rem;
-          color: var(--mute);
-        }
+        .cs-adjust-head strong { font-size: 0.98rem; }
+        .cs-adjust-head span { font-size: 0.78rem; color: var(--mute); }
 
         .cs-adjust-grid {
           display: grid;
@@ -1260,12 +1391,7 @@ export default function CustomPrint() {
           gap: 16px;
         }
 
-        .cs-sub-label {
-          display: block;
-          font-size: 0.82rem;
-          font-weight: 700;
-          margin-bottom: 8px;
-        }
+        .cs-sub-label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 8px; }
 
         .cs-seg {
           display: flex;
@@ -1289,9 +1415,7 @@ export default function CustomPrint() {
           transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .cs-seg-btn:hover {
-          background: var(--cs-soft);
-        }
+        .cs-seg-btn:hover { background: var(--cs-soft); }
 
         .cs-seg-btn.is-active {
           background: linear-gradient(135deg, var(--blue), var(--cs-deep));
@@ -1299,32 +1423,25 @@ export default function CustomPrint() {
           box-shadow: 0 8px 16px -8px var(--cs-glow);
         }
 
-        /* Fields: filled, soft inputs */
+        /* ---------------- fields ---------------- */
         .cs-fields {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 20px 16px;
+          gap: 22px 16px;
         }
 
-        .cs-span-2 {
-          grid-column: 1 / -1;
-        }
+        .cs-span-2 { grid-column: 1 / -1; }
 
-        .cs-label {
-          display: block;
-          font-size: 0.84rem;
-          font-weight: 700;
-          margin-bottom: 8px;
-        }
+        .cs-label { display: block; font-size: 0.84rem; font-weight: 700; margin-bottom: 6px; }
 
         .cs-input {
           width: 100%;
-          padding: 14px 16px;
-          font-size: 1rem;
+          padding: 13px 16px;
+          font-size: 0.98rem;
           color: var(--ink);
           background: #fff;
           border: 1.5px solid color-mix(in srgb, var(--blue) 14%, var(--line));
-          border-radius: 16px;
+          border-radius: 14px;
           outline: none;
           box-shadow: 0 8px 18px -14px var(--cs-glow);
           transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1335,28 +1452,24 @@ export default function CustomPrint() {
           box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 14%, transparent);
         }
 
-        select.cs-input {
-          cursor: pointer;
-        }
+        select.cs-input { cursor: pointer; }
 
-        /* Submit */
         .btn.cs-submit {
           position: relative;
           overflow: hidden;
           width: 100%;
-          padding: 20px;
-          font-size: 1.08rem;
+          padding: 18px;
+          font-size: 1.05rem;
           font-weight: 800;
           letter-spacing: 0.01em;
           color: #fff;
           border: 0;
-          border-radius: 99px;
+          border-radius: 999px;
           background: linear-gradient(135deg, var(--blue) 0%, var(--cs-deep) 100%);
           box-shadow: 0 24px 40px -20px var(--cs-glow);
           transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
 
-        /* Shine sweep */
         .btn.cs-submit::after {
           content: '';
           position: absolute;
@@ -1374,97 +1487,93 @@ export default function CustomPrint() {
           box-shadow: 0 30px 46px -20px var(--cs-glow);
         }
 
-        .btn.cs-submit:hover:not(:disabled)::after {
-          left: 120%;
-        }
-
-        .btn.cs-submit:disabled {
-          opacity: 0.7;
-          cursor: not-allowed;
-        }
+        .btn.cs-submit:hover:not(:disabled)::after { left: 120%; }
+        .btn.cs-submit:disabled { opacity: 0.7; cursor: not-allowed; }
 
         .cs-fineprint {
           text-align: center;
           color: var(--mute);
-          font-size: 0.84rem;
-          margin: 14px 0 0;
+          font-size: 0.82rem;
+          margin: 10px 0 0;
         }
 
-        /* ───── Responsive ───── */
+        /* what happens after submit */
+        .cs-next {
+          margin-top: 32px;
+          padding: 16px;
+          border-radius: 20px;
+          background: var(--cs-soft);
+        }
+
+        .cs-next-label {
+          display: block;
+          font-size: 0.72rem;
+          font-weight: 800;
+          letter-spacing: .14em;
+          text-transform: uppercase;
+          color: var(--cs-deep);
+          margin-bottom: 12px;
+        }
+
+        .cs-next-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
+        }
+
+        .cs-next-item { display: flex; gap: 12px; align-items: flex-start; }
+
+        .cs-next-item strong { display: block; font-size: 0.9rem; margin-bottom: 2px; }
+        .cs-next-item small { display: block; font-size: 0.78rem; color: var(--mute); line-height: 1.45; }
+
+        .cs-next-dot {
+          flex: 0 0 28px;
+          width: 28px;
+          height: 28px;
+          border-radius: 9px;
+          display: grid;
+          place-items: center;
+          background: #fff;
+          color: var(--blue);
+          font-size: 0.8rem;
+          font-weight: 800;
+          box-shadow: 0 6px 14px -8px var(--cs-glow);
+        }
+
+        /* ---------------- responsive ---------------- */
         @media (max-width: 960px) {
-          .cs-hero {
-            padding: 52px 36px 44px;
-            border-radius: 32px;
-          }
-          .cs-hero-top {
-            grid-template-columns: 1fr;
-            gap: 18px;
-          }
-          .cs-timeline {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            row-gap: 32px;
-          }
-          .cs-timeline::before {
-            display: none;
-          }
-          .cs-studio {
-            grid-template-columns: 1fr;
-            gap: 48px;
-          }
-          .cs-left {
-            position: static;
-          }
+          .cs-hero { padding: 52px 36px 44px; border-radius: 32px; }
+          .cs-hero-top { grid-template-columns: 1fr; gap: 18px; }
+          .cs-studio { grid-template-columns: 1fr; gap: 48px; }
+          .cs-left { position: static; }
         }
 
-        @media (max-width: 560px) {
-          .cs-wrap {
-            padding-top: 24px;
-          }
-          .cs-hero {
-            padding: 40px 24px 36px;
-            border-radius: 28px;
-          }
-          .cs-timeline {
-            grid-template-columns: 1fr;
-            row-gap: 22px;
-          }
+        @media (max-width: 700px) {
+          .cs-timeline { grid-template-columns: 1fr; row-gap: 22px; }
+          .cs-timeline::before { display: none; }
           .cs-tl-item {
             display: grid;
             grid-template-columns: 36px 1fr;
             column-gap: 14px;
             row-gap: 2px;
           }
-          .cs-tl-dot {
-            grid-row: 1 / span 2;
-            margin-bottom: 0;
-          }
-          .cs-fields,
-          .cs-adjust-grid {
-            grid-template-columns: 1fr;
-          }
-          .cs-stage {
-            border-radius: 28px;
-          }
-          .cs-receipt {
-            padding: 22px 18px 18px;
-          }
+          .cs-tl-dot { grid-row: 1 / span 3; margin-bottom: 0; }
+        }
+
+        @media (max-width: 560px) {
+          .cs-wrap { padding-top: 24px; }
+          .cs-hero { padding: 40px 24px 36px; border-radius: 28px; }
+          .cs-fields, .cs-adjust-grid, .cs-next-grid { grid-template-columns: 1fr; }
+          .cs-stage { border-radius: 28px; }
+          .cs-receipt { padding: 22px 18px 18px; }
+          .cs-row-thumb { width: 48px; height: 48px; }
+          .cs-row-title { font-size: .9rem; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .cs-hero::after,
-          .cs-stage-tag::before {
-            animation: none;
-          }
-          .cs-row,
-          .cs-drop-body,
-          .btn.cs-submit {
-            transition: none;
-          }
-          .cs-row:hover,
-          .cs-drop:hover .cs-drop-body,
-          .btn.cs-submit:hover:not(:disabled) {
-            transform: none;
-          }
+          .cs-hero::after, .cs-stage-tag::before, .cs-dd-menu { animation: none; }
+          .cs-dd-btn, .cs-drop-body, .btn.cs-submit { transition: none; }
+          .cs-dd-btn:hover, .cs-drop:hover .cs-drop-body, .btn.cs-submit:hover:not(:disabled) { transform: none; }
         }
       `}</style>
     </div>

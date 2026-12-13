@@ -119,7 +119,7 @@ export default function DealsPage() {
             <div>
               <h2 className="deals-band-title">Bulk Order Guide</h2>
               <p className="deals-band-sub">
-                Add two or more units of the same product to your cart and bulk pricing applies automatically per unit based on database configurations.
+                Add two or more units of the exact same product &amp; design to your cart and bulk discount savings apply automatically per unit at checkout.
               </p>
             </div>
           </div>
@@ -146,13 +146,13 @@ export default function DealsPage() {
               <p className="deals-guide-desc">Automatic discount on each extra unit</p>
             </div>
 
-            {/* Card 3: Same SKU only */}
+            {/* Card 3: Same Product & Design */}
             <div className="deals-guide-card">
               <div className="deals-guide-card-top">
-                <span className="deals-guide-qty">Same SKU only</span>
-                <span className="deals-guide-badge deals-guide-badge-wrap">Per product basis</span>
+                <span className="deals-guide-qty">Same Product &amp; Design</span>
+                <span className="deals-guide-badge deals-guide-badge-wrap">Per item basis</span>
               </div>
-              <p className="deals-guide-desc">Bulk applies to identical items, not mixed cart</p>
+              <p className="deals-guide-desc">Bulk discount applies to 2+ units of the exact same item &amp; design (e.g. 2 Mugs of Design A). Mixing different products or designs does not qualify.</p>
             </div>
           </div>
 

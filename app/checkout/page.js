@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation';
 import Script from 'next/script';
 import {useCart} from '@/components/CartProvider';
 import {Img} from '@/components/ProductCard';
+import Loading from '@/app/loading';
 import {
   inr,
   calcDeliveryFee,
@@ -139,6 +140,11 @@ function CheckoutStyles() {
       @keyframes ck-float {
         0%, 100% { transform: translateY(0); }
         50%      { transform: translateY(-8px); }
+      }
+
+      @keyframes ck-scaleIn {
+        0% { transform: scale(0.6); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
       }
 
       .ck-page,
@@ -425,7 +431,7 @@ function CheckoutStyles() {
         border-radius: 20px;
         background: #fff;
         border: 1.5px solid rgba(36, 60, 143, 0.1);
-        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
       }
 
       .ck-page .ck-opt:hover {
@@ -491,6 +497,7 @@ function CheckoutStyles() {
         flex-direction: column;
         gap: 3px;
         min-width: 0;
+        flex: 1;
       }
 
       .ck-opt-txt b {
@@ -503,6 +510,37 @@ function CheckoutStyles() {
         font-size: 0.8rem;
         color: var(--mute);
         line-height: 1.4;
+      }
+
+      .ck-check-badge {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--blue);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 800;
+        flex-shrink: 0;
+        margin-left: auto;
+        box-shadow: 0 4px 12px rgba(36, 60, 143, 0.3);
+        animation: ck-scaleIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+      }
+
+      .ck-uncheck-badge {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #f1f3f5;
+        border: 2px solid rgba(36, 60, 143, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        margin-left: auto;
+        transition: all 0.2s ease;
       }
 
       .ck-warn {
@@ -710,23 +748,9 @@ function CheckoutStyles() {
         color: var(--mute);
       }
 
-      .ck-spinner {
-        width: 60px;
-        height: 60px;
-        border-radius: 50%;
-        border: 5px solid var(--ck-soft);
-        border-top-color: var(--blue);
-        animation: ck-spin 1s linear infinite;
-        box-shadow: 0 0 0 10px rgba(36, 60, 143, 0.06);
-      }
-
       .wrap.ck-state {
         padding: 96px 16px;
         text-align: center;
-      }
-
-      .wrap.ck-state .ck-spinner {
-        margin: 0 auto 28px;
       }
 
       .wrap.ck-state h2 {
@@ -815,21 +839,117 @@ function CheckoutStyles() {
   );
 }
 
+const normalizePhone10 = (raw) =>
+  String(raw || '')
+    .replace(/[\s\-()]/g, '')
+    .replace(/^(\+91|91|0)/, '')
+    .replace(/\D/g, '')
+    .slice(0, 10);
+
 export default function Checkout() {
-  const {items, subtotal, count, clear} = useCart();
+  const {
+    selectedItems,
+    buyNowItem,
+    clearBuyNow,
+    removeItemsByKey
+  } = useCart();
   const r = useRouter();
+  const [isBuyNowMode, setIsBuyNowMode] = useState(false);
   const [f, setF] = useState({name: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: ''});
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddrId, setSelectedAddrId] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discount }
+  const [couponMsg, setCouponMsg] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
   const [mode, setMode] = useState('online'); // 'online' | 'cod'
   const [giftPackaging, setGiftPackaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [msg, setMsg] = useState('');
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     try {
       setGiftPackaging(localStorage.getItem('giftPackaging') === 'true');
+      const params = new URLSearchParams(window.location.search);
+      setIsBuyNowMode(params.get('mode') === 'buynow');
     } catch {}
+
+    // Prefill checkout fields from logged-in account & default address
+    fetch('/api/users/me')
+      .then(res => res.json())
+      .then(data => {
+        const u = data?.user;
+        if (!u) return;
+        const addrs = Array.isArray(u.addresses) ? u.addresses : [];
+        setSavedAddresses(addrs);
+        const def = addrs.find(a => a.isDefault) || addrs[0] || null;
+        if (def) setSelectedAddrId(def.id || '');
+        setF(prev => ({
+          name: prev.name || u.name || '',
+          email: prev.email || u.email || '',
+          phone: prev.phone || normalizePhone10(def?.phone || u.phone || ''),
+          line1: prev.line1 || def?.street || def?.line1 || '',
+          line2: prev.line2 || def?.line2 || '',
+          city: prev.city || def?.city || '',
+          state: prev.state || def?.state || '',
+          pincode: prev.pincode || String(def?.pincode || '').replace(/\D/g, '').slice(0, 6)
+        }));
+      })
+      .catch(() => {});
   }, []);
+
+  if (!mounted) {
+    return <Loading />;
+  }
+
+  const checkoutItems = isBuyNowMode && buyNowItem ? [buyNowItem] : selectedItems;
+  const count = checkoutItems.reduce((a, i) => a + i.qty, 0);
+  const subtotal = checkoutItems.reduce((a, i) => a + i.qty * i.price, 0);
+
+  const applySavedAddress = (addr) => {
+    setSelectedAddrId(addr.id || '');
+    setF(prev => ({
+      ...prev,
+      phone: normalizePhone10(addr.phone || prev.phone),
+      line1: addr.street || addr.line1 || '',
+      line2: addr.line2 || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      pincode: String(addr.pincode || '').replace(/\D/g, '').slice(0, 6)
+    }));
+  };
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponMsg('Enter a coupon code.');
+      return;
+    }
+    setCouponBusy(true);
+    setCouponMsg('');
+    try {
+      const res = await fetch('/api/coupons', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({code, subtotal})
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        setAppliedCoupon(null);
+        setCouponMsg(data.error || 'Invalid coupon code.');
+      } else {
+        setAppliedCoupon({code, discount: Number(data.discount || 0)});
+        setCouponMsg(`Coupon ${code} applied! You saved ${inr(data.discount || 0)}.`);
+      }
+    } catch {
+      setCouponMsg('Could not validate coupon right now.');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
 
   const handleGiftToggle = (e) => {
     const checked = e.target.checked;
@@ -841,25 +961,29 @@ export default function Checkout() {
 
   const set = k => e => setF({...f, [k]: e.target.value});
 
-  const deliveryFee = calcDeliveryFee(count);
+  const discount = appliedCoupon ? Math.min(subtotal, appliedCoupon.discount) : 0;
+  const baseDeliveryFee = calcDeliveryFee(count);
+  const deliveryFee = mode === 'online' ? 0 : baseDeliveryFee;
   const handlingFee = calcHandlingFee(count, mode);
   const giftFee = calcGiftFee(count, giftPackaging);
-  const total = Math.max(0, subtotal + deliveryFee + handlingFee + giftFee);
+  const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
 
   async function place(e) {
     e.preventDefault();
     setBusy(true);
     setMsg('');
 
-    const formattedPhone = f.phone.startsWith('+91') ? f.phone : `+91${f.phone}`;
+    const cleanPhone = normalizePhone10(f.phone);
 
     try {
       const res = await fetch('/api/orders/create', {
         method: 'POST',
+        headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
-          customer: {name: f.name, email: f.email, phone: formattedPhone},
+          customer: {name: f.name, email: f.email, phone: cleanPhone},
           address: {line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode},
-          items: items.map(i => ({id: i.id, qty: i.qty})),
+          items: checkoutItems.map(i => ({id: i.id, qty: i.qty})),
+          coupon: appliedCoupon?.code || null,
           mode,
           giftPackaging
         })
@@ -875,12 +999,22 @@ export default function Checkout() {
 
       const done = () => {
         setRedirecting(true);
-        clear();
+        if (isBuyNowMode && buyNowItem) {
+          clearBuyNow();
+        } else {
+          removeItemsByKey(checkoutItems.map(i => i.cartKey || i.id));
+        }
         try { localStorage.removeItem('giftPackaging'); } catch {}
-        r.push(`/order/${j.id}`);
+        r.push(`/order/${j.id}${j.token ? `?token=${encodeURIComponent(j.token)}` : ''}`);
       };
 
       if (mode === 'cod') return done();
+
+      if (typeof window === 'undefined' || !window.Razorpay) {
+        setMsg('Razorpay payment script is still loading. Please try again in a second.');
+        setBusy(false);
+        return;
+      }
 
       new window.Razorpay({
         key: j.key,
@@ -888,9 +1022,13 @@ export default function Checkout() {
         currency: 'INR',
         order_id: j.razorpay_order_id,
         name: 'BM2 Sipware',
-        prefill: {name: f.name, email: f.email, contact: formattedPhone},
+        prefill: {name: f.name, email: f.email, contact: `+91${cleanPhone}`},
         handler: async p => {
-          const v = await fetch('/api/orders/verify', {method: 'POST', body: JSON.stringify({id: j.id, ...p})});
+          const v = await fetch('/api/orders/verify', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({id: j.id, ...p})
+          });
           v.ok ? done() : (setMsg('Payment verification failed. If money was deducted, contact us with order ' + j.number), setBusy(false));
         },
         modal: {ondismiss: () => setBusy(false)}
@@ -906,20 +1044,22 @@ export default function Checkout() {
     return (
       <div className="wrap ck-state">
         <CheckoutStyles />
-        <div className="ck-spinner" />
         <h2>Payment Successful!</h2>
         <p>Generating order confirmation and syncing fulfillment…</p>
       </div>
     );
   }
 
-  if (!items.length) {
+  if (!checkoutItems.length) {
     return (
       <div className="wrap ck-state ck-narrow">
         <CheckoutStyles />
-        <h1>Your cart is empty</h1>
-        <p>Explore our original art mugs &amp; custom drinkware collection.</p>
-        <button className="btn ck-state-btn" onClick={() => r.push('/shop')}>Browse Products &rarr;</button>
+        <h1>No items selected for checkout</h1>
+        <p>Explore our original art mugs &amp; custom drinkware collection, or select items in your cart.</p>
+        <div style={{display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap'}}>
+          <button className="btn ck-state-btn" onClick={() => r.push('/cart')}>Go to Cart</button>
+          <button className="btn ck-state-btn" onClick={() => r.push('/shop')}>Browse Products &rarr;</button>
+        </div>
       </div>
     );
   }
@@ -933,7 +1073,6 @@ export default function Checkout() {
 
       {busy && (
         <div className="ck-overlay">
-          <div className="ck-spinner" />
           <h3>Processing your order &amp; payment…</h3>
           <p>Please do not refresh or close this window while we secure your order.</p>
         </div>
@@ -965,6 +1104,33 @@ export default function Checkout() {
               {/* Contact & Shipping Address */}
               <div className="ck-card">
                 <CardHead icon={<IconPin />}>Contact &amp; Shipping Address</CardHead>
+
+                {savedAddresses.length > 0 && (
+                  <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14}}>
+                    {savedAddresses.map((addr, idx) => {
+                      const active = selectedAddrId && addr.id === selectedAddrId;
+                      return (
+                        <button
+                          key={addr.id || idx}
+                          type="button"
+                          onClick={() => applySavedAddress(addr)}
+                          style={{
+                            padding: '6px 12px',
+                            borderRadius: 99,
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            border: active ? '1.5px solid var(--blue)' : '1.5px solid rgba(36, 60, 143, 0.2)',
+                            background: active ? 'rgba(36, 60, 143, 0.1)' : '#fff',
+                            color: active ? 'var(--blue)' : 'var(--ink)'
+                          }}
+                        >
+                          {addr.tag || `Saved #${idx + 1}`}{addr.isDefault ? ' (Default)' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="form ck-form">
                   <input
@@ -1060,6 +1226,11 @@ export default function Checkout() {
                       <b>Pay Online (Prepaid)</b>
                       <small>UPI, Cards, Netbanking</small>
                     </span>
+                    {mode === 'online' ? (
+                      <span className="ck-check-badge">✓</span>
+                    ) : (
+                      <span className="ck-uncheck-badge" />
+                    )}
                   </label>
 
                   {/* COD Option */}
@@ -1075,6 +1246,11 @@ export default function Checkout() {
                       <b>Cash on Delivery (COD)</b>
                       <small>Pay cash upon delivery</small>
                     </span>
+                    {mode === 'cod' ? (
+                      <span className="ck-check-badge">✓</span>
+                    ) : (
+                      <span className="ck-uncheck-badge" />
+                    )}
                   </label>
 
                 </div>
@@ -1107,6 +1283,11 @@ export default function Checkout() {
                     <b>Custom Gift Packaging (+{inr(GIFT_PACKAGING_PER_UNIT)} / product)</b>
                     <small>Individually wrapped in vibrant festival gift paper.</small>
                   </span>
+                  {giftPackaging ? (
+                    <span className="ck-check-badge">✓</span>
+                  ) : (
+                    <span className="ck-uncheck-badge" />
+                  )}
                 </label>
               </div>
 
@@ -1117,7 +1298,7 @@ export default function Checkout() {
 
                   {/* Cart Items List */}
                   <div className="ck-items">
-                    {items.map(i => (
+                    {checkoutItems.map(i => (
                       <div key={i.cartKey || i.id} className="ck-item">
                         <div className="ck-item-l">
                           {i.image && (
@@ -1137,6 +1318,73 @@ export default function Checkout() {
                     ))}
                   </div>
 
+                  {/* Coupon Code Input */}
+                  <div style={{marginBottom: 18}}>
+                    <div style={{display: 'flex', gap: 8}}>
+                      <input
+                        type="text"
+                        placeholder="Coupon code (optional)"
+                        value={couponInput}
+                        onChange={e => setCouponInput(e.target.value.toUpperCase())}
+                        style={{
+                          flex: 1,
+                          padding: '11px 14px',
+                          borderRadius: 14,
+                          border: '1.5px solid rgba(36, 60, 143, 0.16)',
+                          fontSize: '0.9rem',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                          outline: 'none'
+                        }}
+                      />
+                      {appliedCoupon ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponInput('');
+                            setCouponMsg('');
+                          }}
+                          style={{
+                            padding: '10px 16px',
+                            borderRadius: 14,
+                            border: '1px solid #fecaca',
+                            background: '#fef2f2',
+                            color: '#b91c1c',
+                            fontWeight: 700,
+                            fontSize: '0.85rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Remove
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={couponBusy}
+                          onClick={handleApplyCoupon}
+                          style={{
+                            padding: '10px 18px',
+                            borderRadius: 14,
+                            border: 0,
+                            background: 'var(--blue)',
+                            color: '#fff',
+                            fontWeight: 700,
+                            fontSize: '0.85rem',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {couponBusy ? 'Checking…' : 'Apply'}
+                        </button>
+                      )}
+                    </div>
+                    {couponMsg && (
+                      <div style={{marginTop: 6, fontSize: '0.82rem', fontWeight: 600, color: appliedCoupon ? '#059669' : '#b42318'}}>
+                        {couponMsg}
+                      </div>
+                    )}
+                  </div>
+
                   {/* Price Breakdown */}
                   <div className="ck-lines">
                     <div className="line">
@@ -1144,9 +1392,25 @@ export default function Checkout() {
                       <span className="v">{inr(subtotal)}</span>
                     </div>
 
+                    {discount > 0 && (
+                      <div className="line">
+                        <span className="k">Coupon Discount ({appliedCoupon?.code})</span>
+                        <span className="v" style={{color: '#059669'}}>−{inr(discount)}</span>
+                      </div>
+                    )}
+
                     <div className="line">
                       <span className="k">Delivery Fee</span>
-                      <span className="v">{inr(deliveryFee)}</span>
+                      <span className="v">
+                        {mode === 'online' ? (
+                          <>
+                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(baseDeliveryFee)}</s>
+                            <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
+                          </>
+                        ) : (
+                          <span>{inr(deliveryFee)}</span>
+                        )}
+                      </span>
                     </div>
 
                     <div className="line">
@@ -1176,6 +1440,13 @@ export default function Checkout() {
                     </div>
                   </div>
                 </div>
+
+                {/* Error message banner */}
+                {msg && (
+                  <div className="ck-warn" role="alert" style={{marginTop: 0}}>
+                    <IconAlert size={18} color="#DC2626" /> {msg}
+                  </div>
+                )}
 
                 {/* Submit CTA Button & Security Badge */}
                 <div>

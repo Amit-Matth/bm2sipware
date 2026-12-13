@@ -1,15 +1,13 @@
-import {NextResponse} from 'next/server';
-import {col} from '@/lib/db';
-import {ObjectId} from 'mongodb';
+import { NextResponse } from 'next/server';
+import { col } from '@/lib/db';
+import { ObjectId } from 'mongodb';
+import { getAuthUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   try {
-    const id = req.cookies.get('user')?.value;
-    if (!id) return NextResponse.json({ user: null });
-    const c = await col('users');
-    const u = await c.findOne({ _id: new ObjectId(id) }, { projection: { password: 0 } });
+    const u = await getAuthUser(req);
     if (!u) return NextResponse.json({ user: null });
 
     const ordersCol = await col('orders');
@@ -24,7 +22,6 @@ export async function GET(req) {
     return NextResponse.json({
       user: {
         ...u,
-        _id: u._id.toString(),
         phone: u.phone || '',
         addresses: u.addresses || [],
         orders: userOrders.map(o => ({ ...o, _id: o._id?.toString() })),
@@ -39,8 +36,8 @@ export async function GET(req) {
 
 export async function PATCH(req) {
   try {
-    const id = req.cookies.get('user')?.value;
-    if (!id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const u = await getAuthUser(req);
+    if (!u) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await req.json();
     const { name, phone, addresses } = body;
 
@@ -50,9 +47,12 @@ export async function PATCH(req) {
     if (addresses !== undefined) updateFields.addresses = addresses;
 
     const c = await col('users');
-    await c.updateOne({ _id: new ObjectId(id) }, { $set: updateFields });
+    const oid = new ObjectId(u._id);
+    if (Object.keys(updateFields).length > 0) {
+      await c.updateOne({ _id: oid }, { $set: updateFields });
+    }
 
-    const updatedUser = await c.findOne({ _id: new ObjectId(id) }, { projection: { password: 0 } });
+    const updatedUser = await c.findOne({ _id: oid }, { projection: { password: 0 } });
     const ordersCol = await col('orders');
     const userOrders = await ordersCol.find({ email: updatedUser.email }).sort({ created_at: -1 }).toArray();
 

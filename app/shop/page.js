@@ -6,6 +6,11 @@ import {inr} from '@/lib/format';
 import {useCart} from '@/components/CartProvider';
 import Link from 'next/link';
 
+const usableLabel = (value, fallback = '') => {
+  const label = typeof value === 'string' ? value.trim() : '';
+  return label && !/^#+$/.test(label) ? label : fallback;
+};
+
 export default function Shop() {
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -141,11 +146,11 @@ export default function Shop() {
             Find Your Vibe.
           </h1>
           <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
-            Because ordinary isn't your style.
+            Bring your personality to the little things.
           </p>
-          {shareTag && (
+          {usableLabel(shareTag) && (
             <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
-              {shareTag}
+              {usableLabel(shareTag)}
             </p>
           )}
         </div>
@@ -167,7 +172,7 @@ export default function Shop() {
               boxShadow: '0 4px 16px rgba(36,60,143,0.15)'
             }}
           >
-          <span>{saleTitle || '#################'}</span>
+          <span>{usableLabel(saleTitle, 'Mega Vibe Sale')}</span>
           </div>
 
           {/* Offers & Savings Guide CTA Button */}
@@ -437,17 +442,11 @@ export default function Shop() {
             })}
           </div>
 
-          {/* Progress Bar during loading */}
-          {loading && (
-            <div style={{height: 3, width: '100%', background: 'rgba(36,60,143,0.1)', borderRadius: 99, overflow: 'hidden', marginBottom: 20}}>
-              <div style={{height: '100%', width: '40%', background: 'var(--blue)', borderRadius: 99, animation: 'loadingBar 1.2s infinite ease-in-out'}} />
-            </div>
-          )}
 
           {/* Skeleton Grid while Loading */}
           {loading ? (
-            <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 220px))', gap: 14, justifyContent: 'space-between'}}>
-              {[1, 2, 3, 4, 5, 6].map(n => (
+            <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, justifyContent: 'stretch'}}>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
                 <div key={n} style={{background: '#fff', borderRadius: 'var(--r)', overflow: 'hidden', border: '1px solid var(--line)', padding: 14}}>
                   <div style={{aspectRatio: '1', borderRadius: 12, background: 'var(--bg)', opacity: 0.7, marginBottom: 12, animation: 'pulse 1.2s infinite ease-in-out'}} />
                   <div style={{height: 16, background: 'var(--bg)', borderRadius: 6, width: '75%', marginBottom: 6, animation: 'pulse 1.2s infinite ease-in-out'}} />
@@ -457,7 +456,7 @@ export default function Shop() {
             </div>
           ) : paginatedList.length ? (
             viewMode === 'grid' ? (
-              <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 220px))', gap: 14, justifyContent: 'space-between'}}>
+              <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, justifyContent: 'stretch'}}>
                 {paginatedList.map(p => <ProductCard key={p.id || p.slug} p={p}/>)}
               </div>
             ) : (
@@ -569,10 +568,6 @@ export default function Shop() {
 
       {/* Loading bar & Responsive mobile styles */}
       <style jsx global>{`
-        @keyframes loadingBar {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(250%); }
-        }
         @keyframes pulse {
           0%, 100% { opacity: 0.6; }
           50% { opacity: 0.3; }

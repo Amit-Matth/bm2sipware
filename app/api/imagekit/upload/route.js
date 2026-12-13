@@ -1,22 +1,11 @@
 import { NextResponse } from 'next/server';
 import { uploadToImageKit } from '@/lib/imagekit';
-import { col } from '@/lib/db';
-import { ObjectId } from 'mongodb';
+import { getAuthUser } from '@/lib/auth';
+import { sendAdminAlert } from '@/lib/mail';
 
 export async function POST(req) {
   try {
-    const userId = req.cookies.get('user')?.value;
-    if (!userId) {
-      return NextResponse.json({ error: 'Please login to upload a custom design.' }, { status: 401 });
-    }
-
-    const users = await col('users');
-    let user;
-    try {
-      user = await users.findOne({ _id: new ObjectId(userId) });
-    } catch {
-      user = null;
-    }
+    const user = await getAuthUser(req);
     if (!user) {
       return NextResponse.json({ error: 'Please login to upload a custom design.' }, { status: 401 });
     }
@@ -35,7 +24,7 @@ export async function POST(req) {
       file,
       fileName,
       folder,
-      ['custom-print', 'user-design', `user-${user._id.toString()}`, customText ? 'with-notes' : 'artwork']
+      ['custom-print', 'user-design', `user-${user._id}`, customText ? 'with-notes' : 'artwork']
     );
 
     return NextResponse.json({
@@ -51,6 +40,7 @@ export async function POST(req) {
     });
   } catch (err) {
     console.error('ImageKit upload API error:', err);
+    sendAdminAlert('ImageKit Upload Failed', err?.message || String(err)).catch(() => {});
     return NextResponse.json(
       { error: 'ImageKit design upload failed', details: err.message },
       { status: 500 }

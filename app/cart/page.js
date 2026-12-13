@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {useCart} from '@/components/CartProvider';
 import {inr, calcDeliveryFee, calcGiftFee, GIFT_PACKAGING_PER_UNIT} from '@/lib/format';
 import {Img} from '@/components/ProductCard';
+import Loading from '@/app/loading';
 
 // Clean SVG Icons
 function IconMug({size=32, color="var(--blue)"}) {
@@ -33,18 +34,6 @@ function IconPackage({size=20, color="var(--blue)"}) {
       <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
       <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
       <line x1="12" y1="22.08" x2="12" y2="12"></line>
-    </svg>
-  );
-}
-
-function IconGift({size=18, color="var(--blue)"}) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="20 12 20 22 4 22 4 12"></polyline>
-      <rect x="2" y="7" width="20" height="5"></rect>
-      <line x1="12" y1="22" x2="12" y2="7"></line>
-      <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
-      <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
     </svg>
   );
 }
@@ -87,7 +76,6 @@ function IconClipboard({size=18, color="var(--blue)"}) {
   );
 }
 
-// All styling for the cart page lives here (shared by the empty + filled states)
 function CartStyles() {
   return (
     <style jsx global>{`
@@ -119,7 +107,28 @@ function CartStyles() {
         padding: 40px 16px 88px;
       }
 
-      /* Soft background blobs */
+      .wrap.ct-wrap input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 22px !important;
+        height: 22px !important;
+        border-radius: 7px;
+        background: #fff;
+        border: 2px solid rgba(36, 60, 143, 0.3);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        flex-shrink: 0;
+      }
+
+      .wrap.ct-wrap input[type="checkbox"]:checked {
+        background: var(--blue);
+        border-color: var(--blue);
+        box-shadow: inset 0 0 0 5px #fff;
+      }
+
       .ct-wrap::before,
       .ct-wrap::after {
         content: '';
@@ -146,7 +155,6 @@ function CartStyles() {
         background: var(--ct-soft);
       }
 
-      /* ───────── Empty state: deep banner ───────── */
       .ct-empty {
         position: relative;
         overflow: hidden;
@@ -289,7 +297,6 @@ function CartStyles() {
         transform: translateY(-3px);
       }
 
-      /* ───────── Filled cart ───────── */
       .ct-head {
         display: flex;
         align-items: flex-end;
@@ -333,20 +340,12 @@ function CartStyles() {
         align-items: start;
       }
 
-      /* Section heading */
       .ct-sec-head {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 14px;
         margin-bottom: 22px;
-      }
-
-      .ct-sec-head::after {
-        content: '';
-        flex: 1;
-        height: 2px;
-        border-radius: 2px;
-        background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 25%, transparent), transparent);
       }
 
       .ct-ico {
@@ -373,7 +372,6 @@ function CartStyles() {
         margin: 0;
       }
 
-      /* Items */
       .ct-items {
         display: grid;
         gap: 14px;
@@ -382,7 +380,7 @@ function CartStyles() {
       .wrap.ct-wrap .ct-item {
         position: relative;
         display: grid;
-        grid-template-columns: 88px minmax(0, 1fr) auto;
+        grid-template-columns: auto 88px minmax(0, 1fr) auto;
         gap: 18px;
         align-items: center;
         padding: 12px 18px 12px 12px;
@@ -536,7 +534,6 @@ function CartStyles() {
         transform: translateX(-3px);
       }
 
-      /* Summary: wide ticket (details on the left, dark stub on the right) */
       .ct-summary {
         position: relative;
         display: grid;
@@ -565,14 +562,6 @@ function CartStyles() {
         background: linear-gradient(90deg, var(--blue), var(--ct-mint));
       }
 
-      .ct-sum-cols {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 32px;
-        align-items: center;
-      }
-
-      /* Dark stub with the big total + checkout */
       .ct-stub {
         position: relative;
         overflow: hidden;
@@ -603,7 +592,6 @@ function CartStyles() {
         pointer-events: none;
       }
 
-      /* Stitched perforation line */
       .ct-stub::after {
         content: '';
         position: absolute;
@@ -617,103 +605,6 @@ function CartStyles() {
       .ct-stub > * {
         position: relative;
         z-index: 1;
-      }
-
-      .ct-summary .ct-sec-head {
-        margin-bottom: 20px;
-      }
-
-      /* Gift tile */
-      .ct-gift {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 16px;
-        margin-bottom: 0;
-        border-radius: 20px;
-        background: var(--ct-soft);
-        border: 1.5px solid transparent;
-        cursor: pointer;
-        transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-      }
-
-      .ct-gift:hover {
-        border-color: color-mix(in srgb, var(--blue) 35%, transparent);
-      }
-
-      .ct-gift.is-active {
-        background: linear-gradient(100deg, var(--ct-soft), #fff 90%);
-        border-color: var(--blue);
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 12%, transparent);
-      }
-
-      .ct-gift input {
-        width: 18px;
-        height: 18px;
-        accent-color: var(--blue);
-        cursor: pointer;
-        flex-shrink: 0;
-        margin: 0;
-      }
-
-      .ct-gift-body {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        flex: 1;
-      }
-
-      .ct-gift-ico {
-        width: 38px;
-        height: 38px;
-        border-radius: 12px;
-        background: #fff;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        box-shadow: 0 8px 16px -10px var(--ct-glow);
-      }
-
-      .ct-gift-title {
-        font-size: 0.9rem;
-        font-weight: 800;
-        color: var(--ink);
-      }
-
-      .ct-gift-sub {
-        font-size: 0.78rem;
-        color: var(--mute);
-        margin-top: 2px;
-        line-height: 1.3;
-      }
-
-      /* Price rows */
-      .ct-rows {
-        display: grid;
-        gap: 12px;
-        font-size: 0.93rem;
-        color: var(--ink);
-      }
-
-      .ct-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 12px;
-        font-weight: 600;
-      }
-
-      .ct-row .ct-mute {
-        color: var(--mute);
-      }
-
-      .ct-row-gift {
-        padding: 9px 14px;
-        border-radius: 14px;
-        background: var(--ct-soft);
-        color: var(--ct-deep);
-        font-weight: 700;
       }
 
       .ct-total {
@@ -778,7 +669,6 @@ function CartStyles() {
         left: 120%;
       }
 
-      /* Checkout button sits on the dark stub, so it goes mint */
       .ct-stub .btn.ct-checkout {
         margin-top: 0;
         color: var(--ct-deep);
@@ -790,7 +680,6 @@ function CartStyles() {
         box-shadow: 0 28px 42px -16px rgba(0, 0, 0, 0.55);
       }
 
-      /* Trust badges: one strip along the bottom of the ticket */
       .ct-trust {
         grid-column: 1 / -1;
         margin: 0;
@@ -826,7 +715,6 @@ function CartStyles() {
         box-shadow: 0 8px 16px -10px var(--ct-glow);
       }
 
-      /* ───────── Responsive ───────── */
       @media (max-width: 900px) {
         .ct-summary {
           grid-template-columns: 1fr;
@@ -844,20 +732,13 @@ function CartStyles() {
         }
       }
 
-      @media (max-width: 700px) {
-        .ct-sum-cols {
-          grid-template-columns: 1fr;
-          gap: 22px;
-        }
-      }
-
       @media (max-width: 560px) {
         .ct-empty {
           padding: 52px 20px 48px;
           border-radius: 30px;
         }
         .wrap.ct-wrap .ct-item {
-          grid-template-columns: 72px minmax(0, 1fr) auto;
+          grid-template-columns: auto 72px minmax(0, 1fr) auto;
           gap: 12px;
           padding: 10px 12px 10px 10px;
         }
@@ -913,21 +794,30 @@ function CartStyles() {
 }
 
 export default function Cart() {
-  const {items, setQty, subtotal, count} = useCart();
-  const [giftPackaging, setGiftPackaging] = useState(false);
+  const {
+    items,
+    setQty,
+    count,
+    selectedKeys,
+    selectedItems,
+    selectedCount,
+    selectedSubtotal,
+    toggleSelect,
+    selectAll
+  } = useCart();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    try {
-      setGiftPackaging(localStorage.getItem('giftPackaging') === 'true');
-    } catch {}
+    setMounted(true);
   }, []);
 
-  const handleGiftToggle = (e) => {
-    const checked = e.target.checked;
-    setGiftPackaging(checked);
-    try {
-      localStorage.setItem('giftPackaging', checked ? 'true' : 'false');
-    } catch {}
+  if (!mounted) {
+    return <Loading />;
+  }
+
+  const allSelected = items.length > 0 && items.every(i => selectedKeys.includes(i.cartKey || i.id));
+  const toggleSelectAll = () => {
+    selectAll(!allSelected);
   };
 
   // Ultra-Cool Empty Cart State
@@ -970,10 +860,6 @@ export default function Cart() {
     );
   }
 
-  const deliveryFee = calcDeliveryFee(count);
-  const giftFee = calcGiftFee(count, giftPackaging);
-  const total = subtotal + deliveryFee + giftFee;
-
   return (
     <div className="wrap ct-wrap ct-wrap-full">
       <CartStyles />
@@ -994,49 +880,68 @@ export default function Cart() {
         {/* Left Side: Cart Items List */}
         <div>
           <div className="ct-sec-head">
-            <div className="ct-ico">
-              <IconPackage size={18} color="var(--blue)" />
+            <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
+              <div className="ct-ico">
+                <IconPackage size={18} color="var(--blue)" />
+              </div>
+              <h2 className="ct-sec-title">Selected Items</h2>
             </div>
-            <h2 className="ct-sec-title">Selected Items</h2>
+            <label style={{display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', userSelect: 'none'}}>
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={toggleSelectAll}
+              />
+              Select All
+            </label>
           </div>
 
           <div className="ct-items">
-            {items.map(i => (
-              <div key={i.cartKey || i.id} className="cart-item-row ct-item">
-                <div className="ct-thumb">
-                  <Img src={i.image} alt={i.name}/>
-                </div>
-
-                <div className="ct-item-main">
-                  <Link href={`/product/${i.slug}`} className="ct-item-name">
-                    {i.name}
-                  </Link>
-                  <div className="ct-price">
-                    {inr(i.price)} &times; {i.qty} <span className="ct-price-sub">({inr(i.price * i.qty)})</span>
+            {items.map(i => {
+              const key = i.cartKey || i.id;
+              const isSelected = selectedKeys.includes(key);
+              return (
+                <div key={key} className="cart-item-row ct-item">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(key)}
+                  />
+                  <div className="ct-thumb">
+                    <Img src={i.image} alt={i.name}/>
                   </div>
 
-                  {/* Quantity Controller */}
-                  <div className="qty ct-qty">
-                    <button onClick={() => setQty(i.cartKey || i.id, i.qty - 1)} aria-label="Decrease">
-                      −
-                    </button>
-                    <span className="ct-qty-num">{i.qty}</span>
-                    <button onClick={() => setQty(i.cartKey || i.id, i.qty + 1)} aria-label="Increase">
-                      +
-                    </button>
-                  </div>
-                </div>
+                  <div className="ct-item-main">
+                    <Link href={`/product/${i.slug}`} className="ct-item-name">
+                      {i.name}
+                    </Link>
+                    <div className="ct-price">
+                      {inr(i.price)} &times; {i.qty} <span className="ct-price-sub">({inr(i.price * i.qty)})</span>
+                    </div>
 
-                {/* Remove Button */}
-                <button
-                  onClick={() => setQty(i.cartKey || i.id, 0)}
-                  title="Remove item"
-                  className="ct-remove"
-                >
-                  <IconTrash size={16} />
-                </button>
-              </div>
-            ))}
+                    {/* Quantity Controller */}
+                    <div className="qty ct-qty">
+                      <button onClick={() => setQty(key, i.qty - 1)} aria-label="Decrease">
+                        −
+                      </button>
+                      <span className="ct-qty-num">{i.qty}</span>
+                      <button onClick={() => setQty(key, i.qty + 1)} aria-label="Increase">
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Remove Button */}
+                  <button
+                    onClick={() => setQty(key, 0)}
+                    title="Remove item"
+                    className="ct-remove"
+                  >
+                    <IconTrash size={16} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           <div className="ct-continue-row">
@@ -1049,55 +954,35 @@ export default function Cart() {
         {/* Order Summary: wide ticket under the items */}
         <aside className="ct-summary">
           <div className="ct-sum-main">
-            <div className="ct-sec-head">
+            <div className="ct-sec-head" style={{marginBottom: 16}}>
               <div className="ct-ico">
                 <IconClipboard size={18} color="var(--blue)" />
               </div>
-              <h2 className="ct-sec-title">Order Summary</h2>
+              <h2 className="ct-sec-title">Order Summary ({selectedCount})</h2>
             </div>
 
-            <div className="ct-sum-cols">
-              {/* Gift Packaging Option */}
-              <label className={`ct-gift ${giftPackaging ? 'is-active' : ''}`}>
-                <input
-                  type="checkbox"
-                  checked={giftPackaging}
-                  onChange={handleGiftToggle}
-                />
-                <div className="ct-gift-body">
-                  <div className="ct-gift-ico">
-                    <IconGift size={16} color="var(--blue)" />
-                  </div>
-                  <div>
-                    <div className="ct-gift-title">
-                      Add Gift Packaging
+            {/* Selected Products Breakdown List with small thumbnails */}
+            <div style={{display: 'grid', gap: 10}}>
+              {selectedItems.length === 0 ? (
+                <div style={{padding: '14px 16px', background: 'var(--bg)', borderRadius: 12, color: 'var(--mute)', fontSize: '0.88rem'}}>
+                  Select at least one item from your cart to proceed to checkout.
+                </div>
+              ) : (
+                selectedItems.map(i => (
+                  <div key={i.cartKey || i.id} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 12px', background: 'var(--bg)', borderRadius: 12, border: '1px solid var(--line)'}}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1}}>
+                      {i.image && (
+                        <Img src={i.image} alt={i.name} style={{width: 36, height: 36, objectFit: 'cover', borderRadius: 8, flexShrink: 0}} />
+                      )}
+                      <div style={{minWidth: 0, flex: 1}}>
+                        <div style={{fontWeight: 700, fontSize: '0.85rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap'}}>{i.name}</div>
+                        <div style={{fontSize: '0.78rem', color: 'var(--mute)'}}>Qty: {i.qty}</div>
+                      </div>
                     </div>
-                    <div className="ct-gift-sub">
-                      +{inr(GIFT_PACKAGING_PER_UNIT)} / product (Occasion wrapping)
-                    </div>
+                    <div style={{fontWeight: 800, fontSize: '0.88rem', flexShrink: 0, marginLeft: 4}}>{inr(i.price * i.qty)}</div>
                   </div>
-                </div>
-              </label>
-
-              {/* Price Breakdown */}
-              <div className="ct-rows">
-                <div className="ct-row">
-                  <span className="ct-mute">Item Total</span>
-                  <b>{inr(subtotal)}</b>
-                </div>
-
-                <div className="ct-row">
-                  <span className="ct-mute">Delivery Fee</span>
-                  <b>{inr(deliveryFee)}</b>
-                </div>
-
-                {giftPackaging && (
-                  <div className="ct-row ct-row-gift">
-                    <span>Gift Packaging ({inr(GIFT_PACKAGING_PER_UNIT)} / prod)</span>
-                    <b>+{inr(giftFee)}</b>
-                  </div>
-                )}
-              </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -1105,13 +990,24 @@ export default function Cart() {
           <div className="ct-stub">
             <div className="ct-total">
               <span>Estimated Total</span>
-              <span>{inr(total)}</span>
+              <span>{inr(selectedSubtotal)}</span>
             </div>
 
             {/* Checkout Button */}
-            <Link className="btn ct-checkout" href="/checkout">
-              Proceed to Checkout &rarr;
-            </Link>
+            {selectedItems.length > 0 ? (
+              <Link className="btn ct-checkout" href="/checkout">
+                Proceed to Checkout &rarr;
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn ct-checkout"
+                disabled
+                style={{opacity: 0.55, cursor: 'not-allowed'}}
+              >
+                Select Items to Checkout
+              </button>
+            )}
           </div>
 
           {/* Trust Badges */}

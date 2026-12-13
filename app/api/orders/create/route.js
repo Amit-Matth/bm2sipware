@@ -1,69 +1,145 @@
-import {col, list, now} from '@/lib/db';
-import {NextResponse} from 'next/server';
+import { col, list, now } from '@/lib/db';
+import { NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import crypto from 'crypto';
-import {quote} from '@/lib/coupon';
-import {fulfil} from '@/lib/fulfil';
+import { ObjectId } from 'mongodb';
+import { quote } from '@/lib/coupon';
+import { fulfil } from '@/lib/fulfil';
+import { getAuthUser, makeOrderToken } from '@/lib/auth';
+import { sendAdminAlert } from '@/lib/mail';
 import {
   calcDeliveryFee,
   calcHandlingFee,
   calcGiftFee
 } from '@/lib/format';
 
-const bad = (m, s = 400) => NextResponse.json({error: m}, {status: s});
+const bad = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
 
 export async function POST(req) {
   try {
-    const {customer: c, address: a, items, coupon, mode, giftPackaging} = await req.json();
+    const { customer: c, address: a, items, coupon, mode, giftPackaging } = await req.json();
 
-    if(!c?.name || !/^\S+@\S+\.\S+$/.test(c.email||'') || !/^[6-9]\d{9}$/.test(c.phone||'') || !/^\d{6}$/.test(a?.pincode||'') || !a.line1 || !a.city || !a.state) {
+    const cleanPhone = String(c?.phone || '')
+      .replace(/[\s\-()]/g, '')
+      .replace(/^(\+91|91|0)/, '');
+
+    if (
+      !c?.name ||
+      !/^\S+@\S+\.\S+$/.test(String(c.email || '').trim()) ||
+      !/^[6-9]\d{9}$/.test(cleanPhone) ||
+      !/^\d{6}$/.test(String(a?.pincode || '').trim()) ||
+      !a?.line1 ||
+      !a?.city ||
+      !a?.state
+    ) {
       return bad('Please check your contact and address details.');
     }
 
-    if(!['online','cod'].includes(mode) || !Array.isArray(items) || !items.length) {
+    if (!['online', 'cod'].includes(mode) || !Array.isArray(items) || !items.length) {
       return bad('Invalid order.');
     }
 
-    const ps = await list('products', {slug: {$in: items.map(i => String(i.id))}, active: {$ne: false}}, {});
+    const rawIds = items.map(i => String(i.id || '').trim()).filter(Boolean);
+    const objectIds = rawIds
+      .filter(id => /^[a-fA-F0-9]{24}$/.test(id))
+      .map(id => new ObjectId(id));
+
+    const ps = await list(
+      'products',
+      {
+        active: { $ne: false },
+        $or: [
+          { slug: { $in: rawIds } },
+          { id: { $in: rawIds } },
+          ...(objectIds.length ? [{ _id: { $in: objectIds } }] : []),
+        ],
+      },
+      {}
+    );
+
+    const missingSkuProducts = [];
     const lines = items.map(i => {
-      const p = ps.find(x => x.slug === i.id || x._id === i.id || x.id === i.id);
-      const q = Math.min(20, Math.max(1, parseInt(i.qty) || 1));
-      return p && {
+      const idStr = String(i.id || '');
+      const p = ps.find(x => x.slug === idStr || x._id === idStr || x.id === idStr);
+      if (!p) return undefined;
+      const sku = String(p.qikink_sku || p.sku || '').trim();
+      if (!sku) {
+        missingSkuProducts.push({
+          id: p._id || p.id,
+          slug: p.slug,
+          name: p.title || p.name,
+        });
+      }
+      const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
+      const unitPrice = Number(p.original_price ?? p.price ?? p.printed_price ?? 0);
+      return {
         id: p._id || p.id,
         slug: p.slug,
-        name: p.name,
-        price: p.price,
+        name: p.title || p.name,
+        price: unitPrice,
         qty: q,
-        qikink_sku: p.qikink_sku || 'coding_1',
-        design_url: p.design_url,
-        image: p.images?.[0]
+        qikink_sku: sku,
+        design_url: p.design_url || p.design_img,
+        image: p.cover_img || p.images?.[0],
       };
     });
 
-    if(lines.includes(undefined)) return bad('A product in your cart is no longer available.');
+    if (lines.includes(undefined)) {
+      return bad('A product in your cart is no longer available.');
+    }
+
+    if (missingSkuProducts.length > 0) {
+      const itemSummary = missingSkuProducts.map(x => `${x.name} (${x.slug || x.id})`).join(', ');
+      sendAdminAlert(
+        'Order Blocked: Missing Qikink SKU',
+        `An order attempt was blocked because one or more products are missing qikink_sku.\n\nCustomer: ${c.name} (${c.email}, ${cleanPhone})\nMode: ${mode}\nMissing SKU Product(s): ${itemSummary}`,
+        { customerEmail: c.email, mode, missingSkuProducts }
+      ).catch(() => {});
+      return bad('One of the selected products is currently unavailable for fulfillment. Please contact support.', 422);
+    }
 
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
     const totalQty = lines.reduce((s, l) => s + l.qty, 0);
 
     if (mode === 'cod' && totalQty > 2) {
-      return bad('Cash on Delivery (COD) is available for up to 2 items only. Please select Online (Prepaid) for orders with 3 or more items.');
+      return bad(
+        'Cash on Delivery (COD) is available for up to 2 items only. Please select Online (Prepaid) for orders with 3 or more items.'
+      );
     }
 
-    const discount = 0;
-    const deliveryFee = calcDeliveryFee(totalQty);
+    const couponCode = coupon ? String(coupon).trim().toUpperCase() : null;
+    let discount = 0;
+    if (couponCode) {
+      const qRes = await quote(couponCode, subtotal);
+      if (qRes.error) return bad(qRes.error, 400);
+      discount = Number(qRes.discount || 0);
+    }
+
+    const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(totalQty);
     const handlingFee = calcHandlingFee(totalQty, mode);
     const giftFee = calcGiftFee(totalQty, giftPackaging);
 
     const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
     const number = 'MUG' + Date.now().toString(36).toUpperCase();
+    const orderId = crypto.randomUUID();
+    const accessToken = makeOrderToken(orderId);
+    const authUser = await getAuthUser(req);
 
     const o = {
-      id: crypto.randomUUID(),
+      id: orderId,
+      access_token: accessToken,
+      user_id: authUser?._id || null,
       number,
-      name: c.name,
-      email: c.email.toLowerCase(),
-      phone: c.phone,
-      address: a,
+      name: String(c.name).trim(),
+      email: String(c.email).toLowerCase().trim(),
+      phone: cleanPhone,
+      address: {
+        line1: String(a.line1).trim(),
+        line2: String(a.line2 || '').trim(),
+        city: String(a.city).trim(),
+        state: String(a.state).trim(),
+        pincode: String(a.pincode).trim(),
+      },
       items: lines,
       subtotal,
       delivery_fee: deliveryFee,
@@ -72,46 +148,72 @@ export async function POST(req) {
       gift_packaging: !!giftPackaging,
       discount,
       total,
-      coupon: coupon || null,
+      coupon: couponCode,
       payment_mode: mode,
       payment_status: mode === 'cod' ? 'cod_pending' : 'pending',
       status: 'placed',
-      created_at: now()
+      created_at: now(),
     };
 
     const orders = await col('orders');
-    await orders.insertOne({...o});
+    await orders.insertOne({ ...o });
 
-    if(mode === 'cod') {
+    if (mode === 'cod') {
       await fulfil(o);
-      return NextResponse.json({id: o.id, number});
+      return NextResponse.json({ id: o.id, number, token: accessToken });
     }
 
+    const allowMock = process.env.NODE_ENV === 'test';
+    const roAmount = total * 100;
     let roId;
-    let roAmount = total * 100;
+
     try {
+      if (!process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+        throw new Error('Razorpay credentials are not configured');
+      }
       const rz = new Razorpay({
         key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        key_secret: process.env.RAZORPAY_KEY_SECRET
+        key_secret: process.env.RAZORPAY_KEY_SECRET,
       });
-      const ro = await rz.orders.create({amount: roAmount, currency: 'INR', receipt: number});
+      const ro = await rz.orders.create({
+        amount: roAmount,
+        currency: 'INR',
+        receipt: number,
+        notes: { order_id: o.id, order_number: number, email: o.email },
+      });
       roId = ro.id;
     } catch (rzErr) {
-      console.warn('Razorpay live order creation failed (using test mock order):', rzErr.message);
-      roId = 'order_mock_' + Date.now();
+      const rzMsg = rzErr?.error?.description || rzErr?.message || String(rzErr);
+      if (allowMock) {
+        console.warn('Razorpay test mock order used:', rzMsg);
+        roId = 'order_mock_' + Date.now();
+      } else {
+        await orders.updateOne(
+          { id: o.id },
+          { $set: { payment_status: 'failed', status: 'payment_init_failed', payment_error: rzMsg } }
+        );
+        sendAdminAlert(
+          `Razorpay Order Creation Failed (${number})`,
+          `Failed to create Razorpay order for ${number} (${o.email}, ₹${total}).\nError: ${rzMsg}`,
+          { orderId: o.id, number, total }
+        ).catch(() => {});
+        return bad('Online payment gateway is currently unavailable. Please try again or choose Cash on Delivery.', 502);
+      }
     }
 
-    await orders.updateOne({id: o.id}, {$set: {razorpay_order_id: roId}});
+    await orders.updateOne({ id: o.id }, { $set: { razorpay_order_id: roId } });
 
     return NextResponse.json({
       id: o.id,
       number,
+      token: accessToken,
       key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
       amount: roAmount,
-      razorpay_order_id: roId
+      razorpay_order_id: roId,
     });
   } catch (e) {
     console.error('Order creation error:', e);
+    sendAdminAlert('Order Creation Server Error', e?.stack || e?.message || String(e)).catch(() => {});
     return bad(e.message || 'Server error during order creation', 500);
   }
 }

@@ -137,254 +137,304 @@ export default function Policy({params}){
   const toggleShipping = (idx) => setOpenShipping(prev => ({...prev, [idx]: !prev[idx]}));
 
   if (slug === 'returns') {
-    return (
-      <div className="wrap" style={{maxWidth: 1050, padding: 'clamp(32px, 5vw, 56px) clamp(12px, 3vw, 20px)'}}>
-        <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', marginBottom: 8}}>Refund &amp; Return Policy</h1>
-        <p style={{color: 'var(--mute)', marginBottom: 32}}><b>Last Updated: November 11, 2026</b></p>
+    const css = `
+.rp{position:relative;max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(12px,3vw,20px) 80px;isolation:isolate;overflow-x:clip}
+.rp *,.rp *::before,.rp *::after{box-sizing:border-box}
+.rp h1,.rp h2,.rp h3,.rp p,.rp ul,.rp ol{margin:0;padding:0}
+.rp ul,.rp ol{list-style:none}
+.rp a{text-decoration:none}
 
-        {/* Overview Card */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconPackage size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>Small-Batch Custom Craftsmanship</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
-            At <b>BM2 Sipware</b>, every product is printed on demand with small-batch precision. Because our products are custom-made specifically for your order, <b>we do not offer returns, exchanges, or refunds for change of mind or incorrect item selection.</b>
-          </p>
-          <div style={{marginTop: 16, background: 'rgba(36, 60, 143, 0.04)', padding: 16, borderRadius: 12, border: '1px solid var(--line)', borderLeft: '4px solid var(--blue)'}}>
-            <p style={{lineHeight: 1.7, color: 'var(--blue)', fontWeight: 600}}>
-              However, if your order arrives damaged, defective, or gets lost during transit, we are fully committed to making it right.
-            </p>
-          </div>
+@keyframes rpUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes rpFloat{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-10px) rotate(-4deg)}}
+@keyframes rpBar{to{background-position:200% 0}}
+@keyframes rpPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.rp-in{opacity:0;animation:rpUp .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--d,0)*70ms)}
+
+/* ---------- hero ---------- */
+.rp-hero{position:relative;overflow:hidden;border-radius:40px;padding:68px 56px;margin-bottom:28px;color:#fff;
+  background:
+    radial-gradient(rgba(255,255,255,.13) 1.2px,transparent 1.4px) 0 0/20px 20px,
+    linear-gradient(140deg,#172a6b 0%,var(--blue,#243c8f) 65%,#3a56c4 100%);
+  box-shadow:0 34px 64px rgba(36,60,143,.22);animation:rpUp .8s cubic-bezier(.2,.8,.2,1) both}
+.rp-hero::after{content:"";position:absolute;right:-90px;bottom:-110px;width:380px;height:380px;border-radius:50%;border:2px solid rgba(255,255,255,.18);box-shadow:0 0 0 38px rgba(255,255,255,.05),0 0 0 80px rgba(255,255,255,.03)}
+.rp-mark{position:absolute;right:48px;top:36px;opacity:.12;transform:rotate(8deg);pointer-events:none}
+.rp-hero h1{position:relative;z-index:1;font-size:clamp(2.6rem,6vw,4.8rem);font-weight:800;letter-spacing:-.045em;line-height:1.02;color:#fff;margin:0 0 24px}
+.rp-date{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
+.rp-date b{color:#fff;font-size:.9rem;font-weight:700;line-height:1}
+
+/* ---------- main layout ---------- */
+.rp-main{display:grid;gap:26px;margin-top:32px;min-width:0}
+.rp-card{position:relative;scroll-margin-top:96px;border-radius:30px;background:#fff;padding:clamp(20px,3.5vw,34px);
+  border:1px solid var(--line,#e2e8f0);box-shadow:0 18px 40px -30px rgba(36,60,143,.4);overflow:hidden}
+.rp-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,#ff7a59,#ffb347,#6a5cff,#ff7a59);background-size:200% 100%;animation:rpBar 7s linear infinite}
+
+.rp-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.rp-ico{flex:0 0 48px;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;color:#fff;transform:rotate(-6deg);
+  background:linear-gradient(135deg,var(--a,#ff7a59),var(--b,#6a5cff));box-shadow:0 14px 24px -12px var(--a,#ff7a59)}
+.rp-head h2{flex:1;min-width:0;font-size:clamp(1.15rem,2.6vw,1.5rem);font-weight:800;letter-spacing:-.02em;line-height:1.25;word-break:break-word;color:var(--ink)}
+.rp-p{line-height:1.75;color:var(--ink)}
+
+/* overview */
+.rp-over{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.rp-ticket{position:relative;display:flex;align-items:center;padding:22px 22px 22px 30px;border-radius:22px;
+  background:linear-gradient(135deg,rgba(36,60,143,.08),rgba(106,92,255,.08));border:2px dashed rgba(36,60,143,.35)}
+.rp-ticket::before,.rp-ticket::after{content:"";position:absolute;left:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg,#f6f7f4);border:1px solid var(--line,#e2e8f0)}
+.rp-ticket::before{top:-11px}.rp-ticket::after{bottom:-11px}
+.rp-ticket p{line-height:1.7;color:var(--blue);font-weight:700}
+
+/* tiles */
+.rp-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.rp-tile{position:relative;padding:22px 20px 20px;border-radius:22px;background:var(--bg,#f6f7f4);border:1px solid var(--line,#e2e8f0);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,background .3s}
+.rp-tile::before{content:"";position:absolute;left:20px;top:0;width:44px;height:4px;border-radius:0 0 6px 6px;background:var(--c,var(--blue))}
+.rp-tile:hover{transform:translateY(-6px);background:#fff;box-shadow:0 24px 40px -26px rgba(36,60,143,.55)}
+.rp-tile h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:1.05rem;font-weight:800;color:var(--ink);margin-bottom:8px}
+.rp-tile h3 svg{flex:0 0 auto}
+.rp-tile p{font-size:.9rem;color:var(--mute);line-height:1.65}
+.rp-tile ul{display:grid;gap:10px;font-size:.9rem;color:var(--ink);line-height:1.6}
+.rp-tile ol{display:grid;gap:10px;font-size:.9rem;color:var(--ink);line-height:1.6;counter-reset:rpo}
+.rp-tile ol li{display:flex;align-items:flex-start;gap:12px;counter-increment:rpo}
+.rp-tile ol li::before{content:counter(rpo);flex-shrink:0;width:22px;height:22px;margin-top:2px;border-radius:8px;display:grid;place-items:center;
+  background:var(--blue);color:#fff;font-size:.72rem;font-weight:800}
+
+.rp-tile ul li{position:relative;padding-left:26px}
+.rp-tile ul li::before{content:"";position:absolute;left:0;top:.5em;width:14px;height:14px;border-radius:5px;background:linear-gradient(135deg,#ff7a59,#6a5cff);transform:rotate(12deg)}
+.rp-tile ul li::after{content:"";position:absolute;left:4px;top:calc(.5em + 3px);width:6px;height:3px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg)}
+.rp-note{margin-top:12px;padding:11px 13px;border-radius:12px;background:#fff;border:1px dashed #c7cde4;font-size:.84rem;color:var(--mute);line-height:1.6}
+.rp-lead{line-height:1.75;color:var(--ink);margin-bottom:22px}
+
+.rp-list{display:grid;gap:14px;margin:0;padding:20px 22px!important;border-radius:20px;background:var(--bg,#f6f7f4);border:1px solid var(--line,#e2e8f0);list-style:none}
+.rp-list li{position:relative;margin:0!important;padding:0 0 0 32px!important;min-height:22px;line-height:1.7;color:var(--ink);list-style:none}
+.rp-list li::before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:7px;background:linear-gradient(135deg,#ff7a59,#6a5cff);transform:rotate(0)}
+.rp-list li::after{content:"";position:absolute;left:5px;top:8px;width:10px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg)}
+
+.rp-tag{display:inline-block;font-size:.7rem;font-weight:800;letter-spacing:.1em;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid var(--line,#e2e8f0)}
+
+/* timeline */
+.rp-tl{position:relative;display:grid;gap:14px;margin-top:6px;padding-left:4px}
+.rp-tl::before{content:"";position:absolute;left:25px;top:26px;bottom:26px;width:3px;border-radius:3px;background:linear-gradient(#ff7a59,#6a5cff,#2ee6a6)}
+.rp-step{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:start}
+.rp-node{position:relative;z-index:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--blue);
+  font-size:.8rem;font-weight:800;border:3px solid var(--blue);box-shadow:0 0 0 5px #fff}
+.rp-step.hl .rp-node{background:linear-gradient(135deg,#ff7a59,#6a5cff);color:#fff;border-color:#fff;animation:rpPulse 2.2s infinite;box-shadow:0 0 0 5px #fff,0 10px 20px -8px #6a5cff}
+.rp-sbox{position:relative;display:flex;align-items:flex-start;gap:14px;padding:16px 18px;padding-right:96px;border-radius:20px;background:var(--bg,#f6f7f4);
+  border:1px solid var(--line,#e2e8f0);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.rp-sbox:hover{transform:translateX(6px);box-shadow:0 18px 32px -24px rgba(36,60,143,.6)}
+.rp-step.hl .rp-sbox{background:linear-gradient(135deg,rgba(255,122,89,.1),rgba(106,92,255,.1));border-color:var(--blue)}
+.rp-sico{flex:0 0 40px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;border:1px solid var(--line,#e2e8f0)}
+.rp-sbox h3{font-size:1.02rem;font-weight:800;color:var(--ink);margin-bottom:3px}
+.rp-sbox p{font-size:.88rem;color:var(--mute);line-height:1.55}
+.rp-step.hl .rp-sbox p{color:var(--blue);font-weight:700}
+.rp-spill{position:absolute;top:12px;right:12px;font-size:.7rem;font-weight:800;letter-spacing:.06em;color:var(--mute);background:#fff;padding:3px 9px;border-radius:999px;border:1px solid var(--line,#e2e8f0)}
+
+/* contact */
+.rp-contact{position:relative;scroll-margin-top:96px;border-radius:30px;padding:clamp(22px,4vw,38px);color:#fff;overflow:hidden;
+  background:radial-gradient(500px 240px at 100% 0%,rgba(255,122,89,.35),transparent 60%),linear-gradient(135deg,#0f1a4d,var(--blue,#243c8f));
+  box-shadow:0 36px 70px -36px rgba(36,60,143,.8)}
+.rp-contact .rp-head h2{color:#fff}
+.rp-contact .rp-p{color:rgba(255,255,255,.85)}
+.rp-contact .rp-p b{color:#fff}
+.rp-rows{display:grid;gap:0;margin-top:18px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(8px);overflow:hidden}
+.rp-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 20px}
+.rp-row+.rp-row{border-top:1px solid rgba(255,255,255,.15)}
+.rp-row span{color:rgba(255,255,255,.65)}
+.rp-row b{text-align:right;word-break:break-word;color:#fff}
+.rp-mail{color:#fff;font-weight:700;word-break:break-all;border-bottom:2px solid #ffb347}
+.rp-btn{position:relative;overflow:hidden;display:inline-block;background:#fff;color:var(--blue,#243c8f);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:800;
+  transition:transform .2s,box-shadow .25s}
+.rp-btn:hover{transform:translateY(-3px);box-shadow:0 16px 26px -12px rgba(0,0,0,.6)}
+
+@media(max-width:900px){
+  .rp-over{grid-template-columns:minmax(0,1fr)}
+  .rp-stamp{display:none}
+}
+@media(max-width:520px){
+  .rp-hero{border-radius:26px}
+  .rp-card,.rp-contact{border-radius:24px}
+  .rp-sbox{padding-right:18px;padding-top:46px}
+  .rp-spill{top:12px;left:18px;right:auto}
+  .rp-step{grid-template-columns:36px minmax(0,1fr);gap:10px}
+  .rp-node{width:36px;height:36px;font-size:.72rem}
+  .rp-tl::before{left:21px}
+  .rp-row b{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){.rp *,.rp *::before{animation:none!important;opacity:1!important;transform:none!important}}
+`;
+
+    const steps = [
+      {step: '01', title: 'Customer Submits Claim', desc: 'Includes video & photo proof within 7 days of delivery.', icon: <IconClipboard size={20} color="var(--blue)" />},
+      {step: '02', title: 'Claim Inspection & Approval', desc: 'Reviewed and approved within 24–48 hours by support.', icon: <IconSearch size={20} color="var(--blue)" />},
+      {step: '03', title: 'Courier Pickup / Replacement Dispatch', desc: 'Item picked up or fresh print initiated immediately.', icon: <IconTruck size={20} color="var(--blue)" />},
+      {step: '04', title: 'Quality Verification', desc: 'Returned item received & checked at our facility.', icon: <IconCheckCircle size={20} color="var(--blue)" />},
+      {step: '05', title: 'Resolution Issued', desc: 'Replacement Shipped (2-3 days) OR Refund Granted (2-3 days).', icon: <IconAward size={20} color="var(--blue)" />, highlight: true}
+    ];
+
+    const Head = ({icon, a, b, children}) => (
+      <div className="rp-head">
+        <span className="rp-ico" style={{'--a': a, '--b': b}}>{icon}</span>
+        <h2>{children}</h2>
+      </div>
+    );
+
+    return (
+      <div className="rp">
+        <style dangerouslySetInnerHTML={{__html: css}}/>
+
+        {/* Hero */}
+        <div className="rp-hero rp-in">
+          <div className="rp-mark" aria-hidden="true"><IconPackage size={300} color="#fff" /></div>
+          <h1>Refund &amp; Return Policy</h1>
+          <p className="rp-date"><b>Last Updated: November 11, 2026</b></p>
         </div>
 
-        {/* Section 1 */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconAlertTriangle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>1. Damaged or Defective Products</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 16}}>
-            Despite strict quality checks, products can occasionally be damaged in transit due to courier mishandling. If you receive a misprinted, chipped, or damaged item:
-          </p>
-          <div style={{display: 'grid', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                <IconClock size={18} color="var(--blue)" /> Timeframe
-              </h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6}}>You must submit a replacement or refund request within <b>7 days</b> of delivery. Requests submitted after 7 days will incur standard reprinting and reshipping charges.</p>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                <IconClipboard size={18} color="var(--blue)" /> Required Proof of Defect
-              </h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, marginBottom: 8}}>You must provide clear visual evidence to process a claim:</p>
-              <ul style={{paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)', fontSize: '0.9rem'}}>
-                <li>An <b>unboxing video</b> showing the unopened package, the shipping label, and the product being removed.</li>
-                <li>Clear photos of the damaged/defective product and the original packaging.</li>
-              </ul>
-              <div style={{marginTop: 10, fontSize: '0.85rem', color: 'var(--mute)', background: '#fff', padding: 10, borderRadius: 8, border: '1px solid var(--line)'}}>
-                <i>Note: If an unboxing video is not provided and we cannot independently verify the cause, BM2 Sipware cannot issue a refund or replacement.</i>
+        <div className="rp-main">
+          {/* Overview */}
+          <div className="rp-card rp-in" id="rp-0" style={{'--d': 3}}>
+            <Head icon={<IconPackage size={24} color="#fff" />} a="#ff7a59" b="#ffb347">Small-Batch Custom Craftsmanship</Head>
+            <div className="rp-over">
+              <p className="rp-p">
+                At <b>BM2 Sipware</b>, every product is printed on demand with small-batch precision. Because our products are custom-made specifically for your order, <b>we do not offer returns, exchanges, or refunds for change of mind or incorrect item selection.</b>
+              </p>
+              <div className="rp-ticket">
+                <p>However, if your order arrives damaged, defective, or gets lost during transit, we are fully committed to making it right.</p>
               </div>
             </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                <IconRocket size={18} color="var(--blue)" /> Resolution
-              </h3>
-              <ul style={{paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)', fontSize: '0.9rem'}}>
-                <li><b>Replacements:</b> Once approved, a replacement item will be printed and dispatched within <b>2–3 business days</b>.</li>
-                <li><b>Refunds:</b> Approved refunds will be processed to your original payment method or issued as store credit within <b>2–3 business days</b>.</li>
-              </ul>
-            </div>
           </div>
-        </div>
 
-        {/* Section 2 */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconScissors size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>2. Careful Unboxing Requirement</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 16}}>
-            Please handle your parcel with care when opening it. Damages caused by scissors, knives, or sharp instruments during unboxing are not eligible for replacement or refund unless:
-          </p>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
-            <li>A complete, unedited unboxing video clearly shows the damage occurring prior to opening.</li>
-            <li>Photos of the outer courier packaging/cover are provided.</li>
-          </ul>
-        </div>
-
-        {/* Section 3 */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconTruck size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>3. Package Damage at Time of Delivery</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 16}}>
-            If the parcel appears visibly crushed, torn, or damaged upon delivery:
-          </p>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
-            <li>Request the courier delivery agent to add a formal remark noting the package damage in their handheld terminal or delivery sheet before signing.</li>
-            <li>Take photos of the outer box before opening it to expedite your replacement claim with courier partners.</li>
-          </ul>
-        </div>
-
-        {/* Section 4 */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconClock size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>4. Lost in Transit &amp; Shipping Delays</h2>
-          </div>
-          <div style={{display: 'grid', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                <IconPackage size={18} color="var(--blue)" /> A. Lost Shipments
-              </h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6}}>If a package is officially confirmed as &quot;Lost in Transit&quot; by our logistics partners, BM2 Sipware will immediately issue a full replacement or refund.</p>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                <IconClock size={18} color="var(--blue)" /> B. Delivery Delays
-              </h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, marginBottom: 8}}>If a shipment has not had a delivery attempt made within <b>15 days</b> (Air) or <b>20 days</b> (Surface), you may choose to:</p>
-              <ol style={{paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)', fontSize: '0.9rem'}}>
-                <li>Have a replacement produced and shipped at no extra charge.</li>
-                <li>Receive a full refund for the affected order.</li>
-              </ol>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 5: Return & Replacement Workflow */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconCheckCircle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>5. Return &amp; Replacement Workflow</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 16}}>
-            When a legitimate return or replacement claim is submitted, here is how the process works:
-          </p>
-          <div style={{display:'grid',gap:8,marginTop:16}}>
-            {[
-              {step: '01', title: 'Customer Submits Claim', desc: 'Includes video & photo proof within 7 days of delivery.', icon: <IconClipboard size={20} color="var(--blue)" />},
-              {step: '02', title: 'Claim Inspection & Approval', desc: 'Reviewed and approved within 24–48 hours by support.', icon: <IconSearch size={20} color="var(--blue)" />},
-              {step: '03', title: 'Courier Pickup / Replacement Dispatch', desc: 'Item picked up or fresh print initiated immediately.', icon: <IconTruck size={20} color="var(--blue)" />},
-              {step: '04', title: 'Quality Verification', desc: 'Returned item received & checked at our facility.', icon: <IconCheckCircle size={20} color="var(--blue)" />},
-              {step: '05', title: 'Resolution Issued', desc: 'Replacement Shipped (2-3 days) OR Refund Granted (2-3 days).', icon: <IconAward size={20} color="var(--blue)" />, highlight: true}
-            ].map((s, idx, arr) => (
-              <Fragment key={idx}>
-                <div style={{
-                  background: s.highlight ? 'rgba(36, 60, 143, 0.04)' : 'var(--bg)',
-                  border: s.highlight ? '1px solid var(--blue)' : '1px solid var(--line)',
-                  borderRadius: 14,
-                  padding: 'clamp(14px, 3vw, 20px)',
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 16,
-                  position: 'relative',
-                  overflow: 'hidden'
-                }}>
-                  <div style={{
-                    width: 44,
-                    height: 44,
-                    minWidth: 44,
-                    background: '#fff',
-                    borderRadius: 12,
-                    display: 'grid',
-                    placeItems: 'center',
-                    border: '1px solid var(--line)',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
-                  }}>
-                    {s.icon}
-                  </div>
-                  <div style={{flex: 1, minWidth: '180px', paddingRight: '56px'}}>
-                    <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 4}}>{s.title}</h3>
-                    <p style={{fontSize: '0.9rem', color: s.highlight ? 'var(--blue)' : 'var(--mute)', lineHeight: 1.5, fontWeight: s.highlight ? 600 : 400}}>{s.desc}</p>
-                  </div>
-                  <span style={{
-                    position: 'absolute',
-                    top: 14,
-                    right: 14,
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    color: 'var(--mute)',
-                    background: '#fff',
-                    padding: '2px 8px',
-                    borderRadius: 99,
-                    border: '1px solid var(--line)'
-                  }}>STEP {s.step}</span>
+          {/* Section 1 */}
+          <div className="rp-card rp-in" id="rp-1" style={{'--d': 4}}>
+            <Head icon={<IconAlertTriangle size={24} color="#fff" />} a="#ff4d6d" b="#ff9a6b">1. Damaged or Defective Products</Head>
+            <p className="rp-lead">
+              Despite strict quality checks, products can occasionally be damaged in transit due to courier mishandling. If you receive a misprinted, chipped, or damaged item:
+            </p>
+            <div className="rp-tiles">
+              <div className="rp-tile" style={{'--c': '#ff7a59'}}>
+                <h3><IconClock size={18} color="var(--blue)" /> Timeframe</h3>
+                <p>You must submit a replacement or refund request within <b>7 days</b> of delivery. Requests submitted after 7 days will incur standard reprinting and reshipping charges.</p>
+              </div>
+              <div className="rp-tile" style={{'--c': '#6a5cff'}}>
+                <h3><IconClipboard size={18} color="var(--blue)" /> Required Proof of Defect</h3>
+                <p style={{marginBottom: 10}}>You must provide clear visual evidence to process a claim:</p>
+                <ul>
+                  <li>An <b>unboxing video</b> showing the unopened package, the shipping label, and the product being removed.</li>
+                  <li>Clear photos of the damaged/defective product and the original packaging.</li>
+                </ul>
+                <div className="rp-note">
+                  <i>Note: If an unboxing video is not provided and we cannot independently verify the cause, BM2 Sipware cannot issue a refund or replacement.</i>
                 </div>
-                {idx < arr.length - 1 && (
-                  <div style={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: 24}}>
-                    <div style={{width: 2, height: '100%', background: 'var(--line)', position: 'relative'}}>
-                      <div style={{position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 6, height: 6, borderRadius: '50%', background: 'var(--blue)'}}></div>
+              </div>
+              <div className="rp-tile" style={{'--c': '#2ee6a6'}}>
+                <h3><IconRocket size={18} color="var(--blue)" /> Resolution</h3>
+                <ul>
+                  <li><b>Replacements:</b> Once approved, a replacement item will be printed and dispatched within <b>2–3 business days</b>.</li>
+                  <li><b>Refunds:</b> Approved refunds will be processed to your original payment method or issued as store credit within <b>2–3 business days</b>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 2 */}
+          <div className="rp-card rp-in" id="rp-2" style={{'--d': 5}}>
+            <Head icon={<IconScissors size={24} color="#fff" />} a="#6a5cff" b="#3aa0ff">2. Careful Unboxing Requirement</Head>
+            <p className="rp-lead">
+              Please handle your parcel with care when opening it. Damages caused by scissors, knives, or sharp instruments during unboxing are not eligible for replacement or refund unless:
+            </p>
+            <ul className="rp-list">
+              <li>A complete, unedited unboxing video clearly shows the damage occurring prior to opening.</li>
+              <li>Photos of the outer courier packaging/cover are provided.</li>
+            </ul>
+          </div>
+
+          {/* Section 3 */}
+          <div className="rp-card rp-in" id="rp-3" style={{'--d': 6}}>
+            <Head icon={<IconTruck size={24} color="#fff" />} a="#14b87a" b="#2ee6a6">3. Package Damage at Time of Delivery</Head>
+            <p className="rp-lead">
+              If the parcel appears visibly crushed, torn, or damaged upon delivery:
+            </p>
+            <ul className="rp-list">
+              <li>Request the courier delivery agent to add a formal remark noting the package damage in their handheld terminal or delivery sheet before signing.</li>
+              <li>Take photos of the outer box before opening it to expedite your replacement claim with courier partners.</li>
+            </ul>
+          </div>
+
+          {/* Section 4 */}
+          <div className="rp-card rp-in" id="rp-4" style={{'--d': 7}}>
+            <Head icon={<IconClock size={24} color="#fff" />} a="#f5a623" b="#ff7a59">4. Lost in Transit &amp; Shipping Delays</Head>
+            <div className="rp-tiles">
+              <div className="rp-tile" style={{'--c': '#ff4d6d'}}>
+                <h3><IconPackage size={18} color="var(--blue)" /> A. Lost Shipments</h3>
+                <p>If a package is officially confirmed as &quot;Lost in Transit&quot; by our logistics partners, BM2 Sipware will immediately issue a full replacement or refund.</p>
+              </div>
+              <div className="rp-tile" style={{'--c': '#ffb347'}}>
+                <h3><IconClock size={18} color="var(--blue)" /> B. Delivery Delays</h3>
+                <p style={{marginBottom: 10}}>If a shipment has not had a delivery attempt made within <b>15 days</b> (Air) or <b>20 days</b> (Surface), you may choose to:</p>
+                <ol>
+                  <li>Have a replacement produced and shipped at no extra charge.</li>
+                  <li>Receive a full refund for the affected order.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 5: Workflow timeline */}
+          <div className="rp-card rp-in" id="rp-5" style={{'--d': 8}}>
+            <Head icon={<IconCheckCircle size={24} color="#fff" />} a="#6a5cff" b="#ff7a59">5. Return &amp; Replacement Workflow</Head>
+            <p className="rp-lead">
+              When a legitimate return or replacement claim is submitted, here is how the process works:
+            </p>
+            <div className="rp-tl">
+              {steps.map((s, idx) => (
+                <div key={idx} className={`rp-step ${s.highlight ? 'hl' : ''}`}>
+                  <span className="rp-node">{s.step}</span>
+                  <div className="rp-sbox">
+                    <span className="rp-sico">{s.icon}</span>
+                    <div style={{minWidth: 0}}>
+                      <h3>{s.title}</h3>
+                      <p>{s.desc}</p>
                     </div>
+                    <span className="rp-spill">STEP {s.step}</span>
                   </div>
-                )}
-              </Fragment>
-            ))}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* Section 6: Important Return Considerations */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconBuilding size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>6. Important Return Considerations</h2>
-          </div>
-          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 20, borderRadius: 14, border: '1px solid var(--line)'}}>
-              <span style={{fontSize: '0.75rem', fontWeight: 700, color: 'var(--blue)', background: '#fff', padding: '2px 8px', borderRadius: 99, border: '1px solid var(--line)'}}>LOGISTICS POLICY</span>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', margin: '8px 0 6px'}}>Custom Return Address</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6}}>All returns are handled directly through our centralized fulfillment infrastructure. Custom or third-party return addresses are not supported by logistics partners.</p>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 20, borderRadius: 14, border: '1px solid var(--line)'}}>
-              <span style={{fontSize: '0.75rem', fontWeight: 700, color: '#b3261e', background: '#fff', padding: '2px 8px', borderRadius: 99, border: '1px solid var(--line)'}}>SHIPPING REQUIREMENT</span>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', margin: '8px 0 6px'}}>Address Accuracy</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6}}>Ensure your full shipping address and contact number are accurate at checkout. Packages lost or misdirected due to incorrect buyer address details are not eligible for free reshipping or refunds.</p>
+          {/* Section 6 */}
+          <div className="rp-card rp-in" id="rp-6" style={{'--d': 9}}>
+            <Head icon={<IconBuilding size={24} color="#fff" />} a="#1e2a78" b="#6a5cff">6. Important Return Considerations</Head>
+            <div className="rp-tiles">
+              <div className="rp-tile" style={{'--c': '#243c8f'}}>
+                <span className="rp-tag" style={{color: 'var(--blue)'}}>LOGISTICS POLICY</span>
+                <h3 style={{margin: '10px 0 6px'}}>Custom Return Address</h3>
+                <p>All returns are handled directly through our centralized fulfillment infrastructure. Custom or third-party return addresses are not supported by logistics partners.</p>
+              </div>
+              <div className="rp-tile" style={{'--c': '#b3261e'}}>
+                <span className="rp-tag" style={{color: '#b3261e'}}>SHIPPING REQUIREMENT</span>
+                <h3 style={{margin: '10px 0 6px'}}>Address Accuracy</h3>
+                <p>Ensure your full shipping address and contact number are accurate at checkout. Packages lost or misdirected due to incorrect buyer address details are not eligible for free reshipping or refunds.</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Section 7: How to File a Claim */}
-        <div style={{background: '#fff', padding: 'clamp(20px, 4vw, 32px)', borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconHeadphones size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>7. How to File a Claim</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 16}}>
-            To report an issue with your order, please contact our support team with your <b>Order ID</b>, <b>Unboxing Video</b>, and <b>Photos</b>:
-          </p>
-          <div style={{background: 'var(--bg)', padding: 20, borderRadius: 14, border: '1px solid var(--line)', display: 'grid', gap: 10}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 8, flexWrap: 'wrap', gap: 8}}>
-              <span style={{color: 'var(--mute)'}}>Brand</span>
-              <b style={{textAlign: 'right', wordBreak: 'break-word'}}>BM2 Sipware (A Unit of BM2 Group)</b>
-            </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 8, flexWrap: 'wrap', gap: 8}}>
-              <span style={{color: 'var(--mute)'}}>Support Email</span>
-              <a href="mailto:support@bm2group.in" style={{color: 'var(--blue)', fontWeight: 600, wordBreak: 'break-all'}}>support@bm2group.in</a>
-            </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
-              <span style={{color: 'var(--mute)'}}>Help Desk</span>
-              <a href="/contact" style={{background: 'var(--blue)', color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: '0.85rem', fontWeight: 600}}>
-                Visit Contact Page &rarr;
-              </a>
+          {/* Section 7: Contact */}
+          <div className="rp-contact rp-in" id="rp-7" style={{'--d': 10}}>
+            <Head icon={<IconHeadphones size={24} color="#fff" />} a="#ff7a59" b="#6a5cff">7. How to File a Claim</Head>
+            <p className="rp-p">
+              To report an issue with your order, please contact our support team with your <b>Order ID</b>, <b>Unboxing Video</b>, and <b>Photos</b>:
+            </p>
+            <div className="rp-rows">
+              <div className="rp-row">
+                <span>Brand</span>
+                <b>BM2 Sipware (A Unit of BM2 Group)</b>
+              </div>
+              <div className="rp-row">
+                <span>Support Email</span>
+                <a className="rp-mail" href="mailto:support@bm2group.in">support@bm2group.in</a>
+              </div>
+              <div className="rp-row">
+                <span>Help Desk</span>
+                <a className="rp-btn" href="/contact">Visit Contact Page &rarr;</a>
+              </div>
             </div>
           </div>
         </div>
@@ -618,7 +668,7 @@ export default function Policy({params}){
           </div>
         </section>
 
-        <style jsx>{`
+        <style suppressHydrationWarning jsx>{`
           .ship-root {
             max-width: var(--page-width, 1180px);
             margin: 0 auto;
@@ -1159,7 +1209,7 @@ export default function Policy({params}){
   if (slug === 'privacy') {
     return (
       <div className="wrap" style={{maxWidth: 1180, padding: '56px 20px 96px'}}>
-        <style>{`
+        <style suppressHydrationWarning>{`
 /* top block: title rail + first two sections */
 .pv-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:64px;align-items:stretch;margin-bottom:28px}
 .pv-side{position:relative;display:flex;flex-direction:column}
@@ -1388,7 +1438,7 @@ export default function Policy({params}){
 
     return (
       <div className="wrap" style={{maxWidth: 1180, padding: '56px 20px 96px'}}>
-        <style>{`
+        <style suppressHydrationWarning>{`
 /* hero band */
 .tm-hero{position:relative;overflow:hidden;border-radius:40px;padding:68px 56px;margin-bottom:28px;color:#fff;
   background:
@@ -1398,9 +1448,8 @@ export default function Policy({params}){
 .tm-hero::after{content:"";position:absolute;right:-90px;bottom:-110px;width:380px;height:380px;border-radius:50%;border:2px solid rgba(255,255,255,.18);box-shadow:0 0 0 38px rgba(255,255,255,.05),0 0 0 80px rgba(255,255,255,.03)}
 .tm-mark{position:absolute;right:48px;top:36px;opacity:.12;transform:rotate(8deg);pointer-events:none}
 .tm-hero h1{position:relative;z-index:1;font-size:clamp(2.6rem,6vw,4.8rem);font-weight:800;letter-spacing:-.045em;line-height:1.02;color:#fff;margin:0 0 24px}
-.tm-date{position:relative;z-index:1;display:inline-flex;align-items:center;gap:10px;margin:0;padding:10px 20px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
-.tm-date::before{content:"";width:9px;height:9px;border-radius:50%;background:#cfdad0;box-shadow:0 0 0 4px rgba(207,218,208,.25)}
-.tm-date b{color:#fff;font-size:.92rem}
+.tm-date{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
+.tm-date b{color:#fff;font-size:.9rem;font-weight:700;line-height:1}
 @keyframes tmIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 
 /* clause rows */

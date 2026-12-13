@@ -292,12 +292,6 @@ export default function Panel() {
         </div>
       </div>
 
-      {loading && tab === 'products' && (
-        <div style={{height: 3, width: '100%', background: 'rgba(36,60,143,0.1)', borderRadius: 99, overflow: 'hidden', marginBottom: 20}}>
-          <div style={{height: '100%', width: '40%', background: 'var(--blue)', borderRadius: 99, animation: 'loadingBar 1.2s infinite ease-in-out'}} />
-        </div>
-      )}
-
       {tab === 'overview' && (
         <div className="grid" style={{gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16}}>
           {[

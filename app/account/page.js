@@ -130,17 +130,27 @@ const loginCss = `
 .ac-stage{position:relative;z-index:1;width:100%;max-width:var(--page-width,1180px);margin:0 auto;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
 
 /* art side */
-.ac-art-wrap{position:relative;min-height:560px;height:100%}
+.ac-art-wrap{position:relative;min-height:560px;height:100%;animation:acUnstackArt .75s cubic-bezier(.22,1,.36,1) both}
 .ac-art-wrap::before{content:"";position:absolute;inset:16px -16px -16px 16px;border:2px solid rgba(36,60,143,.25);border-radius:36px;pointer-events:none}
 .ac-art{position:absolute;inset:0;border-radius:36px;overflow:hidden;background:#cfdad0;box-shadow:0 28px 60px rgba(36,60,143,.14)}
 .ac-art img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;transform:scale(1.02)}
 .ac-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,rgba(255,255,255,.28) 100%);pointer-events:none}
 
 /* floating card */
-.ac-card{position:relative;z-index:2;margin-left:-80px;padding:40px 40px 32px;border-radius:32px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid rgba(222,223,218,.9);box-shadow:0 32px 70px rgba(22,32,43,.12),0 2px 0 rgba(255,255,255,.9) inset;animation:acRise .6s cubic-bezier(.2,.8,.2,1) both;min-height:520px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box}
-@keyframes acRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.ac-card{position:relative;z-index:2;margin-left:-80px;padding:40px 40px 32px;border-radius:32px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid rgba(222,223,218,.9);box-shadow:0 32px 70px rgba(22,32,43,.12),0 2px 0 rgba(255,255,255,.9) inset;animation:acUnstackCard .75s cubic-bezier(.22,1,.36,1) .08s both;min-height:520px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box}
+@keyframes acUnstackArt{0%{opacity:0;transform:translateX(36%) scale(.94) rotate(-2deg)}100%{opacity:1;transform:none}}
+@keyframes acUnstackCard{0%{opacity:0;transform:translateX(-36%) scale(.96) rotate(1.5deg)}100%{opacity:1;transform:none}}
+@keyframes acFieldSettle{0%{opacity:0;transform:translateY(14px) scale(.98)}100%{opacity:1;transform:none}}
 @keyframes acSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ac-swap{animation:acSwap .35s cubic-bezier(.2,.8,.2,1) both}
+.ac-form > *{animation:acFieldSettle .5s cubic-bezier(.22,1,.36,1) both}
+.ac-form > *:nth-child(1){animation-delay:.18s}
+.ac-form > *:nth-child(2){animation-delay:.24s}
+.ac-form > *:nth-child(3){animation-delay:.30s}
+.ac-form > *:nth-child(4){animation-delay:.36s}
+.ac-form > *:nth-child(5){animation-delay:.42s}
+.ac-link-btn{background:none;border:0;padding:0;color:var(--blue);font-size:.82rem;font-weight:700;cursor:pointer;transition:opacity .2s ease}
+.ac-link-btn:hover{opacity:.78;text-decoration:underline}
 .ac-card h1{font-size:clamp(1.8rem,3.2vw,2.3rem);font-weight:800;letter-spacing:-.035em;line-height:1.08;margin:0 0 8px;color:var(--ink)}
 .ac-card .ac-sub{color:var(--mute);font-size:.94rem;margin:0}
 
@@ -175,31 +185,34 @@ const loginCss = `
 @media (max-width:900px){
   .ac-page{padding:20px var(--page-gutter,20px) 40px}
   .ac-stage{grid-template-columns:1fr}
-  .ac-art-wrap{min-height:240px;height:240px}
+  .ac-art-wrap{min-height:240px;height:240px;animation:acUnstackMobArt .65s cubic-bezier(.22,1,.36,1) both}
   .ac-art-wrap::before{inset:10px -8px -10px 8px;border-radius:32px}
   .ac-art{border-radius:32px}
-  .ac-card{margin:-48px 10px 0;padding:36px 24px 28px;min-height:auto}
+  .ac-card{margin:-48px 10px 0;padding:36px 24px 28px;min-height:auto;animation:acUnstackMobCard .65s cubic-bezier(.22,1,.36,1) .08s both}
+  @keyframes acUnstackMobArt{0%{opacity:0;transform:translateY(24px) scale(.95)}100%{opacity:1;transform:none}}
+  @keyframes acUnstackMobCard{0%{opacity:0;transform:translateY(-24px) scale(.96)}100%{opacity:1;transform:none}}
 }
 @media (prefers-reduced-motion:reduce){
-  .ac-card,.ac-swap{animation:none}
-  .ac-pill,.ac-card .ac-submit,.ac-card .ac-submit::after,.ac-nav-btn{transition:none}
+  .ac-art-wrap,.ac-card,.ac-swap,.ac-form > *{animation:none}
+  .ac-pill,.ac-card .ac-submit,.ac-card .ac-submit::after,.ac-nav-btn,.ac-link-btn{transition:none}
 }
 `;
 
 export default function Account() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState('login'); // 'login' or 'signup'
+  const [mode, setMode] = useState('login'); // 'login', 'signup', or 'forgot'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Email verification state for signup
+  // Email verification state for signup & password reset
   const [verificationCodeSent, setVerificationCodeSent] = useState(false);
   const [enteredCode, setEnteredCode] = useState('');
   const [isVerified, setIsVerified] = useState(false);
+  const [verificationToken, setVerificationToken] = useState('');
 
   // Authenticated tab & editing state
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'queries' | 'custom-orders' | 'personal' | 'addresses'
@@ -236,6 +249,11 @@ export default function Account() {
         setEditName(d.user.name || '');
         setEditPhone(d.user.phone || '');
         setAddresses(d.user.addresses || []);
+      } else {
+        setUser(null);
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('bm2-auth-change'));
       }
     } catch (err) {
       console.error(err);
@@ -248,17 +266,28 @@ export default function Account() {
     load();
   }, []);
 
+  const switchAuthMode = (nextMode) => {
+    setMode(nextMode);
+    setMsg('');
+    setVerificationCodeSent(false);
+    setEnteredCode('');
+    setIsVerified(false);
+    setVerificationToken('');
+    if (nextMode === 'forgot') setPassword('');
+  };
+
   const handleGetCode = async () => {
     if (!email) {
       setMsg('Please enter your email address first.');
       return;
     }
+    const purpose = mode === 'forgot' ? 'reset' : 'signup';
     setMsg('Sending verification code to your email...');
     try {
       const res = await fetch('/api/users/send-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, purpose })
       });
       const data = await res.json();
       if (res.ok) {
@@ -277,16 +306,22 @@ export default function Account() {
       setMsg('Please enter the verification code.');
       return;
     }
+    const purpose = mode === 'forgot' ? 'reset' : 'signup';
     try {
       const res = await fetch('/api/users/verify-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code: enteredCode })
+        body: JSON.stringify({ email, code: enteredCode, purpose })
       });
       const data = await res.json();
       if (res.ok && data.verified) {
         setIsVerified(true);
-        setMsg('Email verified successfully! You can now create your account.');
+        setVerificationToken(data.verificationToken || '');
+        setMsg(
+          mode === 'forgot'
+            ? 'Email verified! Enter your new password below.'
+            : 'Email verified successfully! You can now create your account.'
+        );
       } else {
         setMsg(data.error || 'Invalid verification code.');
       }
@@ -300,8 +335,31 @@ export default function Account() {
     setSubmitting(true);
     setMsg('');
     try {
+      if (mode === 'forgot') {
+        if (!isVerified || !verificationToken) {
+          setMsg('Please verify your email with the code first.');
+          setSubmitting(false);
+          return;
+        }
+        const r = await fetch('/api/users/reset-password', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({email, newPassword: password, verificationToken})
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          setMsg(d.error || 'Failed to reset password.');
+          setSubmitting(false);
+          return;
+        }
+        switchAuthMode('login');
+        setMsg('Password reset successfully! Please sign in with your new password.');
+        setSubmitting(false);
+        return;
+      }
+
       if (mode === 'signup') {
-        if (!isVerified) {
+        if (!isVerified || !verificationToken) {
           setMsg('Please verify your email address with the code before signing up.');
           setSubmitting(false);
           return;
@@ -310,7 +368,7 @@ export default function Account() {
         const r = await fetch('/api/users', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({name, email, password})
+          body: JSON.stringify({name, email, password, verificationToken})
         });
         const d = await r.json();
         if (!r.ok) {
@@ -367,6 +425,9 @@ export default function Account() {
     setEmail('');
     setPassword('');
     setName('');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('bm2-auth-change'));
+    }
   };
 
   const savePersonalInfo = async (e) => {
@@ -514,33 +575,45 @@ export default function Account() {
             <div>
               <div key={mode} className="ac-swap">
                 <h1>
-                  {mode === 'login' ? 'Welcome Back' : 'Create Account'}
+                  {mode === 'login' ? 'Welcome Back' : mode === 'signup' ? 'Create Account' : 'Reset Password'}
                 </h1>
                 <p className="ac-sub">
-                  {mode === 'login' ? 'Please enter your details to sign in.' : 'Fill in your info to get started.'}
+                  {mode === 'login'
+                    ? 'Please enter your details to sign in.'
+                    : mode === 'signup'
+                    ? 'Fill in your info to get started.'
+                    : 'Verify your email to set a new password.'}
                 </p>
               </div>
 
               {/* Mode Tabs */}
-              <div className={'ac-tabs ' + mode}>
-                <span className="ac-pill" aria-hidden="true" />
-                <button
-                  type="button"
-                  className="ac-tab"
-                  onClick={() => { setMode('login'); setMsg(''); setVerificationCodeSent(false); setIsVerified(false); }}
-                  style={{color: mode === 'login' ? 'var(--ink)' : 'var(--mute)'}}
-                >
-                  Login
-                </button>
-                <button
-                  type="button"
-                  className="ac-tab"
-                  onClick={() => { setMode('signup'); setMsg(''); setVerificationCodeSent(false); setIsVerified(false); }}
-                  style={{color: mode === 'signup' ? 'var(--ink)' : 'var(--mute)'}}
-                >
-                  Sign Up
-                </button>
-              </div>
+              {mode === 'forgot' ? (
+                <div style={{margin: '16px 0 18px'}}>
+                  <button type="button" className="ac-link-btn" onClick={() => switchAuthMode('login')}>
+                    &larr; Back to Sign In
+                  </button>
+                </div>
+              ) : (
+                <div className={'ac-tabs ' + mode}>
+                  <span className="ac-pill" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="ac-tab"
+                    onClick={() => switchAuthMode('login')}
+                    style={{color: mode === 'login' ? 'var(--ink)' : 'var(--mute)'}}
+                  >
+                    Login
+                  </button>
+                  <button
+                    type="button"
+                    className="ac-tab"
+                    onClick={() => switchAuthMode('signup')}
+                    style={{color: mode === 'signup' ? 'var(--ink)' : 'var(--mute)'}}
+                  >
+                    Sign Up
+                  </button>
+                </div>
+              )}
 
               {/* Auth Form */}
               <form onSubmit={submit} className="ac-form">
@@ -562,7 +635,7 @@ export default function Account() {
 
                 <div>
                   <label className="ac-label">
-                    {mode === 'signup' && verificationCodeSent && !isVerified ? 'Enter Verification Code' : 'Email Address'}
+                    {mode !== 'login' && verificationCodeSent && !isVerified ? 'Enter Verification Code' : 'Email Address'}
                   </label>
                   <div className="ac-field" style={{display: 'flex', gap: 8, alignItems: 'center'}}>
                     <div style={{position: 'relative', flex: 1}}>
@@ -576,7 +649,7 @@ export default function Account() {
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             required
-                            disabled={mode === 'signup' && isVerified}
+                            disabled={mode !== 'login' && isVerified}
                           />
                         </>
                       ) : (
@@ -591,7 +664,7 @@ export default function Account() {
                         />
                       )}
                     </div>
-                    {mode === 'signup' && (
+                    {mode !== 'login' && (
                       <button
                         type="button"
                         onClick={() => {
@@ -623,20 +696,32 @@ export default function Account() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="ac-label">Password</label>
-                  <div className="ac-field">
-                    <span className="ac-ic"><IconLock size={18} /></span>
-                    <input
-                      className="ac-input"
-                      placeholder="••••••••"
-                      type="password"
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      required
-                    />
+                {(mode !== 'forgot' || isVerified) && (
+                  <div>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 5}}>
+                      <label className="ac-label" style={{marginBottom: 0}}>
+                        {mode === 'forgot' ? 'New Password' : 'Password'}
+                      </label>
+                      {mode === 'login' && (
+                        <button type="button" className="ac-link-btn" onClick={() => switchAuthMode('forgot')}>
+                          Forgot Password?
+                        </button>
+                      )}
+                    </div>
+                    <div className="ac-field">
+                      <span className="ac-ic"><IconLock size={18} /></span>
+                      <input
+                        className="ac-input"
+                        placeholder={mode === 'forgot' ? 'At least 6 characters' : '••••••••'}
+                        type="password"
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                        minLength={mode === 'login' ? undefined : 6}
+                        required
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {msg && (
                   <div
@@ -656,7 +741,13 @@ export default function Account() {
                   disabled={submitting}
                   className="btn ac-submit"
                 >
-                  {submitting ? 'Please wait...' : (mode === 'login' ? 'Sign In' : 'Create Account')}
+                  {submitting
+                    ? 'Please wait...'
+                    : mode === 'login'
+                    ? 'Sign In'
+                    : mode === 'signup'
+                    ? 'Create Account'
+                    : 'Reset Password'}
                 </button>
               </form>
             </div>
@@ -668,51 +759,61 @@ export default function Account() {
 
   // Authenticated: Account Dashboard
   return (
-    <div className="wrap" style={{maxWidth: 1100, padding: '32px 20px 80px'}}>
+    <div className="wrap" style={{maxWidth: 1100, padding: '24px 20px 80px'}}>
       <style>{loginCss}</style>
 
-      {/* Profile Banner */}
-      <div className="box" style={{
-        padding: '32px 36px',
-        marginBottom: 32,
+      {/* Account Section Header */}
+      <div style={{
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         flexWrap: 'wrap',
-        gap: 20,
-        borderRadius: 28,
-        background: 'linear-gradient(135deg, rgba(207, 218, 208, 0.45) 0%, #ffffff 60%, rgba(36, 60, 143, 0.06) 100%)',
+        gap: 16,
+        padding: '20px 26px',
+        marginBottom: 22,
+        borderRadius: 22,
+        background: '#ffffff',
         border: '1px solid var(--line)',
-        boxShadow: '0 12px 36px rgba(0,0,0,0.03)'
+        boxShadow: '0 6px 24px rgba(22, 32, 43, 0.04)'
       }}>
         {/* Profile Avatar & Info */}
-        <div style={{display: 'flex', alignItems: 'center', gap: 20}}>
+        <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
           <div style={{
-            width: 68,
-            height: 68,
-            background: 'var(--blue)',
+            width: 54,
+            height: 54,
+            background: 'linear-gradient(135deg, var(--blue) 0%, #172a6b 100%)',
             color: '#fff',
             borderRadius: '50%',
             display: 'grid',
             placeItems: 'center',
-            fontSize: '1.75rem',
+            fontSize: '1.35rem',
             fontWeight: 800,
-            boxShadow: '0 8px 24px rgba(36, 60, 143, 0.25)',
+            boxShadow: '0 6px 18px rgba(36, 60, 143, 0.22)',
             flexShrink: 0
           }}>
             {(user.name || user.email || 'U')[0].toUpperCase()}
           </div>
           <div>
-            <h1 style={{fontSize: '1.85rem', fontWeight: 800, marginBottom: 4, color: 'var(--ink)', letterSpacing: '-.02em'}}>
+            <div style={{
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              color: 'var(--blue)',
+              marginBottom: 2
+            }}>
+              My Account
+            </div>
+            <h1 style={{fontSize: '1.45rem', fontWeight: 800, margin: '0 0 2px', color: 'var(--ink)', letterSpacing: '-.02em', lineHeight: 1.2}}>
               {user.name || 'Valued Customer'}
             </h1>
-            <p style={{color: 'var(--mute)', fontSize: '0.95rem', margin: 0, display: 'flex', alignItems: 'center', gap: 8}}>
-              <IconMail size={16} color="var(--mute)" /> {user.email}
+            <p style={{color: 'var(--mute)', fontSize: '0.88rem', margin: 0, display: 'flex', alignItems: 'center', gap: 6}}>
+              <IconMail size={14} color="var(--mute)" /> {user.email}
             </p>
           </div>
         </div>
 
-        {/* Sign Out Button (Clearly Accessible) */}
+        {/* Sign Out Button */}
         <div>
           <button
             onClick={logout}
@@ -720,27 +821,28 @@ export default function Account() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: 8,
-              padding: '12px 26px',
+              padding: '10px 20px',
               border: '1px solid var(--line)',
               borderRadius: 99,
-              background: '#ffffff',
+              background: 'var(--bg)',
               fontWeight: 700,
-              fontSize: '0.94rem',
+              fontSize: '0.88rem',
               cursor: 'pointer',
               color: 'var(--ink)',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.04)',
-              transition: 'all 0.25s ease'
+              transition: 'all 0.2s ease'
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = 'var(--ink)';
               e.currentTarget.style.color = '#ffffff';
+              e.currentTarget.style.borderColor = 'var(--ink)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#ffffff';
+              e.currentTarget.style.background = 'var(--bg)';
               e.currentTarget.style.color = 'var(--ink)';
+              e.currentTarget.style.borderColor = 'var(--line)';
             }}
           >
-            <IconLogOut size={18} /> Sign Out
+            <IconLogOut size={16} /> Sign Out
           </button>
         </div>
       </div>
@@ -808,7 +910,7 @@ export default function Account() {
                 Explore our original art mugs collection or design your own custom sipware today!
               </p>
               <Link href="/shop" className="btn" style={{padding: '12px 32px', borderRadius: 99, fontWeight: 700}}>
-                Explore Collection <IconArrowRight size={16} />
+                Explore Shop <IconArrowRight size={16} />
               </Link>
             </div>
           ) : (
@@ -1034,8 +1136,8 @@ export default function Account() {
 
       {/* Tab 4: Personal Information */}
       {activeTab === 'personal' && (
-        <div className="box" style={{padding: '36px 32px', borderRadius: 24, maxWidth: 640}}>
-          <h2 style={{fontSize: '1.35rem', fontWeight: 800, marginBottom: 8, color: 'var(--ink)'}}>
+        <div className="box" style={{padding: '32px 36px', borderRadius: 24, width: '100%'}}>
+          <h2 style={{fontSize: '1.35rem', fontWeight: 800, marginBottom: 6, color: 'var(--ink)'}}>
             Personal Information
           </h2>
           <p style={{color: 'var(--mute)', fontSize: '0.92rem', marginBottom: 24}}>
@@ -1043,17 +1145,31 @@ export default function Account() {
           </p>
 
           <form onSubmit={savePersonalInfo} style={{display: 'grid', gap: 18}}>
-            <div>
-              <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 6, color: 'var(--ink)'}}>
-                Full Name
-              </label>
-              <input
-                value={editName}
-                onChange={e => setEditName(e.target.value)}
-                required
-                placeholder="Your Full Name"
-                style={{width: '100%', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.96rem'}}
-              />
+            <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18}}>
+              <div>
+                <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 6, color: 'var(--ink)'}}>
+                  Full Name
+                </label>
+                <input
+                  value={editName}
+                  onChange={e => setEditName(e.target.value)}
+                  required
+                  placeholder="Your Full Name"
+                  style={{width: '100%', boxSizing: 'border-box', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.96rem'}}
+                />
+              </div>
+
+              <div>
+                <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 6, color: 'var(--ink)'}}>
+                  Phone Number
+                </label>
+                <input
+                  value={editPhone}
+                  onChange={e => setEditPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  style={{width: '100%', boxSizing: 'border-box', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.96rem'}}
+                />
+              </div>
             </div>
 
             <div>
@@ -1063,23 +1179,11 @@ export default function Account() {
               <input
                 value={user.email}
                 disabled
-                style={{width: '100%', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--bg)', color: 'var(--mute)', fontSize: '0.96rem', cursor: 'not-allowed'}}
+                style={{width: '100%', boxSizing: 'border-box', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--bg)', color: 'var(--mute)', fontSize: '0.96rem', cursor: 'not-allowed'}}
               />
               <span style={{fontSize: '0.78rem', color: 'var(--mute)', marginTop: 4, display: 'block'}}>
                 Email address is linked to your account and cannot be changed directly.
               </span>
-            </div>
-
-            <div>
-              <label style={{display: 'block', fontSize: '0.85rem', fontWeight: 700, marginBottom: 6, color: 'var(--ink)'}}>
-                Phone Number
-              </label>
-              <input
-                value={editPhone}
-                onChange={e => setEditPhone(e.target.value)}
-                placeholder="+91 98765 43210"
-                style={{width: '100%', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.96rem'}}
-              />
             </div>
 
             {personalMsg && (
@@ -1095,7 +1199,7 @@ export default function Account() {
               </div>
             )}
 
-            <div>
+            <div style={{display: 'flex', justifyContent: 'flex-end'}}>
               <button
                 type="submit"
                 disabled={savingPersonal}

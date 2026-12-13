@@ -18,13 +18,11 @@ export const Img = ({src, alt, ...p}) => {
 export default function ProductCard({p}){
   if(!p)return null;
   const [hovered, setHovered] = useState(false);
-  const [navigating, setNavigating] = useState(false);
 
   const title = p.title || p.name || 'Mug';
   const originalPrice = p.original_price || p.price || 0;
   const printedPrice = p.printed_price || p.price || 0;
   const discountPrice = p.discount_price || p.sale_price || printedPrice;
-  const niche = p.niche || 'Roots';
 
   const defaultImg = p.cover_img;
   const designImg = p.design_img;
@@ -45,16 +43,23 @@ export default function ProductCard({p}){
         display: 'flex',
         flexDirection: 'column',
         justify: 'space-between',
-        transition: 'all 0.35s ease',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.03)'
+        height: '100%',
+        width: '100%',
+        boxSizing: 'border-box',
+        transition: 'transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.03)',
+        transform: hovered ? 'translateY(-5px)' : 'translateY(0)',
+        borderColor: hovered ? 'rgba(36,60,143,0.22)' : 'var(--line)',
+        boxShadow: hovered
+          ? '0 18px 36px -18px rgba(36,60,143,0.42), 0 8px 18px rgba(0,0,0,0.06)'
+          : '0 4px 16px rgba(0,0,0,0.03)'
       }}
     >
-      <div>
+      <div style={{display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between'}}>
         {/* Edge-to-edge Top Image */}
         <div className="cimg" style={{position: 'relative', width: '100%', aspectRatio: '1', background: '#fff', overflow: 'hidden'}}>
           <Link
             href={`/product/${p.slug||'#'}`}
-            onClick={() => setNavigating(true)}
             style={{display: 'block', width: '100%', height: '100%', position: 'relative'}}
           >
             <Img
@@ -68,27 +73,24 @@ export default function ProductCard({p}){
                 transition: 'opacity 0.2s ease, transform 0.4s ease'
               }}
             />
-            {navigating && (
-              <div style={{position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(4px)', display: 'grid', placeItems: 'center', zIndex: 10}}>
-                <div style={{width: 32, height: 32, border: '3px solid var(--line)', borderTopColor: 'var(--blue)', borderRadius: '50%', animation: 'spin 0.6s linear infinite'}} />
-              </div>
-            )}
           </Link>
         </div>
 
-        {/* Niche badge - below image, above title */}
+        {/* Niche badge - left ribbon style touching the card's left edge */}
         {p.niche && (
-          <div style={{marginTop: 10, marginBottom: 4}}>
+          <div style={{padding: '12px 0 0 0'}}>
             <span
               style={{
                 fontSize: '0.7rem',
-                fontWeight: 700,
+                fontWeight: 800,
                 color: '#fff',
                 background: 'var(--blue)',
-                padding: '3px 10px',
-                borderRadius: 99,
-                letterSpacing: '.03em',
-                textTransform: 'uppercase'
+                padding: '4px 12px 4px 12px',
+                borderRadius: '0 99px 99px 0',
+                letterSpacing: '.04em',
+                textTransform: 'uppercase',
+                display: 'inline-block',
+                boxShadow: '0 2px 8px rgba(36, 60, 143, 0.22)'
               }}
             >
               {p.niche}
@@ -96,27 +98,27 @@ export default function ProductCard({p}){
           </div>
         )}
 
-        {/* Card Info Section with Padding */}
-        <div style={{padding: '16px 16px 16px 16px'}}>
+        {/* Card Info Section with Padding & Symmetric Fixed Title Height */}
+        <div style={{padding: '8px 16px 16px 16px', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between'}}>
           <Link
             href={`/product/${p.slug||'#'}`}
-            onClick={() => setNavigating(true)}
             style={{
               fontWeight: 700,
-              fontSize: '1rem',
+              fontSize: '0.96rem',
               color: 'var(--ink)',
               lineHeight: 1.3,
+              height: '2.6em',
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              marginBottom: 8
+              marginBottom: 10
             }}
           >
             {title}
           </Link>
 
-          <div style={{display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap'}}>
+          <div style={{display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginTop: 'auto'}}>
             <span style={{fontSize: '1.2rem', fontWeight: 800, color: 'var(--blue)'}}>
               {inr(originalPrice)}
             </span>
