@@ -392,335 +392,978 @@ export default function Policy({params}){
     );
   }
 
-  if(slug==='shipping'){
+  if (slug === 'shipping') {
+    const STATUSES = [
+      ['Pickup Scheduled', 'An order for which the Pickup Request has been generated and sent to the courier company is marked with the status \'Pickup Scheduled\'.'],
+      ['Pickup error', 'This status indicates that there was an error during the pickup process. The courier company was unable to collect the package from the sender\'s location.'],
+      ['Out for Pick Up', 'The courier has been dispatched to collect the package from the sender\'s location. This means the pickup is in progress.'],
+      ['Pickup Exception', 'An exception occurred during the pickup process. This could be due to various reasons such as incorrect address, package not ready, or other logistical issues.'],
+      ['Pickup Rescheduled', 'The pickup has been rescheduled to a different date or time. This usually happens when the original pickup time was not convenient or there were issues with the initial pickup attempt.'],
+      ['Order Picked Up', 'The package has been successfully collected from the sender\'s location by the courier company and is now in their possession.'],
+      ['In-transit', 'The package is currently being transported from the pickup location to the destination. It\'s on its way through the courier\'s network.'],
+      ['Out for Delivery', 'The package has reached the destination city and is out for final delivery to the recipient\'s address.'],
+      ['Undelivered 1st/2nd/3rd Attempt', 'The delivery attempt was unsuccessful. This could be due to recipient not available, incorrect address, or other delivery issues. Multiple attempts will be made before returning the package.'],
+      ['Delivered', 'The package has been successfully delivered to the recipient. The delivery process is complete.']
+    ];
+
+    const PARTNERS = [
+      '/partner-2-c40cda.avif',
+      '/partner-3-55fc5e.avif',
+      '/partner-1-422cf3.avif',
+      '/partner-4.avif',
+      '/partner-5.avif',
+      '/partner-6.avif'
+    ];
+
     return (
-      <div className="wrap" style={{maxWidth: 1050, padding: '56px 20px'}}>
-        <div style={{marginBottom: 36}}>
-          <h1 style={{fontSize: '2.4rem', marginBottom: 8}}>Shipping Policy (Logistics)</h1>
-          <p style={{color: 'var(--mute)'}}>Trusted national and regional couriers deliver your orders across India with multiple service levels, end-to-end tracking, and COD support.</p>
+      <div className="ship-root">
+        {/* ── HERO ── */}
+        <header className="hero">
+          <div className="hero-glow" />
+          <div className="hero-left">
+            <div className="hero-badge">
+              <IconTruck size={14} color="var(--blue,#243c8f)" />
+              <span>Shipping &amp; Logistics</span>
+            </div>
+            <h1 className="hero-title">Shipping Policy</h1>
+            <div className="hero-divider">
+              <i style={{width:44}} />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue,#243c8f)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+              </svg>
+              <i style={{width:44}} />
+            </div>
+          </div>
+          <div className="hero-right">
+            <div className="hero-disc" />
+            <div className="hero-chip c1"><IconPackage size={26} color="var(--blue,#243c8f)" /></div>
+            <div className="hero-chip c2"><IconSearch size={26} color="var(--blue,#243c8f)" /></div>
+            <div className="hero-art">
+              <IconTruck size={96} color="var(--blue,#243c8f)" />
+            </div>
+          </div>
+        </header>
+
+        <div className="hero-story">
+          <p>Trusted national and regional couriers deliver your orders across India with multiple service levels, end-to-end tracking, and COD support.</p>
         </div>
 
-        {/* Packaging Options Section */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconPackage size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>Packaging Options</h2>
+        {/* ── PACKAGING OPTIONS ── */}
+        <section className="pk">
+          <div className="pk-head">
+            <div className="pk-ico"><IconPackage size={24} color="#fff" /></div>
+            <h2 className="pk-title">Packaging Options</h2>
+            <span className="pk-line" />
           </div>
 
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:24}}>
-            {/* Default Box Packaging */}
-            <div className="addon-card" style={{border: '1px solid var(--line)', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#fff'}}>
-              <div style={{aspectRatio:'16/10',overflow:'hidden',background:'#fcfcfc',position:'relative'}}>
-                <img src="/box-packaging.png" alt="Box Packaging" className="addon-img" style={{width:'100%',height:'100%',objectFit:'contain',padding:24}}/>
-                <div style={{position:'absolute',top:16,right:16,background:'var(--blue)',color:'#fff',padding:'6px 14px',borderRadius:99,fontSize:'0.75rem',fontWeight:700,letterSpacing:'.04em'}}>DEFAULT PACKAGING</div>
+          {/* Box Packaging */}
+          <article className="pk-item default-package">
+            <div className="pk-visual">
+              <div className="pk-ring" />
+              <div className="pk-disc" />
+              <span className="pk-tag">DEFAULT PACKAGING</span>
+              <img src="/box-packaging.png" alt="Box Packaging" className="pk-img" />
+            </div>
+            <div className="pk-info">
+              <span className="pk-price">₹17.7 / product (Included in Price)</span>
+              <h3 className="pk-name">Box Packaging</h3>
+              <span className="pk-index" aria-hidden="true">01</span>
+              <p className="pk-desc">
+                Our default standard packaging. Ensures maximum safety during transit with 3-ply eco-friendly corrugated boxes designed to prevent damage.
+              </p>
+              <ul className="pk-feats">
+                <li>3-ply sturdy corrugated construction</li>
+                <li>Eco-friendly &amp; sustainable material</li>
+                <li>Volumetric weight boxes (500g, 1000g, 1500g)</li>
+              </ul>
+              <div className="pk-why">
+                <b>Why box packing?</b>
+                <p>Vital for safe delivery, reduces transit damage, and protects your items.</p>
               </div>
-              <div style={{padding:24,flex:1,display:'flex',flexDirection:'column',justifyContent:'space-between'}}>
-                <div>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8,flexWrap:'wrap',gap:8}}>
-                    <h3 style={{fontSize:'1.3rem',fontWeight:700}}>Box Packaging</h3>
-                    <span style={{fontWeight:800,color:'var(--ink)',fontSize:'0.85rem',background:'var(--bg)',padding:'4px 12px',borderRadius:99}}>₹17.7 / product (Included in Price)</span>
-                  </div>
-                  <p style={{color:'var(--mute)',fontSize:'0.9rem',marginBottom:16,lineHeight:1.6}}>Our default standard packaging. Ensures maximum safety during transit with 3-ply eco-friendly corrugated boxes designed to prevent damage.</p>
-                  <ul style={{paddingLeft:18,color:'var(--ink)',fontSize:'0.85rem',lineHeight:1.6,marginBottom:16}}>
-                    <li>3-ply sturdy corrugated construction</li>
-                    <li>Eco-friendly &amp; sustainable material</li>
-                    <li>Volumetric weight boxes (500g, 1000g, 1500g)</li>
-                  </ul>
+            </div>
+          </article>
+
+          {/* Gift Packaging */}
+          <article className="pk-item alt">
+            <div className="pk-visual">
+              <div className="pk-ring" />
+              <div className="pk-disc" />
+              <span className="pk-tag">CUSTOM UPGRADE</span>
+              <img src="/gift-packaging.png" alt="Gift Packaging" className="pk-img" />
+            </div>
+            <div className="pk-info">
+              <span className="pk-price">₹47.2 / product (Incl. GST)</span>
+              <h3 className="pk-name">Gift Packaging</h3>
+              <span className="pk-index" aria-hidden="true">02</span>
+              <p className="pk-desc">
+                Custom gift wrapping available for an extra charge. Perfect for birthdays, anniversaries, celebrations, and special occasions.
+              </p>
+              <ul className="pk-feats">
+                <li>Vibrant, premium festival &amp; occasion wrappers</li>
+                <li>Products individually gift-wrapped with care</li>
+                <li>Adds a personal and thoughtful touch</li>
+              </ul>
+              <div className="pk-why">
+                <b>Why gift packaging?</b>
+                <p>Presents products beautifully, creating an unforgettable unboxing moment.</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        {/* ── SHIPPING FLOW ── */}
+        <section className="sec">
+          <div className="sec-head">
+            <div className="sec-ico"><IconTruck size={22} color="#fff" /></div>
+            <h2 className="sec-title">Shipping Flow</h2>
+            <p className="sec-sub">
+              Efficient and transparent shipping process to ensure your orders reach you on time.
+            </p>
+          </div>
+
+          <div className="sec-body">
+            <div className="flow">
+              <div className="flow-line" />
+
+              <div className="flow-step">
+                <div className="flow-node"><IconClock size={24} color="var(--blue, #243c8f)" /></div>
+                <small className="flow-tag">Step 1</small>
+                <h3 className="flow-name">Processing</h3>
+                <p className="flow-desc">Orders are processed for shipping within 2-3 days.</p>
+              </div>
+
+              <div className="flow-step">
+                <div className="flow-node"><IconPackage size={24} color="var(--blue, #243c8f)" /></div>
+                <small className="flow-tag">Step 2</small>
+                <h3 className="flow-name">Delivery</h3>
+                <p className="flow-desc">Delivery takes 2-5 days, depending on the shipping method &amp; pin code.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── SHIPPING PARTNERS ── */}
+        <section className="sec">
+          <div className="sec-head">
+            <div className="sec-ico"><IconBuilding size={22} color="#fff" /></div>
+            <h2 className="sec-title">Shipping Partners</h2>
+            <p className="sec-sub">
+              Trusted national and regional couriers deliver your orders across India with multiple service levels, end-to-end tracking, and COD support.
+            </p>
+          </div>
+
+          <div className="sec-body">
+            <div className="wall">
+              {PARTNERS.map((src, idx) => (
+                <div key={idx} className="wall-cell">
+                  <img src={src} alt={`Shipping Partner ${idx + 1}`} />
                 </div>
-                <div style={{background:'rgba(36, 60, 143, 0.04)',padding:12,borderRadius:10,borderLeft:'4px solid var(--blue)'}}>
-                  <b style={{display:'block',fontSize:'0.8rem',color:'var(--blue)',marginBottom:2}}>Why box packing?</b>
-                  <p style={{fontSize:'0.8rem',color:'var(--mute)',lineHeight:1.4}}>Vital for safe delivery, reduces transit damage, and protects your items.</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Custom Gift Packaging */}
-            <div className="addon-card" style={{border: '1px solid var(--line)', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#fff'}}>
-              <div style={{aspectRatio:'16/10',overflow:'hidden',background:'#fcfcfc',position:'relative'}}>
-                <img src="/gift-packaging.png" alt="Gift Packaging" className="addon-img" style={{width:'100%',height:'100%',objectFit:'contain',padding:24}}/>
-                <div style={{position:'absolute',top:16,right:16,background:'var(--ink)',color:'#fff',padding:'6px 14px',borderRadius:99,fontSize:'0.75rem',fontWeight:700,letterSpacing:'.04em'}}>CUSTOM UPGRADE</div>
-              </div>
-              <div style={{padding:24,flex:1,display:'flex',flexDirection:'column',justifyContent:'space-between'}}>
-                <div>
-                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8,flexWrap:'wrap',gap:8}}>
-                    <h3 style={{fontSize:'1.3rem',fontWeight:700}}>Gift Packaging</h3>
-                    <span style={{fontWeight:800,color:'var(--blue)',fontSize:'0.85rem',background:'rgba(36, 60, 143, 0.08)',padding:'4px 12px',borderRadius:99}}>₹47.2 / product (Incl. GST)</span>
-                  </div>
-                  <p style={{color:'var(--mute)',fontSize:'0.9rem',marginBottom:16,lineHeight:1.6}}>Custom gift wrapping available for an extra charge. Perfect for birthdays, anniversaries, celebrations, and special occasions.</p>
-                  <ul style={{paddingLeft:18,color:'var(--ink)',fontSize:'0.85rem',lineHeight:1.6,marginBottom:16}}>
-                    <li>Vibrant, premium festival &amp; occasion wrappers</li>
-                    <li>Products individually gift-wrapped with care</li>
-                    <li>Adds a personal and thoughtful touch</li>
-                  </ul>
-                </div>
-                <div style={{background:'rgba(207, 218, 208, 0.3)',padding:12,borderRadius:10,borderLeft:'4px solid var(--ink)'}}>
-                  <b style={{display:'block',fontSize:'0.8rem',color:'var(--ink)',marginBottom:2}}>Why gift packaging?</b>
-                  <p style={{fontSize:'0.8rem',color:'var(--mute)',lineHeight:1.4}}>Presents products beautifully, creating an unforgettable unboxing moment.</p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Shipping Flow Section */}
-        <div style={{background:'#fff',padding:32,borderRadius:'var(--r)',border:'1px solid var(--line)',marginBottom:24,boxShadow:'0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconTruck size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>Shipping Flow</h2>
+        {/* ── INDIA POST ── */}
+        <section className="sec">
+          <div className="sec-head">
+            <div className="sec-ico"><IconClock size={22} color="#fff" /></div>
+            <h2 className="sec-title">India Post Shipping &amp; Tracking</h2>
           </div>
-          <p style={{color:'var(--mute)',marginBottom:24}}>Efficient and transparent shipping process to ensure your orders reach you on time.</p>
 
-          <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:24,flexWrap:'wrap'}}>
-            <div style={{flex:1,minWidth:240,background:'var(--bg)',padding:24,borderRadius:16,border:'1px solid var(--line)'}}>
-              <div style={{width:48,height:48,marginBottom:16,background:'#fff',borderRadius:12,display:'grid',placeItems:'center',border:'1px solid var(--line)',boxShadow: '0 2px 8px rgba(0,0,0,0.03)'}}>
-                <IconClock size={22} color="var(--blue)" />
-              </div>
-              <small style={{color:'var(--mute)',textTransform:'uppercase',letterSpacing:'.05em',fontWeight:600,display:'block',marginBottom:4}}>Step 1</small>
-              <h3 style={{fontSize:'1.2rem',margin:'0 0 6px 0',fontWeight:700}}>Processing</h3>
-              <p style={{fontSize:'0.9rem',color:'var(--mute)',lineHeight:1.6,margin:0}}>Orders are processed for shipping within 2-3 days.</p>
-            </div>
-
-            <div style={{flex:1,minWidth:240,background:'var(--bg)',padding:24,borderRadius:16,border:'1px solid var(--line)'}}>
-              <div style={{width:48,height:48,marginBottom:16,background:'#fff',borderRadius:12,display:'grid',placeItems:'center',border:'1px solid var(--line)',boxShadow: '0 2px 8px rgba(0,0,0,0.03)'}}>
-                <IconPackage size={22} color="var(--blue)" />
-              </div>
-              <small style={{color:'var(--mute)',textTransform:'uppercase',letterSpacing:'.05em',fontWeight:600,display:'block',marginBottom:4}}>Step 2</small>
-              <h3 style={{fontSize:'1.2rem',margin:'0 0 6px 0',fontWeight:700}}>Delivery</h3>
-              <p style={{fontSize:'0.9rem',color:'var(--mute)',lineHeight:1.6,margin:0}}>Delivery takes 2-5 days, depending on the shipping method &amp; pin code.</p>
-            </div>
+          <div className="sec-body">
+            <ul className="notice">
+              <li>We ship through India Post if your pin code isn&apos;t serviced by other couriers.</li>
+              <li>India Post delivery timeline varies from <b>3-15 working days</b>.</li>
+              <li>India Post courier does not provide end-to-end tracking details.</li>
+              <li>You cannot claim for lost/undelivered/POD for India Post orders.</li>
+            </ul>
           </div>
-        </div>
+        </section>
 
-        {/* Shipping Partners Section */}
-        <div style={{background:'#fff',padding:32,borderRadius:'var(--r)',border:'1px solid var(--line)',marginBottom:24,boxShadow:'0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconBuilding size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>Shipping Partners</h2>
+        {/* ── SHIPPING STATUS ── */}
+        <section className="sec last">
+          <div className="sec-head">
+            <div className="sec-ico"><IconCheckCircle size={22} color="#fff" /></div>
+            <h2 className="sec-title">Shipping Status</h2>
+            <p className="sec-sub">
+              After the shipping label is generated, you can track your order from the dashboard. Click on any status below to learn more:
+            </p>
           </div>
-          <p style={{color:'var(--mute)',marginBottom:24}}>Trusted national and regional couriers deliver your orders across India with multiple service levels, end-to-end tracking, and COD support.</p>
 
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(280px, 1fr))',gap:16,alignItems:'center'}}>
-            {[
-              '/partner-2-c40cda.avif',
-              '/partner-3-55fc5e.avif',
-              '/partner-1-422cf3.avif',
-              '/partner-4.avif',
-              '/partner-5.avif',
-              '/partner-6.avif'
-            ].map((src, idx) => (
-              <div key={idx} style={{background:'var(--bg)',padding:'20px 24px',borderRadius:16,border:'1px solid var(--line)',display:'flex',alignItems:'center',justifyContent:'center',aspectRatio:'16/9',overflow:'hidden',boxShadow:'0 2px 8px rgba(0,0,0,0.02)'}}>
-                <img src={src} alt={`Shipping Partner ${idx + 1}`} style={{maxWidth:'100%',maxHeight:'100%',objectFit:'contain'}}/>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Single Merged India Post Card */}
-        <div style={{background:'#fff',padding:32,borderRadius:'var(--r)',border:'1px solid var(--line)',marginBottom:24,boxShadow:'0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconClock size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>India Post Shipping &amp; Tracking</h2>
-          </div>
-          <ul style={{paddingLeft:20,lineHeight:1.8,color:'var(--ink)',display:'grid',gap:10}}>
-            <li>We ship through India Post if your pin code isn&apos;t serviced by other couriers.</li>
-            <li>India Post delivery timeline varies from <b>3-15 working days</b>.</li>
-            <li>India Post courier does not provide end-to-end tracking details.</li>
-            <li>You cannot claim for lost/undelivered/POD for India Post orders.</li>
-          </ul>
-        </div>
-
-        {/* Shipping Status & Tracking Accordion Section */}
-        <div style={{background:'#fff',padding:32,borderRadius:'var(--r)',border:'1px solid var(--line)',marginBottom:24,boxShadow:'0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconCheckCircle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>Shipping Status</h2>
-          </div>
-          <p style={{color:'var(--mute)',marginBottom:24}}>After the shipping label is generated, you can track your order from the dashboard. Click on any status below to learn more:</p>
-
-          <div style={{display:'grid',gap:12}}>
-            {[
-              ['Pickup Scheduled', 'An order for which the Pickup Request has been generated and sent to the courier company is marked with the status \'Pickup Scheduled\'.'],
-              ['Pickup error', 'This status indicates that there was an error during the pickup process. The courier company was unable to collect the package from the sender\'s location.'],
-              ['Out for Pick Up', 'The courier has been dispatched to collect the package from the sender\'s location. This means the pickup is in progress.'],
-              ['Pickup Exception', 'An exception occurred during the pickup process. This could be due to various reasons such as incorrect address, package not ready, or other logistical issues.'],
-              ['Pickup Rescheduled', 'The pickup has been rescheduled to a different date or time. This usually happens when the original pickup time was not convenient or there were issues with the initial pickup attempt.'],
-              ['Order Picked Up', 'The package has been successfully collected from the sender\'s location by the courier company and is now in their possession.'],
-              ['In-transit', 'The package is currently being transported from the pickup location to the destination. It\'s on its way through the courier\'s network.'],
-              ['Out for Delivery', 'The package has reached the destination city and is out for final delivery to the recipient\'s address.'],
-              ['Undelivered 1st/2nd/3rd Attempt', 'The delivery attempt was unsuccessful. This could be due to recipient not available, incorrect address, or other delivery issues. Multiple attempts will be made before returning the package.'],
-              ['Delivered', 'The package has been successfully delivered to the recipient. The delivery process is complete.']
-            ].map(([title, desc], idx) => {
-              const isOpen = !!openShipping[idx];
-              return (
-                <div
-                  key={title}
-                  onClick={() => toggleShipping(idx)}
-                  style={{
-                    padding: 20,
-                    background: isOpen ? '#fff' : 'var(--bg)',
-                    borderRadius: 12,
-                    border: isOpen ? '1px solid var(--blue)' : '1px solid var(--line)',
-                    cursor: 'pointer',
-                    transition: 'all 0.25s ease',
-                    boxShadow: isOpen ? '0 4px 16px rgba(36,60,143,0.06)' : 'none'
-                  }}
-                >
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16}}>
-                    <span style={{fontWeight: 700, fontSize: '1.05rem', color: isOpen ? 'var(--blue)' : 'var(--ink)'}}>{title}</span>
-                    <div style={{
-                      transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.3s ease',
-                      width: 28, height: 28, borderRadius: '50%', background: isOpen ? 'rgba(36,60,143,0.08)' : 'transparent',
-                      display: 'grid', placeItems: 'center', color: isOpen ? 'var(--blue)' : 'var(--mute)'
-                    }}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                      </svg>
+          <div className="sec-body">
+            <div className="status">
+              <div className="status-rail" />
+              {STATUSES.map(([title, desc], idx) => {
+                const isOpen = !!openShipping[idx];
+                return (
+                  <div key={title} className={`srow ${isOpen ? 'open' : ''}`}>
+                    <span className="sdot" />
+                    <button type="button" className="shead" onClick={() => toggleShipping(idx)}>
+                      <span className="stitle">{title}</span>
+                      <span className="chev">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                      </span>
+                    </button>
+                    <div className="sbody">
+                      <div className="sbody-in">
+                        <p>{desc}</p>
+                      </div>
                     </div>
                   </div>
-                  <div
-                    style={{
-                      maxHeight: isOpen ? '300px' : '0px',
-                      opacity: isOpen ? 1 : 0,
-                      marginTop: isOpen ? 12 : 0,
-                      overflow: 'hidden',
-                      transition: 'max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, margin-top 0.3s ease'
-                    }}
-                  >
-                    <p style={{color: 'var(--mute)', lineHeight: 1.6, fontSize: '0.95rem', margin: 0}}>
-                      {desc}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </section>
+
+        <style jsx>{`
+          .ship-root {
+            max-width: var(--page-width, 1180px);
+            margin: 0 auto;
+            padding: 36px var(--page-gutter, 20px) 72px;
+            color: var(--ink, #0f172a);
+            position: relative;
+          }
+
+          /* HERO */
+          .hero {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr);
+            gap: 24px;
+            align-items: center;
+            padding: 24px 0 0;
+          }
+          .hero-glow {
+            position: absolute;
+            top: -6%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100vw;
+            max-width: none;
+            height: 420px;
+            background: radial-gradient(circle at 70% 30%, rgba(36,60,143,.08) 0%, rgba(207,218,208,.28) 50%, transparent 75%);
+            pointer-events: none;
+            z-index: 0;
+          }
+          .hero-left { position: relative; z-index: 1; padding: 20px 0; }
+          .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: #fff;
+            border-radius: 99px;
+            border: 1px solid var(--line,#e2e8f0);
+            font-size: .88rem;
+            font-weight: 700;
+            color: var(--blue,#243c8f);
+            margin-bottom: 24px;
+            box-shadow: 0 4px 14px rgba(0,0,0,.03);
+            letter-spacing: .01em;
+          }
+          .hero-title {
+            font-size: clamp(2.8rem,7vw,5.4rem);
+            font-weight: 800;
+            letter-spacing: -.045em;
+            line-height: 1.02;
+            color: var(--ink,#0f172a);
+            margin: 0 0 28px;
+          }
+          .hero-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: .7;
+          }
+          .hero-divider i { display: block; height: 1px; background: var(--line,#e2e8f0); }
+          .hero-right {
+            position: relative;
+            display: grid;
+            place-items: center;
+            min-height: 320px;
+            z-index: 1;
+          }
+          .hero-disc {
+            position: absolute;
+            width: 86%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fff 0%, rgba(207,218,208,.75) 70%);
+            border: 1px solid var(--line,#e2e8f0);
+            box-shadow: 0 30px 70px rgba(36,60,143,.08);
+          }
+          .hero-art {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 18px 24px rgba(36,60,143,.18));
+          }
+          .hero-chip {
+            position: absolute;
+            z-index: 2;
+            width: 56px;
+            height: 56px;
+            border-radius: 18px;
+            background: #fff;
+            border: 1px solid var(--line,#e2e8f0);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 10px 24px rgba(0,0,0,.07);
+          }
+          .hero-chip.c1 { top: 8%; right: 6%; transform: rotate(8deg); }
+          .hero-chip.c2 { bottom: 10%; left: 2%; transform: rotate(-8deg); }
+          .hero-story {
+            position: relative;
+            z-index: 2;
+            margin: 20px 0 0;
+            max-width: 820px;
+            background: #fff;
+            border: 1px solid var(--line,#e2e8f0);
+            border-left: 6px solid var(--blue,#243c8f);
+            border-radius: 10px 32px 32px 10px;
+            padding: 28px 32px;
+            box-shadow: 0 24px 56px rgba(0,0,0,.05);
+          }
+          .hero-story p {
+            font-size: 1.1rem;
+            color: var(--ink,#0f172a);
+            opacity: .92;
+            margin: 0;
+            line-height: 1.85;
+            font-weight: 400;
+          }
+
+          /* SECTION = sticky head left + body right */
+          .sec {
+            display: grid;
+            grid-template-columns: 290px 1fr;
+            gap: 60px;
+            padding: 56px 0;
+            border-top: 1px solid var(--line, #e2e8f0);
+          }
+          .sec.last { padding-bottom: 0; }
+          .sec-head { position: sticky; top: 96px; align-self: start; }
+          .sec-ico {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: var(--blue, #243c8f);
+            display: grid;
+            place-items: center;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 16px rgba(36,60,143,0.25);
+          }
+          .sec-title {
+            font-size: 1.55rem;
+            font-weight: 900;
+            letter-spacing: -0.025em;
+            line-height: 1.2;
+            margin: 0 0 12px;
+          }
+          .sec-sub {
+            color: var(--mute, #64748b);
+            font-size: 0.97rem;
+            line-height: 1.7;
+            margin: 0;
+          }
+          .sec-body { min-width: 0; }
+
+          /* PACKAGING */
+          .pk { padding: 56px 0 24px; border-top: 1px solid var(--line, #e2e8f0); overflow-x: clip; }
+          .pk-head { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; }
+          .pk-ico {
+            width: 50px;
+            height: 50px;
+            border-radius: 16px;
+            background: var(--blue, #243c8f);
+            display: grid;
+            place-items: center;
+            box-shadow: 0 8px 20px rgba(36,60,143,0.28);
+            flex-shrink: 0;
+          }
+          .pk-title {
+            margin: 0;
+            font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+            font-weight: 900;
+            letter-spacing: -0.035em;
+            white-space: nowrap;
+          }
+          .pk-line { flex: 1; height: 2px; background: linear-gradient(90deg, var(--blue, #243c8f), transparent); opacity: 0.35; }
+          .pk-item {
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1.1fr;
+            gap: 36px;
+            align-items: center;
+            padding: 32px 0;
+            min-width: 0;
+          }
+          .pk-item + .pk-item { border-top: 1px dashed #cbd5e1; }
+          .pk-item.alt { padding-bottom: 80px; }
+          .pk-item.default-package .pk-visual { order: 2; }
+          .pk-item.alt .pk-visual { order: 0; }
+          .pk-index {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 28px;
+            margin: -4px 0 14px;
+            border-radius: 8px;
+            background: var(--blue, #243c8f);
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+          }
+          .pk-item.alt .pk-index { background: var(--ink, #0f172a); }
+          .pk-visual { position: relative; min-height: 360px; display: grid; place-items: center; }
+          .pk-disc {
+            position: absolute;
+            width: min(360px, 90%);
+            aspect-ratio: 1;
+            max-width: 90%;
+            border-radius: 20px;
+            background: radial-gradient(circle at 35% 30%, #ffffff 8%, #e8edf8 60%, #d6dff3 100%);
+            box-shadow: inset 0 -12px 30px rgba(36,60,143,0.08), 0 20px 40px -16px rgba(36,60,143,0.18);
+          }
+          .pk-ring { display: none; }
+          @keyframes pkSpin { to { transform: rotate(360deg); } }
+          .pk-img {
+            position: relative;
+            width: 100%;
+            max-width: 250px;
+            object-fit: contain;
+            filter: drop-shadow(0 20px 22px rgba(15,23,42,0.22));
+            animation: pkBob 5s ease-in-out infinite;
+          }
+          @keyframes pkBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+          .pk-tag {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+            white-space: nowrap;
+            padding: 7px 16px;
+            border-radius: 99px;
+            background: var(--blue, #243c8f);
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            box-shadow: 0 8px 18px rgba(36,60,143,0.3);
+          }
+          .pk-item.alt .pk-tag { background: var(--ink, #0f172a); box-shadow: 0 8px 18px rgba(15,23,42,0.3); }
+          .pk-info { position: relative; z-index: 1; min-width: 0; }
+          .pk-price {
+            display: inline-block;
+            padding: 8px 16px;
+            border: 2px dashed var(--blue, #243c8f);
+            border-radius: 12px;
+            color: var(--blue, #243c8f);
+            background: rgba(36,60,143,0.05);
+            font-size: 0.88rem;
+            font-weight: 800;
+            transform: rotate(-1.5deg);
+            margin-bottom: 18px;
+          }
+          .pk-item.alt .pk-price { border-color: var(--ink, #0f172a); color: var(--ink, #0f172a); background: rgba(15,23,42,0.05); }
+          .pk-name {
+            margin: 0 0 14px;
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            line-height: 1.05;
+          }
+          .pk-desc { margin: 0 0 22px; color: var(--mute, #64748b); font-size: 0.98rem; line-height: 1.75; }
+          .pk-feats { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 10px; }
+          .pk-feats li {
+            position: relative;
+            padding: 12px 16px 12px 48px;
+            border-radius: 14px;
+            background: var(--bg, #f8fafc);
+            border: 1px solid var(--line, #e2e8f0);
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--ink, #1e293b);
+            transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+          }
+          .pk-feats li:hover { transform: translateX(6px); border-color: var(--blue, #243c8f); background: #fff; }
+          .pk-feats li::before {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            width: 22px;
+            height: 22px;
+            margin-top: -11px;
+            border-radius: 50%;
+            background: var(--blue, #243c8f) url("data:image/svg+xml,%3Csvg xmlns='http:%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='5 12 10 17 19 7'/%3E%3C/svg%3E") center / 12px no-repeat;
+          }
+          .pk-item.alt .pk-feats li:hover { border-color: var(--ink, #0f172a); }
+          .pk-item.alt .pk-feats li::before { background-color: var(--ink, #0f172a); }
+          .pk-why {
+            padding: 18px 22px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, var(--blue, #243c8f), #3b5bdb);
+            color: #fff;
+            box-shadow: 0 14px 30px rgba(36,60,143,0.25);
+          }
+          .pk-item.alt .pk-why { background: linear-gradient(135deg, #0f172a, #334155); box-shadow: 0 14px 30px rgba(15,23,42,0.25); }
+          .pk-why b { display: block; font-size: 0.9rem; margin-bottom: 4px; letter-spacing: 0.01em; }
+          .pk-why p { margin: 0; font-size: 0.88rem; line-height: 1.55; color: rgba(255,255,255,0.85); }
+
+          /* FLOW */
+          .flow {
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            padding-top: 6px;
+          }
+          /* path line: runs from node 1 to node 2 only */
+          .flow-line {
+            position: absolute;
+            top: 35px;
+            left: 29px;
+            right: calc(50% - 49px);
+            height: 0;
+            border-top: 2px dashed var(--blue, #243c8f);
+            opacity: 0.45;
+          }
+          .flow-step { position: relative; z-index: 1; }
+          .flow-node {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid var(--blue, #243c8f);
+            display: grid;
+            place-items: center;
+            margin-bottom: 20px;
+            box-shadow: 0 0 0 8px #fff, 0 8px 20px rgba(36,60,143,0.15);
+          }
+          .flow-tag {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--blue, #243c8f);
+            margin-bottom: 8px;
+          }
+          .flow-name { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.02em; margin: 0 0 8px; }
+          .flow-desc { margin: 0; color: var(--mute, #64748b); font-size: 0.97rem; line-height: 1.65; max-width: 320px; }
+
+          /* PARTNER WALL */
+          .wall {
+            display: grid;
+            width: 100%;
+            min-width: 0;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: var(--line, #e2e8f0);
+            border-top: 1px solid var(--line, #e2e8f0);
+            border-bottom: 1px solid var(--line, #e2e8f0);
+          }
+          .wall-cell {
+            min-width: 0;
+            height: 108px;
+            overflow: hidden;
+            background: #fff;
+            display: grid;
+            place-items: center;
+            padding: 18px 28px;
+            transition: background 0.25s ease;
+          }
+          .wall-cell:hover { background: var(--bg, #f8fafc); }
+          .wall-cell img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: grayscale(1);
+            opacity: 0.75;
+            transition: filter 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+          }
+          .wall-cell:hover img { filter: grayscale(0); opacity: 1; transform: scale(1.06); }
+
+          /* INDIA POST */
+          .notice {
+            list-style: none;
+            margin: 0;
+            padding: 8px 32px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 44px;
+            background: linear-gradient(90deg, rgba(36,60,143,0.06), rgba(36,60,143,0.01));
+            border-left: 4px solid var(--blue, #243c8f);
+          }
+          .notice li {
+            position: relative;
+            padding: 22px 0 22px 26px;
+            font-size: 0.97rem;
+            line-height: 1.7;
+            color: var(--ink, #1e293b);
+            border-bottom: 1px solid rgba(36,60,143,0.12);
+          }
+          .notice li:nth-last-child(-n+2) { border-bottom: none; }
+          .notice li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 31px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--blue, #243c8f);
+            box-shadow: 0 0 0 4px rgba(36,60,143,0.14);
+          }
+
+          /* STATUS TIMELINE */
+          .status { position: relative; padding-left: 38px; }
+          .status-rail {
+            position: absolute;
+            left: 6px;
+            top: 26px;
+            bottom: 26px;
+            width: 2px;
+            background: linear-gradient(180deg, var(--blue, #243c8f) 0%, #cbd5e1 100%);
+          }
+          .srow { position: relative; border-bottom: 1px solid var(--line, #e2e8f0); }
+          .status-rail + .srow { border-top: 1px solid var(--line, #e2e8f0); }
+          .sdot {
+            position: absolute;
+            left: -38px;
+            top: 26px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2.5px solid var(--blue, #243c8f);
+            transition: all 0.25s ease;
+            z-index: 2;
+          }
+          .srow.open .sdot {
+            background: var(--blue, #243c8f);
+            box-shadow: 0 0 0 5px rgba(36,60,143,0.16);
+          }
+          .shead {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 22px 6px;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            text-align: left;
+            font: inherit;
+            color: inherit;
+            transition: padding-left 0.25s ease, background 0.25s ease;
+          }
+          .shead:hover { padding-left: 14px; background: linear-gradient(90deg, rgba(36,60,143,0.04), transparent 70%); }
+          .stitle {
+            font-weight: 700;
+            font-size: 1.05rem;
+            color: var(--ink, #0f172a);
+            transition: color 0.2s ease;
+          }
+          .srow.open .stitle { color: var(--blue, #243c8f); }
+          .chev {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: rgba(0,0,0,0.04);
+            color: var(--mute, #64748b);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, color 0.2s ease;
+          }
+          .srow.open .chev {
+            transform: rotate(180deg);
+            background: rgba(36,60,143,0.1);
+            color: var(--blue, #243c8f);
+          }
+          .sbody {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+          }
+          .srow.open .sbody { grid-template-rows: 1fr; }
+          .sbody-in { overflow: hidden; }
+          .sbody-in p {
+            margin: 0;
+            padding: 0 48px 24px 6px;
+            color: var(--mute, #64748b);
+            font-size: 0.96rem;
+            line-height: 1.7;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+          }
+          .srow.open .sbody-in p { opacity: 1; }
+
+          /* TABLET */
+          @media (max-width: 980px) {
+            .sec { grid-template-columns: 1fr; gap: 28px; padding: 44px 0; }
+            .sec-head { position: static; }
+            .sec-sub { max-width: 560px; }
+            .pk-item { gap: 36px; }
+          }
+
+          /* MOBILE */
+          @media (max-width: 720px) {
+            .hero { grid-template-columns: 1fr; }
+            .hero-right { min-height: 260px; order: -1; }
+            .hero-story { padding: 20px 22px; margin-top: 16px; }
+            .pk-head { flex-wrap: wrap; }
+            .pk-title { white-space: normal; }
+            .pk-line { display: none; }
+            .pk-item { grid-template-columns: 1fr; gap: 20px; padding: 36px 0; }
+            .pk-item.alt { padding-bottom: 68px; }
+            .pk-item.default-package .pk-visual, .pk-item.alt .pk-visual { order: 0; }
+            .pk-visual { min-height: 320px; }
+            .pk-disc { width: min(320px, 88%); }
+            .pk-img { max-width: 240px; }
+            .flow { grid-template-columns: 1fr; gap: 36px; }
+            /* vertical path line on mobile */
+            .flow-line {
+              top: 64px;
+              bottom: 70px;
+              left: 29px;
+              right: auto;
+              width: 0;
+              height: auto;
+              border-top: none;
+              border-left: 2px dashed var(--blue, #243c8f);
+            }
+            .wall { grid-template-columns: repeat(2, 1fr); }
+            .wall-cell { height: 92px; padding: 14px 18px; }
+            .notice { grid-template-columns: 1fr; padding: 4px 20px; }
+            .notice li:nth-last-child(-n+2) { border-bottom: 1px solid rgba(36,60,143,0.12); }
+            .notice li:last-child { border-bottom: none; }
+            .sbody-in p { padding-right: 6px; }
+          }
+        `}</style>
       </div>
     );
   }
 
   if (slug === 'privacy') {
     return (
-      <div className="wrap" style={{maxWidth: 1050, padding: '56px 20px'}}>
-        <h1 style={{fontSize: '2.4rem', marginBottom: 8}}>Privacy Policy</h1>
-        <p style={{color: 'var(--mute)', marginBottom: 32}}><b>Last Updated: November 11, 2026</b></p>
+      <div className="wrap" style={{maxWidth: 1180, padding: '56px 20px 96px'}}>
+        <style>{`
+/* top block: title rail + first two sections */
+.pv-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:64px;align-items:stretch;margin-bottom:28px}
+.pv-side{position:relative;display:flex;flex-direction:column}
+.pv-top{position:relative}
+.pv-side h1{font-size:clamp(2.6rem,5.2vw,4.2rem);font-weight:800;letter-spacing:-.045em;line-height:1.02;color:var(--ink);margin:0 0 22px}
+.pv-date{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border-radius:99px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.04);margin:0 0 32px}
+.pv-date::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px rgba(36,60,143,.15)}
+.pv-date b{color:var(--ink);font-size:.92rem}
+.pv-shield{position:relative;width:100%;max-width:300px;aspect-ratio:1;border-radius:46% 54% 50% 50% / 52% 46% 54% 48%;background:radial-gradient(circle at 30% 25%,#fff 0%,rgba(207,218,208,.8) 75%);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 26px 50px rgba(36,60,143,.1);margin-bottom:8px}
+.pv-shield::after{content:"";position:absolute;inset:14px;border-radius:inherit;border:2px dashed rgba(36,60,143,.25)}
+.pv-shield svg{position:relative;z-index:1;filter:drop-shadow(0 12px 16px rgba(36,60,143,.22))}
 
-        {/* Section 1 */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconClipboard size={20} color="var(--blue)" />
+/* the line: straight spine beside the cards, then a curve that swings to the left edge */
+.pv-spine{position:absolute;left:431px;top:28px;bottom:0;width:2px;background:repeating-linear-gradient(to bottom,var(--blue) 0 7px,transparent 7px 14px);opacity:.4;transform-origin:top;animation:pvLine 1.3s cubic-bezier(.2,.8,.2,1) both}
+.pv-curve{position:relative;flex:1;min-height:240px}
+.pv-curve svg{position:absolute;left:0;top:0;width:460px;height:100%;overflow:visible;animation:pvFade 1s .5s ease both}
+
+/* timeline */
+.pv-tl{position:relative}
+.pv-tl::before{content:"";position:absolute;left:27px;top:28px;bottom:28px;width:2px;background:repeating-linear-gradient(to bottom,var(--blue) 0 7px,transparent 7px 14px);opacity:.4;transform-origin:top;animation:pvLine 1.3s cubic-bezier(.2,.8,.2,1) both}
+.pv-tl.a::before{display:none}
+.pv-tl.b::before{top:-28px}
+@keyframes pvLine{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes pvFade{from{opacity:0}to{opacity:1}}
+@keyframes pvIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.pv-item{position:relative;padding-left:88px;margin-bottom:28px;animation:pvIn .7s cubic-bezier(.2,.8,.2,1) both}
+.pv-item:nth-child(1){animation-delay:.1s}.pv-item:nth-child(2){animation-delay:.2s}.pv-item:nth-child(3){animation-delay:.3s}
+.pv-item:nth-child(4){animation-delay:.4s}
+.pv-item:last-child{margin-bottom:0}
+.pv-node{position:absolute;left:0;top:0;width:56px;height:56px;border-radius:18px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 0 0 8px var(--bg),0 8px 20px rgba(36,60,143,.1);z-index:1}
+.pv-node.dark{background:var(--ink);border-color:var(--ink)}
+.pv-card{background:#fff;border:1px solid var(--line);border-radius:10px 32px 32px 32px;padding:34px 36px;box-shadow:0 18px 44px rgba(0,0,0,.035);overflow:hidden}
+.pv-card.sage{background:linear-gradient(150deg,rgba(207,218,208,.6) 0%,#fff 75%)}
+.pv-card h2{font-size:clamp(1.2rem,2.6vw,1.6rem);font-weight:800;letter-spacing:-.025em;line-height:1.25;color:var(--ink);margin:0 0 16px;word-break:break-word}
+.pv-card p{line-height:1.75;color:var(--ink);margin:0;font-size:1.02rem}
+.pv-tl.b .pv-card p{max-width:none}
+
+/* section 2 tiles */
+.pv-tiles{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px}
+.pv-tile{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:30px 22px 22px}
+.pv-tile::before{content:"";position:absolute;left:22px;top:-1px;width:44px;height:5px;border-radius:0 0 6px 6px;background:var(--blue)}
+.pv-tile h3{font-size:1.05rem;font-weight:700;color:var(--ink);margin:0 0 10px;line-height:1.3}
+.pv-tile p{font-size:.9rem;color:var(--mute);line-height:1.65;margin:0}
+
+/* section 3 list */
+.pv-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.pv-list li{position:relative;padding:16px 20px 16px 58px;background:var(--bg);border:1px solid var(--line);border-radius:18px;line-height:1.7;color:var(--ink)}
+.pv-list li::before{content:"";position:absolute;left:18px;top:17px;width:26px;height:26px;border-radius:50%;background:var(--blue)}
+.pv-list li::after{content:"";position:absolute;left:27px;top:24px;width:7px;height:12px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(.8)}
+
+/* section 6 */
+.pv-card.dark{background:var(--ink);border-color:var(--ink);box-shadow:0 30px 60px rgba(22,32,43,.22)}
+.pv-card.dark h2{color:#fff}
+.pv-card.dark p{color:rgba(255,255,255,.86);margin-bottom:22px}
+.pv-rows{display:grid;gap:12px;width:100%}
+.pv-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:18px 22px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16)}
+.pv-row span{color:rgba(255,255,255,.7)}
+.pv-row a.pv-mail{color:#fff;font-weight:700;word-break:break-all;border-bottom:2px solid rgba(255,255,255,.35);transition:border-color .2s ease}
+.pv-row a.pv-mail:hover{border-bottom-color:#fff}
+.pv-row a.pv-btn{background:#fff;color:var(--ink);padding:9px 20px;border-radius:99px;font-size:.88rem;font-weight:700;text-decoration:none;transition:transform .2s ease,background .2s ease}
+.pv-row a.pv-btn:hover{transform:translateY(-2px);background:var(--bg)}
+.pv-card a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.pv-card.dark a:focus-visible{outline-color:#fff}
+
+@media (max-width:960px){
+  .pv-grid{grid-template-columns:1fr;gap:36px}
+  .pv-shield,.pv-spine,.pv-curve{display:none}
+  .pv-date{margin-bottom:0}
+  .pv-tl.a::before{display:block;bottom:-28px}
+}
+@media (max-width:560px){
+  .pv-tl::before{left:21px}
+  .pv-item{padding-left:62px}
+  .pv-node{width:44px;height:44px;border-radius:14px;box-shadow:0 0 0 6px var(--bg),0 6px 16px rgba(36,60,143,.1)}
+  .pv-card{padding:26px 22px;border-radius:8px 26px 26px 26px}
+}
+@media (prefers-reduced-motion:reduce){
+  .pv-tl::before,.pv-spine,.pv-item,.pv-curve svg{animation:none}
+  .pv-row a{transition:none}
+}
+        `}</style>
+
+        {/* Top block: title rail + sections 1 and 2 */}
+        <div className="pv-grid">
+          <div className="pv-side">
+            <div className="pv-top">
+              <h1>Privacy Policy</h1>
+              <p className="pv-date"><b>Last Updated: November 11, 2026</b></p>
+              <div className="pv-shield" aria-hidden="true">
+                <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#fff"></path>
+                  <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+              </div>
+              <span className="pv-spine" aria-hidden="true" />
             </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>1. Introduction &amp; Overview</h2>
+
+            {/* The line leaves the cards and swings to the left edge */}
+            <div className="pv-curve" aria-hidden="true">
+              <svg viewBox="0 0 460 100" preserveAspectRatio="none">
+                <path d="M431 0 C431 62, 27 38, 27 100" fill="none" stroke="var(--blue)" strokeWidth="2" strokeDasharray="7 7" opacity=".4" vectorEffect="non-scaling-stroke" />
+              </svg>
+            </div>
           </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
-            Welcome to <b>BM2 Sipware</b> (<a href="https://sipware.bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>sipware.bm2group.in</a>), operated under <b>BM2 Group</b> (<a href="https://bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>bm2group.in</a>). We respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or purchase our products.
-          </p>
+
+          <div className="pv-tl a">
+            {/* Section 1 */}
+            <div className="pv-item">
+              <div className="pv-node"><IconClipboard size={24} color="var(--blue)" /></div>
+              <div className="pv-card">
+                <h2>1. Introduction &amp; Overview</h2>
+                <p>
+                  Welcome to <b>BM2 Sipware</b> (<a href="https://sipware.bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>sipware.bm2group.in</a>), operated under <b>BM2 Group</b> (<a href="https://bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>bm2group.in</a>). We respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or purchase our products.
+                </p>
+              </div>
+            </div>
+
+            {/* Section 2 */}
+            <div className="pv-item">
+              <div className="pv-node"><IconBuilding size={24} color="var(--blue)" /></div>
+              <div className="pv-card">
+                <h2>2. Information We Collect</h2>
+                <div className="pv-tiles">
+                  <div className="pv-tile">
+                    <h3>A. Personal Identification Information</h3>
+                    <p>
+                      When you create an account, place an order, or contact support, we collect your name, email address, phone number, shipping address, and billing details.
+                    </p>
+                  </div>
+                  <div className="pv-tile">
+                    <h3>B. Transaction &amp; Payment Data</h3>
+                    <p>
+                      Payment transactions are processed securely through RBI-compliant third-party payment gateways. We do not store your full credit card numbers or UPI banking passwords on our servers.
+                    </p>
+                  </div>
+                  <div className="pv-tile">
+                    <h3>C. Technical &amp; Usage Data</h3>
+                    <p>
+                      We automatically collect standard browser and device information, IP address, pages visited, and timestamps to optimize platform performance and security.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Section 2 */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconBuilding size={20} color="var(--blue)" />
+        {/* Bottom block: full width, line now runs along the left edge */}
+        <div className="pv-tl b">
+          {/* Section 3 */}
+          <div className="pv-item">
+            <div className="pv-node"><IconPackage size={24} color="var(--blue)" /></div>
+            <div className="pv-card">
+              <h2>3. How We Use Your Information</h2>
+              <ul className="pv-list">
+                <li><b>Order Fulfillment:</b> To process, print on demand, package, and ship your ceramic sipware orders via logistics partners.</li>
+                <li><b>Customer Support:</b> To respond to inquiries, process replacements or claims, and verify unboxing videos.</li>
+                <li><b>Platform Improvements:</b> To analyze site traffic, prevent fraudulent transactions, and enhance user experience.</li>
+              </ul>
             </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>2. Information We Collect</h2>
           </div>
-          <div style={{display: 'grid', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>A. Personal Identification Information</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                When you create an account, place an order, or contact support, we collect your name, email address, phone number, shipping address, and billing details.
+
+          {/* Section 4 */}
+          <div className="pv-item">
+            <div className="pv-node"><IconTruck size={24} color="var(--blue)" /></div>
+            <div className="pv-card">
+              <h2>4. Third-Party Fulfillment &amp; Sharing</h2>
+              <p>
+                We share necessary shipping and order details with our print-on-demand fulfillment partners (such as <b>Qikink</b>) and courier delivery services strictly to manufacture and deliver your products. We do not sell, trade, or rent your personal data to external advertisers.
               </p>
             </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>B. Transaction &amp; Payment Data</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                Payment transactions are processed securely through RBI-compliant third-party payment gateways. We do not store your full credit card numbers or UPI banking passwords on our servers.
+          </div>
+
+          {/* Section 5 */}
+          <div className="pv-item">
+            <div className="pv-node"><IconCheckCircle size={24} color="var(--blue)" /></div>
+            <div className="pv-card sage">
+              <h2>5. Data Security</h2>
+              <p>
+                We implement robust administrative, technical, and physical security measures to safeguard your personal information against unauthorized access, alteration, disclosure, or destruction.
               </p>
             </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>C. Technical &amp; Usage Data</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                We automatically collect standard browser and device information, IP address, pages visited, and timestamps to optimize platform performance and security.
+          </div>
+
+          {/* Section 6 */}
+          <div className="pv-item">
+            <div className="pv-node dark"><IconAward size={24} color="#fff" /></div>
+            <div className="pv-card dark">
+              <h2>6. Your Rights &amp; Contact</h2>
+              <p>
+                You have the right to request access to, correction of, or deletion of your personal data. For privacy inquiries or support, please reach out to us:
               </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 3 */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconPackage size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>3. How We Use Your Information</h2>
-          </div>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
-            <li><b>Order Fulfillment:</b> To process, print on demand, package, and ship your ceramic sipware orders via logistics partners.</li>
-            <li><b>Customer Support:</b> To respond to inquiries, process replacements or claims, and verify unboxing videos.</li>
-            <li><b>Platform Improvements:</b> To analyze site traffic, prevent fraudulent transactions, and enhance user experience.</li>
-          </ul>
-        </div>
-
-        {/* Section 4 */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconTruck size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>4. Third-Party Fulfillment &amp; Sharing</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
-            We share necessary shipping and order details with our print-on-demand fulfillment partners (such as <b>Quikink</b>) and courier delivery services strictly to manufacture and deliver your products. We do not sell, trade, or rent your personal data to external advertisers.
-          </p>
-        </div>
-
-        {/* Section 5 */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconCheckCircle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>5. Data Security</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
-            We implement robust administrative, technical, and physical security measures to safeguard your personal information against unauthorized access, alteration, disclosure, or destruction.
-          </p>
-        </div>
-
-        {/* Section 6 */}
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconAward size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>6. Your Rights &amp; Contact</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 16}}>
-            You have the right to request access to, correction of, or deletion of your personal data. For privacy inquiries or support, please reach out to us:
-          </p>
-          <div style={{background: 'var(--bg)', padding: 20, borderRadius: 14, border: '1px solid var(--line)', display: 'grid', gap: 10}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--line)', paddingBottom: 8, flexWrap: 'wrap', gap: 8}}>
-              <span style={{color: 'var(--mute)'}}>Support Email</span>
-              <a href="mailto:support@bm2group.in" style={{color: 'var(--blue)', fontWeight: 600, wordBreak: 'break-all'}}>support@bm2group.in</a>
-            </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8}}>
-              <span style={{color: 'var(--mute)'}}>Help Desk</span>
-              <a href="/contact" style={{background: 'var(--blue)', color: '#fff', padding: '6px 14px', borderRadius: 8, fontSize: '0.85rem', fontWeight: 600}}>
-                Visit Contact Page &rarr;
-              </a>
+              <div className="pv-rows">
+                <div className="pv-row">
+                  <span>Support Email</span>
+                  <a className="pv-mail" href="mailto:support@bm2group.in">support@bm2group.in</a>
+                </div>
+                <div className="pv-row">
+                  <span>Help Desk</span>
+                  <a className="pv-btn" href="/contact">
+                    Visit Contact Page &rarr;
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -729,226 +1372,225 @@ export default function Policy({params}){
   }
 
   if (slug === 'terms') {
-    return (
-      <div className="wrap" style={{maxWidth: 1050, padding: '56px 20px'}}>
-        <h1 style={{fontSize: '2.4rem', marginBottom: 8}}>Terms of Service</h1>
-        <p style={{color: 'var(--mute)', marginBottom: 32}}><b>Last Updated: November 11, 2026</b></p>
+    // Layout helper: one clause row (heading rail on the left, content on the right)
+    const Row = ({icon, num, title, tint, children}) => (
+      <section className={'tm-row' + (tint ? ' tint' : '')}>
+        <div className="tm-head">
+          <div className="tm-chip">{icon}</div>
+          <h2>
+            <span className="tm-n">{num}</span>
+            {title}
+          </h2>
+        </div>
+        <div className="tm-body">{children}</div>
+      </section>
+    );
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconClipboard size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>1. Introduction &amp; Acceptance</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
+    return (
+      <div className="wrap" style={{maxWidth: 1180, padding: '56px 20px 96px'}}>
+        <style>{`
+/* hero band */
+.tm-hero{position:relative;overflow:hidden;border-radius:40px;padding:68px 56px;margin-bottom:28px;color:#fff;
+  background:
+    radial-gradient(rgba(255,255,255,.13) 1.2px,transparent 1.4px) 0 0/20px 20px,
+    linear-gradient(140deg,#172a6b 0%,var(--blue) 65%,#3a56c4 100%);
+  box-shadow:0 34px 64px rgba(36,60,143,.22);animation:tmIn .8s cubic-bezier(.2,.8,.2,1) both}
+.tm-hero::after{content:"";position:absolute;right:-90px;bottom:-110px;width:380px;height:380px;border-radius:50%;border:2px solid rgba(255,255,255,.18);box-shadow:0 0 0 38px rgba(255,255,255,.05),0 0 0 80px rgba(255,255,255,.03)}
+.tm-mark{position:absolute;right:48px;top:36px;opacity:.12;transform:rotate(8deg);pointer-events:none}
+.tm-hero h1{position:relative;z-index:1;font-size:clamp(2.6rem,6vw,4.8rem);font-weight:800;letter-spacing:-.045em;line-height:1.02;color:#fff;margin:0 0 24px}
+.tm-date{position:relative;z-index:1;display:inline-flex;align-items:center;gap:10px;margin:0;padding:10px 20px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
+.tm-date::before{content:"";width:9px;height:9px;border-radius:50%;background:#cfdad0;box-shadow:0 0 0 4px rgba(207,218,208,.25)}
+.tm-date b{color:#fff;font-size:.92rem}
+@keyframes tmIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* clause rows */
+.tm-row{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:48px;padding:38px 36px;border-top:none;border-radius:28px;margin-bottom:16px;border:1px solid var(--line);background:#fff;transition:transform .25s ease,box-shadow .25s ease}
+.tm-row:nth-child(even){background:rgba(207,218,208,0.22)}
+.tm-row:hover{box-shadow:0 14px 36px rgba(0,0,0,0.035)}
+.tm-head{position:sticky;top:92px;align-self:start}
+.tm-chip{width:52px;height:52px;border-radius:16px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 8px 20px rgba(36,60,143,.1);margin-bottom:18px;transform:rotate(-5deg)}
+.tm-head h2{font-size:clamp(1.25rem,2.4vw,1.65rem);font-weight:800;letter-spacing:-.025em;line-height:1.2;color:var(--ink);margin:0;word-break:break-word}
+.tm-n{display:block;font-size:clamp(3rem,5vw,4.2rem);font-weight:800;letter-spacing:-.06em;line-height:1;margin-bottom:8px;color:transparent;-webkit-text-stroke:1.8px var(--blue)}
+
+.tm-body{max-width:780px}
+.tm-body p{line-height:1.8;color:var(--ink);font-size:1.03rem;margin:0 0 14px}
+.tm-body p:last-child{margin-bottom:0}
+.tm-body ul,.tm-body ol{margin:0;padding-left:22px;line-height:1.85;color:var(--ink);font-size:1.01rem}
+.tm-body li{margin-bottom:10px;padding-left:4px}
+.tm-body li:last-child{margin-bottom:0}
+.tm-body li::marker{color:var(--blue);font-weight:800}
+.tm-body p + ul,.tm-body p + ol{margin-top:4px}
+.tm-body a{color:var(--blue);font-weight:600;text-underline-offset:3px}
+.tm-body a:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:4px}
+
+/* A / B / C sub-clauses */
+.tm-sub{position:relative;padding:4px 0 4px 26px;margin-bottom:30px;border-left:3px solid var(--line)}
+.tm-sub:last-child{margin-bottom:0}
+.tm-sub::before{content:"";position:absolute;left:-3px;top:0;width:3px;height:34px;background:var(--blue)}
+.tm-sub h3{font-size:1.1rem;font-weight:800;letter-spacing:-.015em;color:var(--ink);margin:0 0 10px;line-height:1.35}
+.tm-sub p{font-size:.96rem;color:var(--mute);line-height:1.75}
+.tm-sub ul,.tm-sub ol{font-size:.96rem}
+
+@media (max-width:900px){
+  .tm-hero{padding:48px 30px;border-radius:32px}
+  .tm-row{grid-template-columns:1fr;gap:22px;padding:38px 0}
+  .tm-row.tint{margin:6px -12px;padding-left:12px;padding-right:12px;border-radius:26px}
+  .tm-head{position:static;display:flex;align-items:center;gap:16px}
+  .tm-chip{margin:0;flex-shrink:0}
+  .tm-n{display:inline;margin:0 10px 0 0;font-size:1.4rem;-webkit-text-stroke:0;color:var(--blue)}
+}
+@media (max-width:560px){
+  .tm-hero{padding:40px 24px}
+  .tm-mark{display:none}
+  .tm-sub{padding-left:18px}
+}
+@media (prefers-reduced-motion:reduce){.tm-hero{animation:none}}
+        `}</style>
+
+        {/* Hero */}
+        <div className="tm-hero">
+          <div className="tm-mark" aria-hidden="true"><IconClipboard size={300} color="#fff" /></div>
+          <h1>Terms of Service</h1>
+          <p className="tm-date"><b>Last Updated: November 11, 2026</b></p>
+        </div>
+
+        <Row icon={<IconClipboard size={24} color="var(--blue)" />} num="1." title="Introduction & Acceptance">
+          <p>
             Welcome to <b>BM2 Sipware</b> (<a href="https://sipware.bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>sipware.bm2group.in</a>), an e-commerce brand operating under <b>BM2 Group</b> (<a href="https://bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>bm2group.in</a>). These Terms of Service (&quot;Terms&quot;) govern your access to and use of our website, product catalog, customer portal, and order fulfillment services (collectively, the &quot;Services&quot;).
           </p>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginTop: 12}}>
+          <p>
             By browsing our website, registering an account, or placing an order, you agree to be bound by these Terms and our Privacy Policy. If you do not agree with any part of these terms, please refrain from using our website or placing orders.
           </p>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconBuilding size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>2. Brand Ecosystem &amp; Operations</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
+        <Row icon={<IconBuilding size={24} color="var(--blue)" />} num="2." title="Brand Ecosystem & Operations">
+          <p>
             BM2 Sipware operates proudly under the <b>BM2 Group</b> umbrella, guided by our core philosophy to <i>Think Beyond Business</i>.
           </p>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginTop: 12}}>
-            Our physical sipware products (including ceramic mugs and drinkware) feature original vector illustrations and artwork. Production, printing, and physical fulfillment are executed in partnership with print-on-demand fulfillment providers, including <b>Quikink</b>, to deliver freshly printed, small-batch products with zero inventory waste.
+          <p>
+            Our physical sipware products (including ceramic mugs and drinkware) feature original vector illustrations and artwork. Production, printing, and physical fulfillment are executed in partnership with print-on-demand fulfillment providers, including <b>Qikink</b>, to deliver freshly printed, small-batch products with zero inventory waste.
           </p>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconHeadphones size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>3. Eligibility &amp; Account Responsibilities</h2>
+        <Row icon={<IconHeadphones size={24} color="var(--blue)" />} num="3." title="Eligibility & Account Responsibilities">
+          <div className="tm-sub">
+            <h3>A. Age &amp; Legal Capacity</h3>
+            <ul>
+              <li>You must be at least <b>18 years of age</b> to create an account or purchase products independently.</li>
+              <li>Individuals between the ages of 13 and 17 may only use our Services under the direct supervision and consent of a parent or legal guardian who agrees to be bound by these Terms.</li>
+              <li>Children under the age of 13 are not permitted to use our website or submit personal information.</li>
+            </ul>
           </div>
-          <div style={{display: 'grid', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>A. Age &amp; Legal Capacity</h3>
-              <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)', fontSize: '0.9rem', margin: 0}}>
-                <li>You must be at least <b>18 years of age</b> to create an account or purchase products independently.</li>
-                <li>Individuals between the ages of 13 and 17 may only use our Services under the direct supervision and consent of a parent or legal guardian who agrees to be bound by these Terms.</li>
-                <li>Children under the age of 13 are not permitted to use our website or submit personal information.</li>
-              </ul>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>B. Account Security</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                When creating an account, you agree to provide accurate, complete, and current information. You are solely responsible for maintaining the confidentiality of your account credentials and password. You agree to notify BM2 Sipware immediately of any unauthorized use or security breach involving your account.
-              </p>
-            </div>
+          <div className="tm-sub">
+            <h3>B. Account Security</h3>
+            <p>
+              When creating an account, you agree to provide accurate, complete, and current information. You are solely responsible for maintaining the confidentiality of your account credentials and password. You agree to notify BM2 Sipware immediately of any unauthorized use or security breach involving your account.
+            </p>
           </div>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconPackage size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>4. Product Descriptions, Printing &amp; Color Disclaimer</h2>
+        <Row icon={<IconPackage size={24} color="var(--blue)" />} num="4." title="Product Descriptions, Printing & Color Disclaimer">
+          <div className="tm-sub">
+            <h3>A. Custom Print-on-Demand Process</h3>
+            <p>
+              Each product is printed on demand after an order is placed. While we make every effort to display colors, design placements, and product details with high accuracy:
+            </p>
+            <ul>
+              <li>Slight variations in color shade, print saturation, or visual alignment may occur due to screen display settings and the physical sublimation process on curved ceramic surfaces.</li>
+              <li>Product capacity sizes (e.g., standard 11 oz / 325 ml and 25 oz / 750 ml) are approximate standard manufacturing dimensions.</li>
+            </ul>
           </div>
-          <div style={{display: 'grid', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>A. Custom Print-on-Demand Process</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, marginBottom: 8}}>
-                Each product is printed on demand after an order is placed. While we make every effort to display colors, design placements, and product details with high accuracy:
-              </p>
-              <ul style={{paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)', fontSize: '0.9rem', margin: 0}}>
-                <li>Slight variations in color shade, print saturation, or visual alignment may occur due to screen display settings and the physical sublimation process on curved ceramic surfaces.</li>
-                <li>Product capacity sizes (e.g., standard 11 oz / 325 ml and 25 oz / 750 ml) are approximate standard manufacturing dimensions.</li>
-              </ul>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>B. Quality &amp; Safety Guarantee</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                All designs are pre-tested on real ceramic surfaces prior to public release to ensure microwave and dishwasher durability under normal usage conditions.
-              </p>
-            </div>
+          <div className="tm-sub">
+            <h3>B. Quality &amp; Safety Guarantee</h3>
+            <p>
+              All designs are pre-tested on real ceramic surfaces prior to public release to ensure microwave and dishwasher durability under normal usage conditions.
+            </p>
           </div>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconAward size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>5. Pricing, Taxes &amp; Payment Terms</h2>
-          </div>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
+        <Row icon={<IconAward size={24} color="var(--blue)" />} num="5." title="Pricing, Taxes & Payment Terms">
+          <ul>
             <li><b>Pricing:</b> All prices listed on <a href="https://sipware.bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>sipware.bm2group.in</a> are displayed in Indian Rupees (INR) and are inclusive or exclusive of applicable Goods and Services Tax (GST) as specified during checkout.</li>
             <li><b>Price Modifications:</b> BM2 Sipware reserves the right to update product pricing, shipping fees, or promotional discounts at any time without prior notice.</li>
             <li><b>Payment Processing:</b> Full payment must be completed at the time of order placement. We accept standard payment methods including UPI, Credit/Debit Cards, Net Banking, and digital wallets via secure, RBI-compliant payment gateways. Orders will not enter production until payment is confirmed.</li>
           </ul>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconTruck size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>6. Shipping &amp; Delivery Policy</h2>
-          </div>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
+        <Row icon={<IconTruck size={24} color="var(--blue)" />} num="6." title="Shipping & Delivery Policy">
+          <ul>
             <li><b>Fulfillment Time:</b> Standard print-on-demand production and quality inspection typically take <b>1 to 5 business days</b> prior to dispatch.</li>
             <li><b>Domestic Delivery:</b> Physical deliveries across India are handled via courier partners and <b>India Post</b>. Estimated delivery times range between <b>2 to 9 business days</b> after dispatch depending on the destination pin code.</li>
             <li><b>Delivery Delays &amp; Address Accuracy:</b> BM2 Sipware is not responsible for shipping delays caused by incorrect delivery addresses provided at checkout, weather events, natural disasters, or unexpected logistics carrier disruptions.</li>
             <li><b>Re-shipment Fees:</b> If a package is returned to us due to an incorrect address or uncollected delivery attempt, the buyer will be responsible for the cost of re-shipping the order.</li>
           </ul>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconAlertTriangle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>7. Cancellations, Returns &amp; Refunds</h2>
+        <Row tint icon={<IconAlertTriangle size={24} color="var(--blue)" />} num="7." title="Cancellations, Returns & Refunds">
+          <div className="tm-sub">
+            <h3>A. Order Cancellations</h3>
+            <p>
+              Because our items are printed on demand immediately upon order confirmation, orders cannot be canceled or modified once production has begun.
+            </p>
           </div>
-          <div style={{display: 'grid', gap: 16}}>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>A. Order Cancellations</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                Because our items are printed on demand immediately upon order confirmation, orders cannot be canceled or modified once production has begun.
-              </p>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>B. Return &amp; Replacement Policy</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, margin: 0}}>
-                Due to the custom nature of print-on-demand ceramics, <b>we do not accept returns or exchanges for change of mind or incorrect size selection</b>.
-              </p>
-            </div>
-            <div style={{background: 'var(--bg)', padding: 18, borderRadius: 12, border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.05rem', fontWeight: 700, color: 'var(--ink)', marginBottom: 8}}>C. Defective or Damaged Shipments</h3>
-              <p style={{fontSize: '0.9rem', color: 'var(--mute)', lineHeight: 1.6, marginBottom: 8}}>
-                If your order arrives broken, physically damaged during transit, or exhibits a clear manufacturing print defect:
-              </p>
-              <ol style={{paddingLeft: 20, lineHeight: 1.7, color: 'var(--ink)', fontSize: '0.9rem', margin: 0}}>
-                <li>Contact our support team within <b>7 days of delivery</b> at <a href="mailto:support@bm2group.in" style={{color: 'var(--blue)', fontWeight: 600}}>support@bm2group.in</a>.</li>
-                <li>Provide your order number, clear photographs, and an unboxing video showing the shipping label and the damaged/defective item.</li>
-                <li>Upon verification, BM2 Sipware will issue a replacement at no additional charge or process a store credit/refund.</li>
-              </ol>
-            </div>
+          <div className="tm-sub">
+            <h3>B. Return &amp; Replacement Policy</h3>
+            <p>
+              Due to the custom nature of print-on-demand ceramics, <b>we do not accept returns or exchanges for change of mind or incorrect size selection</b>.
+            </p>
           </div>
-        </div>
+          <div className="tm-sub">
+            <h3>C. Defective or Damaged Shipments</h3>
+            <p>
+              If your order arrives broken, physically damaged during transit, or exhibits a clear manufacturing print defect:
+            </p>
+            <ol>
+              <li>Contact our support team within <b>7 days of delivery</b> at <a href="mailto:support@bm2group.in" style={{color: 'var(--blue)', fontWeight: 600}}>support@bm2group.in</a>.</li>
+              <li>Provide your order number, clear photographs, and an unboxing video showing the shipping label and the damaged/defective item.</li>
+              <li>Upon verification, BM2 Sipware will issue a replacement at no additional charge or process a store credit/refund.</li>
+            </ol>
+          </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconAward size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>8. Intellectual Property Rights</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
+        <Row icon={<IconAward size={24} color="var(--blue)" />} num="8." title="Intellectual Property Rights">
+          <p>
             All original artwork, illustrations, graphics, logos, website designs, text, and media published on <a href="https://sipware.bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>sipware.bm2group.in</a> are the exclusive intellectual property of <b>BM2 Group (<a href="https://bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>bm2group.in</a>) / BM2 Sipware</b>.
           </p>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginTop: 12}}>
+          <p>
             You may not copy, reproduce, distribute, modify, create derivative works from, or commercially exploit any content or designs from our store without explicit prior written authorization from BM2 Group.
           </p>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconAlertTriangle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>9. Prohibited Conduct</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 12}}>When using our website and services, you agree not to:</p>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
+        <Row icon={<IconAlertTriangle size={24} color="var(--blue)" />} num="9." title="Prohibited Conduct">
+          <p>When using our website and services, you agree not to:</p>
+          <ul>
             <li>Violate any applicable local, national, or international laws or regulations.</li>
             <li>Attempt to gain unauthorized access to our website servers, user databases, or connected systems.</li>
             <li>Use automated scrapers, bots, or data-gathering tools on our platform.</li>
             <li>Submit false, misleading, or fraudulent contact and payment details.</li>
           </ul>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconClipboard size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>10. Limitation of Liability</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)', marginBottom: 12}}>To the maximum extent permitted by applicable Indian law:</p>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
+        <Row icon={<IconClipboard size={24} color="var(--blue)" />} num="10." title="Limitation of Liability">
+          <p>To the maximum extent permitted by applicable Indian law:</p>
+          <ul>
             <li>BM2 Sipware and BM2 Group provide all products and services on an &quot;as is&quot; and &quot;as available&quot; basis without express or implied warranties of any kind beyond our standard defect replacement commitment.</li>
             <li>In no event shall BM2 Sipware, BM2 Group, its founder, or affiliates be liable for any indirect, incidental, special, or consequential damages resulting from your use of the website or purchased products.</li>
             <li>BM2 Sipware&apos;s total liability for any claim arising out of an order shall not exceed the total amount paid by you for that specific order.</li>
           </ul>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconCheckCircle size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>11. Indemnification</h2>
-          </div>
-          <p style={{lineHeight: 1.7, color: 'var(--ink)'}}>
+        <Row icon={<IconCheckCircle size={24} color="var(--blue)" />} num="11." title="Indemnification">
+          <p>
             You agree to defend, indemnify, and hold harmless BM2 Sipware, BM2 Group, its team, and operating partners from and against any claims, liabilities, damages, losses, or expenses (including legal fees) arising from your violation of these Terms or misuse of our website.
           </p>
-        </div>
+        </Row>
 
-        <div style={{background: '#fff', padding: 32, borderRadius: 'var(--r)', border: '1px solid var(--line)', marginBottom: 24, boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
-            <div style={{width: 40, height: 40, minWidth: 40, flexShrink: 0, background: 'var(--bg)', borderRadius: 10, display: 'grid', placeItems: 'center', border: '1px solid var(--line)'}}>
-              <IconBuilding size={20} color="var(--blue)" />
-            </div>
-            <h2 style={{fontSize: 'clamp(1.1rem, 2.5vw, 1.4rem)', fontWeight: 700, flex: 1, minWidth: 0, wordBreak: 'break-word', lineHeight: 1.3}}>12. Governing Law &amp; Dispute Resolution</h2>
-          </div>
-          <ul style={{paddingLeft: 20, lineHeight: 1.8, color: 'var(--ink)'}}>
+        <Row icon={<IconBuilding size={24} color="var(--blue)" />} num="12." title="Governing Law & Dispute Resolution">
+          <ul>
             <li><b>Governing Law:</b> These Terms shall be governed by and construed in accordance with the laws of India.</li>
             <li><b>Jurisdiction:</b> Any legal action, dispute, or proceeding arising out of or relating to these Terms or your use of BM2 Sipware shall be subject to the exclusive jurisdiction of the competent courts in Haryana, India.</li>
           </ul>
-        </div>
+        </Row>
       </div>
     );
   }

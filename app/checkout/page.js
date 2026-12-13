@@ -88,12 +88,730 @@ function IconAlert({size = 18, color = 'currentColor'}) {
   );
 }
 
-function IconTag({size = 18, color = 'var(--mute)'}) {
+// Header-only icons (no text, used for card title chips)
+function IconPin({size = 18, color = '#fff'}) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-      <line x1="7" y1="7" x2="7.01" y2="7"></line>
+      <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"></path>
+      <circle cx="12" cy="10" r="3"></circle>
     </svg>
+  );
+}
+
+function IconReceipt({size = 18, color = '#fff'}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5 4 2z"></path>
+      <line x1="8" y1="8" x2="16" y2="8"></line>
+      <line x1="8" y1="12" x2="16" y2="12"></line>
+    </svg>
+  );
+}
+
+function IconWallet({size = 18, color = '#fff'}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 7H5a2 2 0 0 1 0-4h13v4z"></path>
+      <path d="M3 5v14a2 2 0 0 0 2 2h15V7"></path>
+      <circle cx="16" cy="14" r="1.2"></circle>
+    </svg>
+  );
+}
+
+// Reusable card header: icon chip + title (same on every card = symmetry)
+function CardHead({icon, children}) {
+  return (
+    <div className="ck-head">
+      <span className="ck-chip">{icon}</span>
+      <h3>{children}</h3>
+    </div>
+  );
+}
+
+// All styling for the checkout page lives here (shared by every state of the page)
+function CheckoutStyles() {
+  return (
+    <style jsx global>{`
+      @keyframes ck-spin {
+        to { transform: rotate(360deg); }
+      }
+
+      @keyframes ck-float {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-8px); }
+      }
+
+      .ck-page,
+      .ck-state,
+      .ck-overlay {
+        --ck-mint: #bff3d4;
+        --ck-deep: #121e4d;
+        --ck-soft: rgba(36, 60, 143, 0.08);
+        --ck-glow: rgba(36, 60, 143, 0.25);
+      }
+
+      /* ───────── Page shell ───────── */
+      .ck-page {
+        position: relative;
+        isolation: isolate;
+        overflow-x: clip;
+      }
+
+      .ck-page::before,
+      .ck-page::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        border-radius: 50%;
+        pointer-events: none;
+        filter: blur(80px);
+      }
+
+      .ck-page::before {
+        width: 420px;
+        height: 420px;
+        left: -160px;
+        top: 260px;
+        background: rgba(191, 243, 212, 0.55);
+      }
+
+      .ck-page::after {
+        width: 380px;
+        height: 380px;
+        right: -140px;
+        bottom: 80px;
+        background: var(--ck-soft);
+      }
+
+      .ck-page .wrap.ck-wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 40px 16px 96px;
+      }
+
+      /* ───────── Title banner (centered) ───────── */
+      .ck-page .ck-title {
+        position: relative;
+        overflow: hidden;
+        text-align: center;
+        margin-bottom: 44px;
+        padding: 56px 24px 52px;
+        border-radius: 40px;
+        color: #fff;
+        background:
+          radial-gradient(800px 360px at 0% 100%, rgba(191, 243, 212, 0.22), transparent 60%),
+          linear-gradient(135deg, var(--ck-deep) 0%, var(--blue) 100%);
+        box-shadow: 0 40px 80px -40px var(--ck-glow);
+      }
+
+      .ck-title::before {
+        content: '';
+        position: absolute;
+        top: -260px;
+        right: -260px;
+        width: 680px;
+        height: 680px;
+        border-radius: 50%;
+        background: repeating-radial-gradient(
+          circle at center,
+          transparent 0 46px,
+          rgba(255, 255, 255, 0.09) 47px 48px
+        );
+        pointer-events: none;
+      }
+
+      .ck-title::after {
+        content: '';
+        position: absolute;
+        left: 7%;
+        bottom: -100px;
+        width: 240px;
+        height: 240px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, rgba(191, 243, 212, 0.5), rgba(191, 243, 212, 0) 70%);
+        filter: blur(6px);
+        animation: ck-float 7s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      .ck-title > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .ck-title h1 {
+        margin: 0 0 12px;
+        font-size: clamp(2.4rem, 6vw, 4rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        color: #fff;
+        text-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+      }
+
+      .ck-title p {
+        margin: 0;
+        font-size: 1.02rem;
+        color: rgba(255, 255, 255, 0.8);
+      }
+
+      /* ───────── Symmetric two-column layout ───────── */
+      .ck-page .ck-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 28px;
+        align-items: stretch;
+      }
+
+      .ck-col {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        min-width: 0;
+      }
+
+      .ck-card {
+        position: relative;
+        background: #fff;
+        padding: 34px 28px 28px;
+        border-radius: 30px;
+        box-shadow:
+          0 34px 64px -38px var(--ck-glow),
+          0 0 0 1px rgba(36, 60, 143, 0.08);
+      }
+
+      /* Coloured top edge on every card */
+      .ck-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 30px;
+        right: 30px;
+        height: 5px;
+        border-radius: 0 0 8px 8px;
+        background: linear-gradient(90deg, var(--blue), var(--ck-mint));
+      }
+
+      .ck-grow {
+        flex: 1;
+      }
+
+      .ck-summary {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 26px;
+      }
+
+      /* Card header: tilted chip, title, trailing line */
+      .ck-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+
+      .ck-head::after {
+        content: '';
+        flex: 1;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgba(36, 60, 143, 0.25), transparent);
+      }
+
+      .ck-head h3 {
+        margin: 0;
+        order: 0;
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .ck-chip {
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        transform: rotate(-6deg);
+        background: linear-gradient(135deg, var(--blue), var(--ck-deep));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 12px 22px -10px var(--ck-glow);
+      }
+
+      /* ───────── Form ───────── */
+      .ck-page .ck-form {
+        display: grid;
+        gap: 14px;
+      }
+
+      .ck-page .ck-form .f2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .ck-page .ck-form input {
+        width: 100%;
+        padding: 14px 16px;
+        font-size: 0.98rem;
+        color: var(--ink);
+        background: #fff;
+        border: 1.5px solid rgba(36, 60, 143, 0.14);
+        border-radius: 16px;
+        outline: none;
+        box-shadow: 0 8px 18px -14px var(--ck-glow);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .ck-page .ck-form input::placeholder {
+        color: var(--mute);
+      }
+
+      .ck-page .ck-form input:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 4px rgba(36, 60, 143, 0.14);
+      }
+
+      /* Mobile with fixed +91 prefix */
+      .ck-page .ck-phone {
+        display: flex;
+        align-items: stretch;
+        min-width: 0;
+        overflow: hidden;
+        background: #fff;
+        border: 1.5px solid rgba(36, 60, 143, 0.14);
+        border-radius: 16px;
+        box-shadow: 0 8px 18px -14px var(--ck-glow);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .ck-page .ck-phone:focus-within {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 4px rgba(36, 60, 143, 0.14);
+      }
+
+      .ck-page .ck-phone span {
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        background: var(--ck-soft);
+        color: var(--ck-deep);
+        font-weight: 800;
+        font-size: 0.92rem;
+      }
+
+      .ck-page .ck-form .ck-phone input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      /* ───────── Option tiles (payment + packaging) ───────── */
+      .ck-opts {
+        display: grid;
+        gap: 12px;
+      }
+
+      .ck-page .ck-opt {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        cursor: pointer;
+        border-radius: 20px;
+        background: #fff;
+        border: 1.5px solid rgba(36, 60, 143, 0.1);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      }
+
+      .ck-page .ck-opt:hover {
+        transform: translateY(-2px);
+        border-color: rgba(36, 60, 143, 0.4);
+        box-shadow: 0 16px 28px -18px var(--ck-glow);
+      }
+
+      .ck-page .ck-opt.on {
+        border-color: var(--blue);
+        background: linear-gradient(100deg, var(--ck-soft) 0%, #fff 75%);
+        box-shadow:
+          0 0 0 4px rgba(36, 60, 143, 0.12),
+          0 18px 30px -20px var(--ck-glow);
+      }
+
+      /* Custom radio / checkbox */
+      .ck-page .ck-opt input {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        margin: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        background: #fff;
+        border: 2px solid rgba(36, 60, 143, 0.3);
+        transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .ck-page .ck-opt input[type='radio'] {
+        border-radius: 50%;
+      }
+
+      .ck-page .ck-opt input[type='checkbox'] {
+        border-radius: 7px;
+      }
+
+      .ck-page .ck-opt input:checked {
+        background: var(--blue);
+        border-color: var(--blue);
+        box-shadow: inset 0 0 0 4px #fff;
+      }
+
+      .ck-page .ck-opt input[type='checkbox']:checked {
+        box-shadow: inset 0 0 0 3px #fff;
+      }
+
+      .ck-ico {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: linear-gradient(160deg, #fff, var(--ck-soft));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 10px 18px -12px var(--ck-glow);
+      }
+
+      .ck-opt-txt {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+
+      .ck-opt-txt b {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--ink);
+      }
+
+      .ck-opt-txt small {
+        font-size: 0.8rem;
+        color: var(--mute);
+        line-height: 1.4;
+      }
+
+      .ck-warn {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: 18px;
+        background: #fef3f2;
+        border: 1.5px solid #fecdca;
+        color: #b42318;
+        font-size: 0.86rem;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+
+      /* ───────── Order summary ───────── */
+      .ck-items {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .ck-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 14px 10px 10px;
+        border-radius: 20px;
+        background: var(--ck-soft);
+      }
+
+      .ck-item-l {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+
+      .ck-item-l img {
+        width: 52px !important;
+        height: 52px !important;
+        border-radius: 15px !important;
+        object-fit: cover;
+        box-shadow: 0 0 0 3px #fff, 0 10px 18px -10px var(--ck-glow);
+      }
+
+      .ck-item-t {
+        min-width: 0;
+      }
+
+      .ck-item-n {
+        font-size: 0.93rem;
+        font-weight: 700;
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .ck-item-q {
+        margin-top: 2px;
+        font-size: 0.8rem;
+        color: var(--mute);
+      }
+
+      .ck-item-p {
+        flex-shrink: 0;
+        font-weight: 800;
+        font-size: 0.95rem;
+        color: var(--ck-deep);
+      }
+
+      .ck-page .ck-lines {
+        display: grid;
+        gap: 12px;
+      }
+
+      .ck-page .ck-lines .line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0;
+        border: 0;
+        font-size: 0.93rem;
+        font-weight: 600;
+      }
+
+      .ck-page .ck-lines .line .k {
+        color: var(--mute);
+      }
+
+      .ck-page .ck-lines .line .v {
+        font-weight: 800;
+        color: var(--ink);
+      }
+
+      /* Total: dark gradient bar */
+      .ck-page .ck-lines .line.tot {
+        align-items: center;
+        margin-top: 8px;
+        padding: 18px 20px;
+        border: 0;
+        border-radius: 20px;
+        background: linear-gradient(135deg, var(--ck-deep), var(--blue));
+        color: #fff;
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        box-shadow: 0 18px 32px -18px var(--ck-glow);
+      }
+
+      .ck-page .ck-lines .line.tot span {
+        color: #fff;
+      }
+
+      /* Pay button */
+      .btn.ck-pay {
+        position: relative;
+        overflow: hidden;
+        display: block;
+        width: 100%;
+        padding: 19px;
+        border: 0;
+        border-radius: 99px;
+        font-size: 1.08rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        color: #fff;
+        background: linear-gradient(135deg, var(--blue) 0%, var(--ck-deep) 100%);
+        box-shadow: 0 24px 40px -20px var(--ck-glow);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .btn.ck-pay::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -60%;
+        width: 40%;
+        transform: skewX(-20deg);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        transition: left 0.6s ease;
+      }
+
+      .btn.ck-pay:hover:not(:disabled) {
+        transform: translateY(-3px);
+        box-shadow: 0 30px 46px -20px var(--ck-glow);
+      }
+
+      .btn.ck-pay:hover:not(:disabled)::after {
+        left: 120%;
+      }
+
+      .btn.ck-pay:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+      }
+
+      .ck-secure {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 16px;
+        padding: 12px 16px;
+        border-radius: 99px;
+        background: var(--ck-soft);
+        color: var(--mute);
+        font-size: 0.82rem;
+        font-weight: 600;
+        text-align: center;
+      }
+
+      /* ───────── Full-screen states ───────── */
+      .ck-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 20px;
+        text-align: center;
+        background:
+          radial-gradient(600px 300px at 50% 0%, rgba(191, 243, 212, 0.45), transparent 70%),
+          rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(6px);
+      }
+
+      .ck-overlay h3 {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .ck-overlay p {
+        margin: 0;
+        max-width: 360px;
+        line-height: 1.5;
+        color: var(--mute);
+      }
+
+      .ck-spinner {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: 5px solid var(--ck-soft);
+        border-top-color: var(--blue);
+        animation: ck-spin 1s linear infinite;
+        box-shadow: 0 0 0 10px rgba(36, 60, 143, 0.06);
+      }
+
+      .wrap.ck-state {
+        padding: 96px 16px;
+        text-align: center;
+      }
+
+      .wrap.ck-state .ck-spinner {
+        margin: 0 auto 28px;
+      }
+
+      .wrap.ck-state h2 {
+        margin: 0 0 10px;
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+
+      .wrap.ck-state h1 {
+        margin: 0 0 12px;
+        font-size: clamp(1.8rem, 5vw, 2.6rem);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+      }
+
+      .wrap.ck-state p {
+        margin: 0 0 26px;
+        color: var(--mute);
+      }
+
+      .wrap.ck-state.ck-narrow {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 72px 16px;
+      }
+
+      .btn.ck-state-btn {
+        padding: 16px 32px;
+        border: 0;
+        border-radius: 99px;
+        font-weight: 800;
+        color: #fff;
+        background: linear-gradient(135deg, var(--blue), var(--ck-deep));
+        box-shadow: 0 22px 36px -18px var(--ck-glow);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .btn.ck-state-btn:hover {
+        transform: translateY(-3px);
+      }
+
+      /* ───────── Responsive ───────── */
+      @media (max-width: 900px) {
+        .ck-page .ck-grid {
+          grid-template-columns: 1fr;
+        }
+        .ck-page .ck-title {
+          border-radius: 32px;
+          padding: 44px 20px 40px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .ck-page .wrap.ck-wrap {
+          padding-top: 24px;
+        }
+        .ck-page .ck-form .f2 {
+          grid-template-columns: 1fr;
+        }
+        .ck-card {
+          padding: 32px 18px 22px;
+          border-radius: 26px;
+        }
+        .ck-page .ck-title {
+          border-radius: 28px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ck-title::after {
+          animation: none;
+        }
+        .ck-page .ck-opt,
+        .btn.ck-pay,
+        .btn.ck-state-btn {
+          transition: none;
+        }
+        .ck-page .ck-opt:hover,
+        .btn.ck-pay:hover:not(:disabled),
+        .btn.ck-state-btn:hover {
+          transform: none;
+        }
+      }
+    `}</style>
   );
 }
 
@@ -148,6 +866,7 @@ export default function Checkout() {
       });
 
       const j = await res.json();
+
       if (!res.ok) {
         setMsg(j.error || 'Could not place order');
         setBusy(false);
@@ -185,35 +904,38 @@ export default function Checkout() {
 
   if (redirecting) {
     return (
-      <div className="wrap" style={{padding: '100px 16px', textAlign: 'center'}}>
-        <div style={{width: 56, height: 56, border: '4px solid var(--line)', borderTopColor: 'var(--blue)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 24px'}} />
-        <h2 style={{fontSize: '1.8rem', fontWeight: 800, marginBottom: 8}}>Payment Successful!</h2>
-        <p style={{color: 'var(--mute)'}}>Generating order confirmation and syncing fulfillment…</p>
-        <style jsx>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <div className="wrap ck-state">
+        <CheckoutStyles />
+        <div className="ck-spinner" />
+        <h2>Payment Successful!</h2>
+        <p>Generating order confirmation and syncing fulfillment…</p>
       </div>
     );
   }
 
   if (!items.length) {
     return (
-      <div className="wrap" style={{padding: '64px 16px', textAlign: 'center', maxWidth: 600}}>
-        <h1 style={{fontSize: 'clamp(1.6rem, 5vw, 2.2rem)', fontWeight: 800, marginBottom: 12}}>Your cart is empty</h1>
-        <p style={{color: 'var(--mute)', marginBottom: 24}}>Explore our original art mugs &amp; custom drinkware collection.</p>
-        <button className="btn" onClick={() => r.push('/shop')}>Browse Products &rarr;</button>
+      <div className="wrap ck-state ck-narrow">
+        <CheckoutStyles />
+        <h1>Your cart is empty</h1>
+        <p>Explore our original art mugs &amp; custom drinkware collection.</p>
+        <button className="btn ck-state-btn" onClick={() => r.push('/shop')}>Browse Products &rarr;</button>
       </div>
     );
   }
 
+  const codBlocked = mode === 'cod' && count > 2;
+
   return (
     <>
       <Script src="https://checkout.razorpay.com/v1/checkout.js" />
+      <CheckoutStyles />
 
       {busy && (
-        <div style={{position: 'fixed', inset: 0, background: 'rgba(255,255,255,0.92)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, textAlign: 'center', padding: 20}}>
-          <div style={{width: 56, height: 56, border: '4px solid var(--line)', borderTopColor: 'var(--blue)', borderRadius: '50%', animation: 'spin 1s linear infinite'}} />
-          <h3 style={{fontSize: '1.4rem', fontWeight: 800}}>Processing your order &amp; payment…</h3>
-          <p style={{color: 'var(--mute)', maxWidth: 360, lineHeight: 1.5}}>Please do not refresh or close this window while we secure your order.</p>
-          <style jsx>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        <div className="ck-overlay">
+          <div className="ck-spinner" />
+          <h3>Processing your order &amp; payment…</h3>
+          <p>Please do not refresh or close this window while we secure your order.</p>
         </div>
       )}
 
@@ -225,381 +947,261 @@ export default function Checkout() {
         {INDIAN_STATES.map(s => <option key={s} value={s} />)}
       </datalist>
 
-      <div className="wrap checkout-container" style={{padding: '36px 16px 64px 16px'}}>
+      <div className="ck-page">
+        <div className="wrap checkout-container ck-wrap">
 
-        {/* Page Title Header */}
-        <div style={{marginBottom: 28}}>
-          <h1 style={{fontSize: 'clamp(1.8rem, 5vw, 2.4rem)', fontWeight: 800, marginBottom: 6}}>Checkout</h1>
-          <p style={{color: 'var(--mute)', fontSize: '0.95rem'}}>Fast checkout &bull; Instant dispatch across India</p>
-        </div>
+          {/* Page Title Header (centered) */}
+          <div className="ck-title">
+            <h1>Checkout</h1>
+            <p>Fast checkout &bull; Instant dispatch across India</p>
+          </div>
 
-        {/* 2-Column Responsive Equal-Height Layout */}
-        <form onSubmit={place} className="two" style={{alignItems: 'stretch'}}>
+          {/* Symmetric 2-column equal-height layout */}
+          <form onSubmit={place} className="ck-grid">
 
-          {/* LEFT COLUMN: Address Form + Payment Method Options */}
-          <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
+            {/* LEFT COLUMN */}
+            <div className="ck-col">
 
-            {/* Contact & Shipping Address Card */}
-            <div className="box" style={{border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.15rem', fontWeight: 800, marginBottom: 18}}>
-                Contact &amp; Shipping Address
-              </h3>
+              {/* Contact & Shipping Address */}
+              <div className="ck-card">
+                <CardHead icon={<IconPin />}>Contact &amp; Shipping Address</CardHead>
 
-              <div className="form">
-                <input
-                  required
-                  placeholder="Full name"
-                  value={f.name}
-                  onChange={set('name')}
-                />
-
-                <div className="f2">
+                <div className="form ck-form">
                   <input
                     required
-                    type="email"
-                    placeholder="Email address"
-                    value={f.email}
-                    onChange={set('email')}
+                    placeholder="Full name"
+                    value={f.name}
+                    onChange={set('name')}
                   />
 
-                  {/* Mobile Input with fixed +91 prefix */}
-                  <div style={{display: 'flex', alignItems: 'center', border: '1px solid var(--line)', borderRadius: 12, background: '#fff', overflow: 'hidden'}}>
-                    <span style={{padding: '0 12px', background: 'var(--bg)', borderRight: '1px solid var(--line)', fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', height: 46, display: 'flex', alignItems: 'center', flexShrink: 0}}>
-                      +91
-                    </span>
+                  <div className="f2">
                     <input
                       required
-                      type="tel"
-                      pattern="[0-9]{10}"
-                      maxLength={10}
-                      placeholder="Mobile (10 digits)"
-                      value={f.phone}
-                      onChange={e => setF({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
-                      style={{border: 'none', borderRadius: 0, outline: 'none', flex: 1, padding: '12px 14px'}}
+                      type="email"
+                      placeholder="Email address"
+                      value={f.email}
+                      onChange={set('email')}
+                    />
+
+                    {/* Mobile Input with fixed +91 prefix */}
+                    <div className="ck-phone">
+                      <span>+91</span>
+                      <input
+                        required
+                        type="tel"
+                        pattern="[0-9]{10}"
+                        maxLength={10}
+                        placeholder="Mobile (10 digits)"
+                        value={f.phone}
+                        onChange={e => setF({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
+                      />
+                    </div>
+                  </div>
+
+                  <input
+                    required
+                    placeholder="Address line 1 (House No, Building, Street)"
+                    value={f.line1}
+                    onChange={set('line1')}
+                  />
+
+                  <input
+                    placeholder="Address line 2 (Area, Landmark - optional)"
+                    value={f.line2}
+                    onChange={set('line2')}
+                  />
+
+                  {/* City and State Autocomplete */}
+                  <div className="f2">
+                    <input
+                      required
+                      list="indian-cities"
+                      placeholder="City"
+                      value={f.city}
+                      onChange={set('city')}
+                    />
+
+                    <input
+                      required
+                      list="indian-states"
+                      placeholder="State"
+                      value={f.state}
+                      onChange={set('state')}
                     />
                   </div>
-                </div>
-
-                <input
-                  required
-                  placeholder="Address line 1 (House No, Building, Street)"
-                  value={f.line1}
-                  onChange={set('line1')}
-                />
-
-                <input
-                  placeholder="Address line 2 (Area, Landmark - optional)"
-                  value={f.line2}
-                  onChange={set('line2')}
-                />
-
-                {/* City and State Autocomplete */}
-                <div className="f2">
-                  <input
-                    required
-                    list="indian-cities"
-                    placeholder="City"
-                    value={f.city}
-                    onChange={set('city')}
-                  />
 
                   <input
                     required
-                    list="indian-states"
-                    placeholder="State"
-                    value={f.state}
-                    onChange={set('state')}
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    placeholder="Pincode (6 digits)"
+                    value={f.pincode}
+                    onChange={e => setF({...f, pincode: e.target.value.replace(/\D/g, '').slice(0, 6)})}
                   />
                 </div>
-
-                <input
-                  required
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  placeholder="Pincode (6 digits)"
-                  value={f.pincode}
-                  onChange={e => setF({...f, pincode: e.target.value.replace(/\D/g, '').slice(0, 6)})}
-                />
-              </div>
-            </div>
-
-            {/* Payment Method Option Selector (Under Address in Left Column) */}
-            <div className="box" style={{border: '1px solid var(--line)', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
-              <h3 style={{fontSize: '1.15rem', fontWeight: 800, marginBottom: 16}}>
-                Payment Method
-              </h3>
-
-              <div style={{display: 'grid', gap: 10}}>
-
-                {/* Prepaid Option */}
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '14px',
-                    border: mode === 'online' ? '2px solid var(--blue)' : '1px solid var(--line)',
-                    borderRadius: 14,
-                    background: mode === 'online' ? 'rgba(36, 60, 143, 0.04)' : '#fff',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMode"
-                    checked={mode === 'online'}
-                    onChange={() => setMode('online')}
-                    style={{width: 18, height: 18, accentColor: 'var(--blue)', cursor: 'pointer', flexShrink: 0}}
-                  />
-                  <div style={{width: 36, height: 36, borderRadius: 10, background: 'rgba(36, 60, 143, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-                    <IconCreditCard size={18} color="var(--blue)" />
-                  </div>
-                  <div style={{flex: 1}}>
-                    <div style={{fontWeight: 700, fontSize: '0.92rem', color: 'var(--ink)'}}>
-                      Pay Online (Prepaid)
-                    </div>
-                    <div style={{fontSize: '0.8rem', color: 'var(--mute)', lineHeight: 1.3, marginTop: 2}}>
-                      UPI, Cards, Netbanking
-                    </div>
-                  </div>
-                </label>
-
-                {/* COD Option */}
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12,
-                    padding: '14px',
-                    border: mode === 'cod' ? '2px solid var(--blue)' : '1px solid var(--line)',
-                    borderRadius: 14,
-                    background: mode === 'cod' ? 'rgba(36, 60, 143, 0.04)' : '#fff',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMode"
-                    checked={mode === 'cod'}
-                    onChange={() => setMode('cod')}
-                    style={{width: 18, height: 18, accentColor: 'var(--blue)', cursor: 'pointer', flexShrink: 0}}
-                  />
-                  <div style={{width: 36, height: 36, borderRadius: 10, background: 'rgba(36, 60, 143, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-                    <IconCash size={18} color="var(--blue)" />
-                  </div>
-                  <div style={{flex: 1}}>
-                    <div style={{fontWeight: 700, fontSize: '0.92rem', color: 'var(--ink)'}}>
-                      Cash on Delivery (COD)
-                    </div>
-                    <div style={{fontSize: '0.8rem', color: 'var(--mute)', lineHeight: 1.3, marginTop: 2}}>
-                      Pay cash upon delivery
-                    </div>
-                  </div>
-                </label>
-
               </div>
 
-              {/* COD Item Count Limit Warning */}
-              {mode === 'cod' && count > 2 && (
-                <div style={{marginTop: 14, padding: '12px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 12, color: '#DC2626', fontSize: '0.85rem', fontWeight: 600, lineHeight: 1.5}}>
-                  <IconAlert size={18} color="#DC2626" /> Cash on Delivery (COD) is available for up to 2 items only. Please select Online (Prepaid) for orders with 3 or more items.
+              {/* Payment Method */}
+              <div className="ck-card ck-grow">
+                <CardHead icon={<IconWallet />}>Payment Method</CardHead>
+
+                <div className="ck-opts">
+
+                  {/* Prepaid Option */}
+                  <label className={'ck-opt' + (mode === 'online' ? ' on' : '')}>
+                    <input
+                      type="radio"
+                      name="paymentMode"
+                      checked={mode === 'online'}
+                      onChange={() => setMode('online')}
+                    />
+                    <span className="ck-ico"><IconCreditCard size={18} color="var(--blue)" /></span>
+                    <span className="ck-opt-txt">
+                      <b>Pay Online (Prepaid)</b>
+                      <small>UPI, Cards, Netbanking</small>
+                    </span>
+                  </label>
+
+                  {/* COD Option */}
+                  <label className={'ck-opt' + (mode === 'cod' ? ' on' : '')}>
+                    <input
+                      type="radio"
+                      name="paymentMode"
+                      checked={mode === 'cod'}
+                      onChange={() => setMode('cod')}
+                    />
+                    <span className="ck-ico"><IconCash size={18} color="var(--blue)" /></span>
+                    <span className="ck-opt-txt">
+                      <b>Cash on Delivery (COD)</b>
+                      <small>Pay cash upon delivery</small>
+                    </span>
+                  </label>
+
                 </div>
-              )}
+
+                {/* COD Item Count Limit Warning */}
+                {codBlocked && (
+                  <div className="ck-warn">
+                    <IconAlert size={18} color="#DC2626" /> Cash on Delivery (COD) is available for up to 2 items only. Please select Online (Prepaid) for orders with 3 or more items.
+                  </div>
+                )}
+              </div>
+
             </div>
 
-          </div>
+            {/* RIGHT COLUMN */}
+            <div className="ck-col">
 
-          {/* RIGHT COLUMN: Packaging, Order Summary & Pay CTA Button */}
-          <div style={{display: 'flex', flexDirection: 'column', gap: 20}}>
+              {/* Packaging Preference */}
+              <div className="ck-card">
+                <CardHead icon={<IconGift size={18} color="#fff" />}>Packaging Preference</CardHead>
 
-            {/* Packaging Preference Card (Top Right) */}
-            <div className="box" style={{border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.15rem', fontWeight: 800, marginBottom: 14}}>
-                Packaging Preference
-              </h3>
+                <label className={'ck-opt' + (giftPackaging ? ' on' : '')}>
+                  <input
+                    type="checkbox"
+                    checked={giftPackaging}
+                    onChange={handleGiftToggle}
+                  />
+                  <span className="ck-ico"><IconGift size={18} color="var(--blue)" /></span>
+                  <span className="ck-opt-txt">
+                    <b>Custom Gift Packaging (+{inr(GIFT_PACKAGING_PER_UNIT)} / product)</b>
+                    <small>Individually wrapped in vibrant festival gift paper.</small>
+                  </span>
+                </label>
+              </div>
 
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '14px 16px',
-                  border: giftPackaging ? '2px solid var(--blue)' : '1px solid var(--line)',
-                  borderRadius: 14,
-                  background: giftPackaging ? 'rgba(36, 60, 143, 0.04)' : '#fff',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={giftPackaging}
-                  onChange={handleGiftToggle}
-                  style={{width: 18, height: 18, accentColor: 'var(--blue)', cursor: 'pointer', flexShrink: 0}}
-                />
-                <div style={{display: 'flex', alignItems: 'center', gap: 10, flex: 1}}>
-                  <div style={{width: 36, height: 36, borderRadius: 10, background: 'rgba(36,60,143,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-                    <IconGift size={18} color="var(--blue)" />
-                  </div>
-                  <div>
-                    <div style={{fontWeight: 700, fontSize: '0.92rem', color: 'var(--ink)'}}>
-                      Custom Gift Packaging (+{inr(GIFT_PACKAGING_PER_UNIT)} / product)
-                    </div>
-                    <div style={{fontSize: '0.8rem', color: 'var(--mute)', lineHeight: 1.3, marginTop: 2}}>
-                      Individually wrapped in vibrant festival gift paper.
-                    </div>
-                  </div>
-                </div>
-              </label>
-            </div>
+              {/* Order Summary + Pay CTA */}
+              <div className="ck-card ck-grow ck-summary">
+                <div>
+                  <CardHead icon={<IconReceipt />}>Order Summary</CardHead>
 
-            {/* Order Summary Card + Action CTA (Bottom Right) */}
-            <div className="box" style={{border: '1px solid var(--line)', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between'}}>
-              <div>
-                <h3 style={{fontSize: '1.15rem', fontWeight: 800, marginBottom: 16}}>
-                  Order Summary
-                </h3>
-
-                {/* Cart Items List */}
-                <div style={{display: 'grid', gap: 10, marginBottom: 16}}>
-                  {items.map(i => (
-                    <div
-                      key={i.cartKey || i.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        padding: '10px 12px',
-                        background: 'var(--bg)',
-                        borderRadius: 12,
-                        border: '1px solid var(--line)',
-                        width: '100%',
-                        minWidth: 0,
-                        boxSizing: 'border-box'
-                      }}
-                    >
-                      <div style={{display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1}}>
-                        {i.image && (
-                          <Img
-                            src={i.image}
-                            alt={i.name}
-                            style={{width: 40, height: 40, objectFit: 'cover', borderRadius: 8, flexShrink: 0}}
-                          />
-                        )}
-                        <div style={{minWidth: 0, flex: 1}}>
-                          <div
-                            style={{
-                              fontWeight: 700,
-                              fontSize: '0.86rem',
-                              color: 'var(--ink)',
-                              textOverflow: 'ellipsis',
-                              overflow: 'hidden',
-                              whiteSpace: 'nowrap',
-                              width: '100%'
-                            }}
-                          >
-                            {i.name}
-                          </div>
-                          <div style={{fontSize: '0.78rem', color: 'var(--mute)'}}>
-                            Qty: {i.qty}
+                  {/* Cart Items List */}
+                  <div className="ck-items">
+                    {items.map(i => (
+                      <div key={i.cartKey || i.id} className="ck-item">
+                        <div className="ck-item-l">
+                          {i.image && (
+                            <Img
+                              src={i.image}
+                              alt={i.name}
+                              style={{width: 40, height: 40, objectFit: 'cover', borderRadius: 8, flexShrink: 0}}
+                            />
+                          )}
+                          <div className="ck-item-t">
+                            <div className="ck-item-n">{i.name}</div>
+                            <div className="ck-item-q">Qty: {i.qty}</div>
                           </div>
                         </div>
+                        <div className="ck-item-p">{inr(i.price * i.qty)}</div>
                       </div>
-                      <div style={{fontWeight: 800, fontSize: '0.9rem', color: 'var(--ink)', flexShrink: 0, marginLeft: 4}}>
-                        {inr(i.price * i.qty)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Price Breakdown */}
-                <div style={{display: 'grid', gap: 8, fontSize: '0.88rem', color: 'var(--ink)', borderTop: '1px solid var(--line)', paddingTop: 14}}>
-                  <div className="line">
-                    <span style={{color: 'var(--mute)'}}>Item Total</span>
-                    <span style={{fontWeight: 600}}>{inr(subtotal)}</span>
+                    ))}
                   </div>
 
-                  <div className="line">
-                    <span style={{color: 'var(--mute)'}}>Delivery Fee</span>
-                    <span style={{fontWeight: 600}}>{inr(deliveryFee)}</span>
-                  </div>
-
-                  <div className="line">
-                    <span style={{color: 'var(--mute)'}}>Handling Charge</span>
-                    <span style={{fontWeight: 600}}>
-                      {mode === 'cod' ? (
-                        <span>{inr(handlingFee)}</span>
-                      ) : (
-                        <>
-                          <s style={{color: 'var(--mute)', marginRight: 6}}>{inr((count || 1) * HANDLING_FEE_PER_UNIT)}</s>
-                          <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-
-                  {giftPackaging && (
+                  {/* Price Breakdown */}
+                  <div className="ck-lines">
                     <div className="line">
-                      <span style={{color: 'var(--mute)'}}>Gift Packaging ({inr(GIFT_PACKAGING_PER_UNIT)} / prod)</span>
-                      <span style={{fontWeight: 600}}>{inr(giftFee)}</span>
+                      <span className="k">Item Total</span>
+                      <span className="v">{inr(subtotal)}</span>
                     </div>
-                  )}
 
-                  <div
-                    className="line tot"
-                    style={{
-                      fontSize: '1.25rem',
-                      fontWeight: 800,
-                      color: 'var(--ink)',
-                      borderTop: '2px solid var(--line)',
-                      marginTop: 6,
-                      paddingTop: 10,
-                      marginBottom: 16
-                    }}
+                    <div className="line">
+                      <span className="k">Delivery Fee</span>
+                      <span className="v">{inr(deliveryFee)}</span>
+                    </div>
+
+                    <div className="line">
+                      <span className="k">Handling Charge</span>
+                      <span className="v">
+                        {mode === 'cod' ? (
+                          <span>{inr(handlingFee)}</span>
+                        ) : (
+                          <>
+                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr((count || 1) * HANDLING_FEE_PER_UNIT)}</s>
+                            <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    {giftPackaging && (
+                      <div className="line">
+                        <span className="k">Gift Packaging ({inr(GIFT_PACKAGING_PER_UNIT)} / prod)</span>
+                        <span className="v">{inr(giftFee)}</span>
+                      </div>
+                    )}
+
+                    <div className="line tot ck-total">
+                      <span>Total Amount</span>
+                      <span>{inr(total)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Submit CTA Button & Security Badge */}
+                <div>
+                  <button
+                    type="submit"
+                    className="btn ck-pay"
+                    disabled={busy || codBlocked}
                   >
-                    <span>Total Amount</span>
-                    <span style={{color: 'var(--blue)'}}>{inr(total)}</span>
+                    {busy
+                      ? 'Processing…'
+                      : mode === 'cod'
+                      ? `Place COD Order (${inr(total)})`
+                      : `Pay ${inr(total)}`}
+                  </button>
+
+                  <div className="ck-secure">
+                    <IconShieldCheck size={16} color="var(--blue)" />
+                    <span>100% RBI-Compliant &amp; Secure Checkout</span>
                   </div>
                 </div>
               </div>
 
-              {/* Submit CTA Button & Security Badge inside Order Summary Card */}
-              <div>
-                <button
-                  type="submit"
-                  className="btn"
-                  disabled={busy || (mode === 'cod' && count > 2)}
-                  style={{
-                    width: '100%',
-                    padding: '16px',
-                    fontSize: '1.05rem',
-                    fontWeight: 800,
-                    borderRadius: 14,
-                    boxShadow: '0 6px 20px rgba(36,60,143,0.3)',
-                    opacity: (mode === 'cod' && count > 2) ? 0.6 : 1,
-                    cursor: (mode === 'cod' && count > 2) ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {busy
-                    ? 'Processing…'
-                    : mode === 'cod'
-                    ? `Place COD Order (${inr(total)})`
-                    : `Pay ${inr(total)}`}
-                </button>
-
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12, fontSize: '0.78rem', color: 'var(--mute)'}}>
-                  <IconShieldCheck size={16} color="var(--blue)" />
-                  <span>100% RBI-Compliant &amp; Secure Checkout</span>
-                </div>
-              </div>
             </div>
 
-          </div>
-
-        </form>
+          </form>
+        </div>
       </div>
     </>
   );

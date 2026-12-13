@@ -1,130 +1,497 @@
 'use client';
 
-import ProductCard from '@/components/ProductCard';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
-const OFFERS = [
-  {
-    id: 'official',
-    title: 'Official Generic Discount',
-    emoji: '🏷️',
-    value: '5% OFF',
-    gradient: '#6366f1, #4f46e5',
-    detail: 'Flat 5% OFF on every product in the store. Applied automatically — the moment you add to cart, the price drops. No code, no minimum spend.',
-  },
-  {
-    id: 'ongoing',
-    title: 'Ongoing Sale Discount',
-    emoji: '🔥',
-    value: 'Up to 15% OFF',
-    gradient: '#f97316, #ef4444',
-    detail: 'Site-wide sale in progress. Eligible products show a slashed compare price with the sale price live on the card. Auto-applied at checkout.',
-  },
-  {
-    id: 'early-bird',
-    title: 'Early Bird Cashback',
-    emoji: '🐦',
-    value: '10% Cashback',
-    gradient: '#a855f7, #ec4899',
-    detail: 'Grab a new launch within 48 hours and earn 10% cashback into your wallet after delivery. Spend it on your next order.',
-  },
-  {
-    id: 'prepaid',
-    title: 'Prepaid Order Discount',
-    emoji: '💳',
-    value: '3% OFF',
-    gradient: '#10b981, #0891b2',
-    detail: 'Pay online — UPI, Card, or Wallet — and an extra 3% OFF lands automatically at checkout. Prepaid only, no code needed.',
-  },
-];
-
-const gradientMap = {
-  official: 'linear-gradient(135deg, #6366f1, #4f46e5)',
-  ongoing: 'linear-gradient(135deg, #f97316, #ef4444)',
-  'early-bird': 'linear-gradient(135deg, #a855f7, #ec4899)',
-  prepaid: 'linear-gradient(135deg, #10b981, #0891b2)',
-};
-
 export default function DealsPage() {
+  const [config, setConfig] = useState({
+    gen_discount: 30,
+    sale_discount: 70,
+    bulk_discount: 10,
+    sale_title: 'Christmas Special'
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/globalConfigs')
+      .then(r => r.json())
+      .then(data => {
+        if (data) {
+          setConfig({
+            gen_discount: data.gen_discount ?? 30,
+            sale_discount: data.sale_discount ?? 70,
+            bulk_discount: data.bulk_discount ?? 10,
+            sale_title: data.sale_title || 'Christmas Special'
+          });
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const OFFERS = [
+    {
+      id: 'store',
+      title: 'Store Discount',
+      emoji: '🏷️',
+      value: `₹${config.gen_discount} OFF`,
+      gradient: 'linear-gradient(135deg, #243c8f, #3b5bdb)',
+      glow: 'rgba(36, 60, 143, 0.2)',
+      detail: 'Enjoy an automatic discount on your purchase.',
+    },
+    {
+      id: 'christmas',
+      title: config.sale_title || 'Christmas Special',
+      emoji: '🎄',
+      value: `₹${config.sale_discount} OFF`,
+      gradient: 'linear-gradient(135deg, #f97316, #ef4444)',
+      glow: 'rgba(249, 115, 22, 0.2)',
+      detail: 'Celebrate the season with extra savings across the store.',
+    },
+    {
+      id: 'bulk',
+      title: 'Bulk Order Savings',
+      emoji: '📦',
+      value: `₹${config.bulk_discount} OFF`,
+      gradient: 'linear-gradient(135deg, #a855f7, #ec4899)',
+      glow: 'rgba(168, 85, 247, 0.2)',
+      detail: 'Buy two or more of the same product and enjoy extra savings on each additional unit.',
+    },
+  ];
+
   return (
-    <div className="wrap" style={{padding: '40px 20px 100px 20px', maxWidth: 1200, background: '#fafafa', minHeight: '100vh'}}>
-      <div style={{borderRadius: 32, padding: '56px 32px', marginBottom: 56, position: 'relative', overflow: 'hidden', boxShadow: '0 20px 60px rgba(99,102,241,0.18)'}}>
-        <div style={{position: 'absolute', top: -40, right: -40, width: 200, height: 200, background: 'rgba(99,102,241,0.15)', borderRadius: '50%', filter: 'blur(40px)'}} />
-        <div style={{position: 'relative', zIndex: 2, maxWidth: 700}}>
-          <span style={{background: 'rgba(255,255,255,0.9)', color: '#4f46e5', padding: '8px 18px', borderRadius: 99, fontSize: '0.8rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.1em', boxShadow: '0 4px 12px rgba(99,102,241,0.2)'}}>
-            Offers and Savings Guide
+    <div className="deals-root">
+      {/* ===== HERO ===== */}
+      <section className="deals-hero">
+        <div className="wrap deals-hero-inner">
+          <span className="deals-eyebrow">
+            <i className="deals-eyebrow-line" />
+            Offers &amp; Savings
           </span>
-          <h1 style={{fontSize: 'clamp(2.4rem, 6vw, 4rem)', fontWeight: 900, margin: '18px 0 14px', letterSpacing: '-.03em', lineHeight: 1.1, background: 'linear-gradient(135deg, #111827 0%, #4f46e5 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', display: 'inline-block'}}>
-            Every Offer Auto-Applied
+          <h1 className="deals-hero-title">
+            More Joy. <span style={{ whiteSpace: 'nowrap' }}>More Savings.</span>
           </h1>
-          <p style={{fontSize: '1.15rem', color: '#4b5563', lineHeight: 1.8, maxWidth: 560, margin: 0}}>
-            No codes. No clipping. All five offers work on every product in the store and apply automatically at checkout. Stack what you can, save more.
+          <p className="deals-hero-sub">
+            Enjoy exclusive savings on your favourite products. All eligible discounts are applied automatically at checkout. No coupon codes needed.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="deals-grid" style={{display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 22, marginBottom: 70}}>
-        {OFFERS.map(offer => (
+      {/* ===== OFFER ROWS (timeline style) ===== */}
+      <section className="wrap deals-rows">
+        {OFFERS.map((offer, i) => (
           <div
             key={offer.id}
-            style={{
-              background: '#fff',
-              borderRadius: 24,
-              padding: '30px 24px',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.06)',
-              border: '1px solid rgba(0,0,0,0.04)',
-              position: 'relative',
-              overflow: 'hidden',
-              transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
+            className="deals-row"
+            style={{ '--g': offer.gradient, '--c': offer.glow }}
           >
-            <div style={{position: 'absolute', top: -24, right: -24, width: 90, height: 90, background: gradientMap[offer.id], borderRadius: '50%', opacity: 0.18, filter: 'blur(20px)', zIndex: 0}} />
-            <div style={{position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16}}>
-              <span style={{fontSize: '2.2rem'}}>{offer.emoji}</span>
-              <span style={{fontSize: '1.9rem', fontWeight: 900, color: '#111827', whiteSpace: 'nowrap'}}>{offer.value}</span>
+            <div className="deals-row-num">{String(i + 1).padStart(2, '0')}</div>
+
+            <div className="deals-row-rail">
+              <span className="deals-row-dot" />
             </div>
-            <h3 style={{fontSize: '1.15rem', fontWeight: 800, color: '#111827', margin: '0 0 12px', lineHeight: 1.3}}>{offer.title}</h3>
-            <p style={{color: '#6b7280', fontSize: '0.95rem', lineHeight: 1.7, margin: '0 0 20px', flex: 1}}>{offer.detail}</p>
-            <div style={{marginTop: 'auto', paddingTop: 14, borderTop: '1px solid #f3f4f6', fontSize: '0.78rem', fontWeight: 800, color: '#111827', textTransform: 'uppercase', letterSpacing: '.08em'}}>
-              Works on all products
+
+            <div className="deals-row-body">
+              <div className="deals-row-left">
+                <span className="deals-row-emoji">{offer.emoji}</span>
+                <div>
+                  <h3 className="deals-row-title">{offer.title}</h3>
+                  <div className="deals-row-tag">Applied automatically</div>
+                </div>
+              </div>
+              <p className="deals-row-detail">{offer.detail}</p>
+            </div>
+
+            <div className="deals-row-value">
+              <span className="deals-row-value-text">{loading ? '...' : offer.value}</span>
             </div>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div style={{background: 'linear-gradient(135deg, #111827 0%, #1f2937 100%)', color: '#fff', borderRadius: 32, padding: '48px 32px', boxShadow: '0 25px 80px rgba(17,24,39,0.35)'}}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, flexWrap: 'wrap'}}>
-          <span style={{fontSize: '2.4rem'}}>📦</span>
-          <h2 style={{fontSize: '1.7rem', fontWeight: 900, margin: 0, letterSpacing: '-.02em'}}>Bulk Order Guide</h2>
-        </div>
-        <p style={{color: '#cbd5e1', fontSize: '1.05rem', lineHeight: 1.8, maxWidth: 620, marginBottom: 32}}>
-          Attach two or more units of the same product to your cart and bulk pricing applies automatically per unit. No code, no minimum — the more you stack, the deeper the discount.
-        </p>
-        <div style={{display: 'grid', gap: 14, marginBottom: 30}}>
-          {[
-            { label: '1 unit', value: 'Standard price', desc: 'No bulk discount applied' },
-            { label: '2+ units', value: 'Bulk pricing per unit', desc: 'Automatic discount on each extra unit' },
-            { label: 'Same SKU only', value: 'Per product basis', desc: 'Bulk applies to identical items, not mixed cart' },
-          ].map(item => (
-            <div key={item.label} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.12)', fontSize: '0.95rem'}}>
-              <div>
-                <div style={{fontWeight: 800, color: '#fff', marginBottom: 2}}>{item.label}</div>
-                <div style={{fontSize: '0.85rem', color: '#94a3b8'}}>{item.desc}</div>
-              </div>
-              <span style={{fontWeight: 800, color: '#60a5fa'}}>{item.value}</span>
+      {/* ===== BULK GUIDE BAND ===== */}
+      <section className="wrap deals-bulk-section">
+        <div className="deals-bulk-card">
+          <div className="deals-band-head">
+            <div className="deals-bulk-icon-wrapper">
+              <span className="deals-band-emoji">📦</span>
             </div>
-          ))}
+            <div>
+              <h2 className="deals-band-title">Bulk Order Guide</h2>
+              <p className="deals-band-sub">
+                Add two or more units of the same product to your cart and bulk pricing applies automatically per unit based on database configurations.
+              </p>
+            </div>
+          </div>
+
+          {/* 3 cards grid layout matching the design */}
+          <div className="deals-guide-grid">
+            {/* Card 1: 1 unit */}
+            <div className="deals-guide-card">
+              <div className="deals-guide-card-top">
+                <span className="deals-guide-qty">1 unit</span>
+                <span className="deals-guide-badge">Standard price</span>
+              </div>
+              <p className="deals-guide-desc">No bulk discount applied</p>
+            </div>
+
+            {/* Card 2: 2+ units */}
+            <div className="deals-guide-card">
+              <div className="deals-guide-card-top">
+                <span className="deals-guide-qty">2+ units</span>
+                <span className="deals-guide-badge">
+                  Bulk rebate: ₹{config.bulk_discount}
+                </span>
+              </div>
+              <p className="deals-guide-desc">Automatic discount on each extra unit</p>
+            </div>
+
+            {/* Card 3: Same SKU only */}
+            <div className="deals-guide-card">
+              <div className="deals-guide-card-top">
+                <span className="deals-guide-qty">Same SKU only</span>
+                <span className="deals-guide-badge deals-guide-badge-wrap">Per product basis</span>
+              </div>
+              <p className="deals-guide-desc">Bulk applies to identical items, not mixed cart</p>
+            </div>
+          </div>
+
+          <div className="deals-bulk-footer" style={{ marginTop: 32 }}>
+            <Link href="/shop" className="deals-cta-link">
+              Start Shopping <span className="deals-cta-arrow">→</span>
+            </Link>
+          </div>
         </div>
-        <Link href="/shop" style={{display: 'inline-flex', alignItems: 'center', gap: 8, background: '#fff', color: '#111827', padding: '12px 26px', borderRadius: 14, fontWeight: 900, textDecoration: 'none', boxShadow: '0 8px 24px rgba(0,0,0,0.25)', transition: 'transform 0.2s ease'}}>
-          Start Shopping <span style={{fontSize: '1.2rem'}}>→</span>
-        </Link>
-      </div>
+      </section>
 
       <style jsx>{`
+        .deals-root {
+          background: var(--bg, #F6F6F3);
+          min-height: 100vh;
+          color: var(--ink, #0f172a);
+          overflow-x: hidden;
+        }
+
+        /* HERO */
+        .deals-hero {
+          position: relative;
+          padding: 56px 0 40px;
+          background: var(--bg, #F6F6F3);
+          display: block;
+        }
+        .deals-hero-inner { position: relative; z-index: 2; }
+        .deals-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 12px;
+          font-size: 0.78rem;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.18em;
+          color: var(--blue, #243c8f);
+          background: rgba(36, 60, 143, 0.06);
+          padding: 6px 14px;
+          border-radius: 99px;
+          border: 1px solid rgba(36, 60, 143, 0.12);
+        }
+        .deals-eyebrow-line {
+          display: inline-block;
+          width: 24px;
+          height: 2px;
+          background: var(--blue, #243c8f);
+        }
+        .deals-hero-title {
+          font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+          font-weight: 900;
+          line-height: 1.15;
+          letter-spacing: -0.03em;
+          margin: 18px 0 16px;
+          max-width: 900px;
+          color: var(--ink, #0f172a);
+        }
+        .deals-hero-sub {
+          font-size: 1.05rem;
+          line-height: 1.65;
+          color: var(--mute, #64748b);
+          max-width: 680px;
+          margin: 0;
+          font-weight: 450;
+        }
+
+        /* ROWS — timeline */
+        .deals-rows {
+          padding-top: 36px;
+          padding-bottom: 72px;
+        }
+        .deals-row {
+          display: grid;
+          grid-template-columns: 130px 36px 1fr auto;
+          align-items: stretch;
+          column-gap: 20px;
+          border-bottom: 1px solid var(--line, #e2e8f0);
+          transition: background 0.3s ease;
+        }
+        .deals-row:last-child { border-bottom: none; }
+        .deals-row:hover { background: linear-gradient(90deg, var(--c), transparent 55%); }
+
+        /* big outlined number */
+        .deals-row-num {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          font-size: clamp(3.4rem, 6vw, 5rem);
+          font-weight: 900;
+          line-height: 1;
+          letter-spacing: -0.05em;
+          color: transparent;
+          -webkit-text-stroke: 1.5px #cbd5e1;
+          transition: -webkit-text-stroke-color 0.3s ease, transform 0.35s cubic-bezier(.2,.8,.2,1);
+          user-select: none;
+        }
+        .deals-row:hover .deals-row-num {
+          background: var(--g);
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-stroke: 1.5px transparent;
+          transform: translateX(-4px);
+        }
+
+        /* rail + dot */
+        .deals-row-rail {
+          position: relative;
+        }
+        .deals-row-rail::before {
+          content: '';
+          position: absolute;
+          left: 50%;
+          top: 0;
+          bottom: 0;
+          width: 2px;
+          margin-left: -1px;
+          background: var(--line, #e2e8f0);
+        }
+        .deals-row:first-child .deals-row-rail::before { top: 50%; }
+        .deals-row:last-child .deals-row-rail::before { bottom: 50%; }
+        .deals-row-dot {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          width: 16px;
+          height: 16px;
+          margin: -8px 0 0 -8px;
+          border-radius: 50%;
+          background: #fff;
+          border: 2px solid var(--blue, #243c8f);
+          z-index: 2;
+          transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease, border-color 0.3s ease;
+        }
+        .deals-row:hover .deals-row-dot {
+          background: var(--g);
+          border-color: transparent;
+          box-shadow: 0 0 0 7px var(--c);
+          transform: scale(1.15);
+        }
+
+        /* body */
+        .deals-row-body {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 14px;
+          padding: 32px 0;
+        }
+        .deals-row-left { display: flex; align-items: center; gap: 16px; }
+        .deals-row-emoji { font-size: 2rem; }
+        .deals-row-title {
+          font-size: 1.25rem;
+          font-weight: 800;
+          line-height: 1.3;
+          margin: 0 0 4px;
+          color: var(--ink, #0f172a);
+          letter-spacing: -0.01em;
+        }
+        .deals-row-tag {
+          font-size: 0.7rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.12em;
+          color: var(--mute, #64748b);
+        }
+        .deals-row-detail {
+          margin: 0;
+          max-width: 560px;
+          font-size: 0.94rem;
+          line-height: 1.65;
+          color: var(--mute, #64748b);
+        }
+
+        /* value */
+        .deals-row-value {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          padding: 32px 0 32px 12px;
+        }
+        .deals-row-value-text {
+          font-size: clamp(2rem, 4vw, 3rem);
+          font-weight: 900;
+          letter-spacing: -0.03em;
+          line-height: 1;
+          white-space: nowrap;
+          color: var(--blue, #243c8f);
+          transition: transform 0.3s ease;
+        }
+        .deals-row:hover .deals-row-value-text {
+          background: var(--g);
+          -webkit-background-clip: text;
+          background-clip: text;
+          -webkit-text-fill-color: transparent;
+          transform: scale(1.06);
+          transform-origin: right center;
+        }
+
+        /* BULK SECTION CARD */
+        .deals-bulk-section {
+          padding-bottom: 96px;
+        }
+        .deals-bulk-card {
+          background: #ffffff;
+          border: 1px solid var(--line, #e2e8f0);
+          border-radius: 28px;
+          padding: 44px 40px;
+          box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.04);
+        }
+        .deals-band-head {
+          display: flex;
+          align-items: flex-start;
+          gap: 18px;
+          margin-bottom: 28px;
+        }
+        .deals-bulk-icon-wrapper {
+          width: 52px;
+          height: 52px;
+          min-width: 52px;
+          border-radius: 16px;
+          background: rgba(36, 60, 143, 0.08);
+          border: 1px solid rgba(36, 60, 143, 0.14);
+          display: grid;
+          place-items: center;
+        }
+        .deals-band-emoji { font-size: 1.8rem; }
+        .deals-band-title {
+          font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+          font-weight: 900;
+          letter-spacing: -0.025em;
+          margin: 0 0 6px 0;
+          color: var(--ink, #0f172a);
+        }
+        .deals-band-sub {
+          font-size: 0.98rem;
+          line-height: 1.65;
+          color: var(--mute, #64748b);
+          margin: 0;
+        }
+
+        /* 3 CARDS GUIDE GRID */
+        .deals-guide-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 16px;
+          margin-bottom: 24px;
+        }
+        .deals-guide-card {
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 18px;
+          padding: 22px 20px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          min-height: 120px;
+        }
+        .deals-guide-card-top {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+        .deals-guide-qty {
+          font-size: 1.05rem;
+          font-weight: 800;
+          color: #0f172a;
+          letter-spacing: -0.01em;
+          white-space: nowrap;
+        }
+        .deals-guide-badge {
+          display: inline-flex;
+          align-items: center;
+          padding: 6px 14px;
+          border-radius: 9999px;
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #243c8f;
+          background: #eef2ff;
+          border: 1px solid #e0e7ff;
+          white-space: nowrap;
+        }
+        .deals-guide-badge-wrap {
+          white-space: normal;
+          text-align: center;
+          line-height: 1.25;
+        }
+        .deals-guide-desc {
+          font-size: 0.85rem;
+          color: #64748b;
+          margin: 0;
+          line-height: 1.45;
+        }
+
+        .deals-bulk-footer {
+          display: flex;
+          justify-content: flex-start;
+          align-items: center;
+        }
+        .deals-cta-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 0.95rem;
+          font-weight: 700;
+          color: #0f172a;
+          text-decoration: none;
+          transition: color 0.2s ease, transform 0.2s ease;
+        }
+        .deals-cta-link:hover {
+          color: var(--blue, #243c8f);
+        }
+        .deals-cta-arrow { font-size: 1.1rem; transition: transform 0.2s ease; }
+        .deals-cta-link:hover .deals-cta-arrow { transform: translateX(4px); }
+
+        /* TABLET */
+        @media (max-width: 980px) {
+          .deals-row { grid-template-columns: 90px 28px 1fr; }
+          .deals-row-value {
+            grid-column: 3;
+            justify-content: flex-start;
+            padding: 0 0 32px 0;
+          }
+          .deals-row-body { padding-bottom: 14px; }
+          .deals-guide-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        /* MOBILE */
         @media (max-width: 640px) {
-          .deals-grid { grid-template-columns: 1fr !important; }
+          .deals-hero { padding: 36px 0 24px; }
+          .deals-row { grid-template-columns: 52px 22px 1fr; column-gap: 10px; }
+          .deals-row-num { font-size: 2.4rem; -webkit-text-stroke-width: 1.2px; }
+          .deals-row-dot { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+          .deals-row-left { gap: 12px; }
+          .deals-row-title { font-size: 1.1rem; }
+          .deals-bulk-card { padding: 32px 20px; }
+          .deals-band-head { flex-direction: column; gap: 12px; }
         }
       `}</style>
     </div>

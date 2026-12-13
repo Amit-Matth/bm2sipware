@@ -13,6 +13,8 @@ export default function Shop() {
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [sort, setSort] = useState('low');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [banner, setBanner] = useState({
     title: 'Mega Vibe Sale — Flat 10% OFF',
@@ -21,7 +23,7 @@ export default function Shop() {
   const [shareTag, setShareTag] = useState('');
   const [saleTitle, setSaleTitle] = useState('');
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 4;
+  const PAGE_SIZE = 8;
 
   useEffect(() => {
     try {
@@ -98,6 +100,12 @@ export default function Shop() {
         );
         if (!matchesType) return false;
       }
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        const title = (p.name || p.title || '').toLowerCase();
+        const niche = (p.niche || p.category || '').toLowerCase();
+        if (!title.includes(q) && !niche.includes(q)) return false;
+      }
       return true;
     });
     const s = {
@@ -107,7 +115,7 @@ export default function Shop() {
       new: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
     }[sort];
     return [...l].sort(s);
-  }, [all, selectedNiches, selectedTypes, sort]);
+  }, [all, selectedNiches, selectedTypes, sort, searchQuery]);
 
   const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
   const paginatedList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -124,7 +132,7 @@ export default function Shop() {
   }, [list.length, selectedNiches, selectedTypes, sort]);
 
   return (
-    <div className="wrap shop-container" style={{padding: '32px 16px 64px 16px', maxWidth: 1400}}>
+    <div className="wrap shop-container" style={{padding: '48px 48px 72px', maxWidth: 'var(--page-width)'}}>
 
       {/* Header Row: Title on Left, Promo Banner in Middle, View Controls on Right */}
       <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
@@ -133,7 +141,7 @@ export default function Shop() {
             Find Your Vibe.
           </h1>
           <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
-            Discover original art drinkware made to match your mood
+            Because ordinary isn't your style.
           </p>
           {shareTag && (
             <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
@@ -193,48 +201,117 @@ export default function Shop() {
           </Link>
         </div>
 
-        {/* Right Controls: View Switcher & Mobile Filter Button */}
+        {/* Right Controls: Search + View Switcher & Mobile Filter Button */}
         <div className="shop-controls-bar" style={{display: 'flex', alignItems: 'center', gap: 10}}>
-          <div style={{display: 'flex', background: '#fff', border: '1px solid var(--line)', borderRadius: 12, padding: 3, overflow: 'hidden'}}>
+
+          {/* Grid / List pill — fades out when search opens */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            background: '#fff',
+            border: '1px solid var(--line)',
+            borderRadius: 12,
+            padding: 3,
+            overflow: 'hidden',
+            maxWidth: searchOpen ? 0 : 160,
+            opacity: searchOpen ? 0 : 1,
+            transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease',
+            pointerEvents: searchOpen ? 'none' : 'auto',
+            flexShrink: 0,
+          }}>
             <button
               onClick={() => setViewMode('grid')}
               style={{
                 padding: '8px 14px',
                 background: viewMode === 'grid' ? 'var(--blue)' : 'transparent',
                 color: viewMode === 'grid' ? '#fff' : 'var(--ink)',
-                border: 0,
-                borderRadius: 9,
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '0.88rem',
+                border: 0, borderRadius: 9, cursor: 'pointer',
+                fontWeight: 700, fontSize: '0.88rem',
                 transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6
+                display: 'flex', alignItems: 'center', gap: 6,
+                whiteSpace: 'nowrap',
               }}
               title="Grid View"
-            >
-              ⊞ Grid
-            </button>
+            >⊞ Grid</button>
             <button
               onClick={() => setViewMode('list')}
               style={{
                 padding: '8px 14px',
                 background: viewMode === 'list' ? 'var(--blue)' : 'transparent',
                 color: viewMode === 'list' ? '#fff' : 'var(--ink)',
-                border: 0,
-                borderRadius: 9,
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '0.88rem',
+                border: 0, borderRadius: 9, cursor: 'pointer',
+                fontWeight: 700, fontSize: '0.88rem',
                 transition: 'all 0.2s ease',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6
+                display: 'flex', alignItems: 'center', gap: 6,
+                whiteSpace: 'nowrap',
               }}
               title="List View"
+            >☰ List</button>
+          </div>
+
+          {/* Search pill — icon always visible, expands leftward when open */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            background: '#fff',
+            border: `1px solid ${searchOpen ? 'var(--blue)' : 'var(--line)'}`,
+            borderRadius: 12,
+            padding: 3,
+            overflow: 'hidden',
+            transition: 'border-color 0.25s ease, box-shadow 0.3s ease',
+            boxShadow: searchOpen ? '0 4px 24px rgba(36,60,143,0.13)' : 'none',
+            flexShrink: 0,
+          }}>
+            {/* Input — grows in from the left */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              maxWidth: searchOpen ? 220 : 0,
+              opacity: searchOpen ? 1 : 0,
+              overflow: 'hidden',
+              transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease 0.1s',
+              pointerEvents: searchOpen ? 'auto' : 'none',
+            }}>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search products…"
+                autoFocus={searchOpen}
+                style={{
+                  border: 0, outline: 0, background: 'transparent',
+                  fontSize: '0.88rem', color: 'var(--ink)',
+                  fontWeight: 500, width: 200,
+                  padding: '0 8px',
+                  whiteSpace: 'nowrap',
+                }}
+              />
+            </div>
+
+            {/* Search / Close icon button */}
+            <button
+              onClick={() => { setSearchOpen(o => !o); if (searchOpen) setSearchQuery(''); }}
+              style={{
+                width: 36, height: 36, minWidth: 36,
+                background: searchOpen ? 'var(--blue)' : 'transparent',
+                border: 0, borderRadius: 9, cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'background 0.25s ease, transform 0.35s ease',
+                transform: searchOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                flexShrink: 0,
+              }}
+              title={searchOpen ? 'Close search' : 'Search products'}
+              aria-label="Toggle search"
             >
-              ☰ List
+              {searchOpen ? (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+              ) : (
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+              )}
             </button>
           </div>
 
@@ -262,7 +339,7 @@ export default function Shop() {
         />
       )}
 
-      <div className="shop-layout" style={{display: 'grid', gridTemplateColumns: '260px 1fr', gap: 28, alignItems: 'start'}}>
+      <div className="shop-layout" style={{display: 'grid', gridTemplateColumns: '240px 1fr', gap: 32, alignItems: 'start'}}>
 
         {/* Left Sticky Filter Sidebar */}
         <aside className={`filter-sidebar ${mobileDrawerOpen ? 'open' : ''}`} style={{position: 'sticky', top: 96, background: '#fff', padding: 20, borderRadius: 'var(--r)', border: '1px solid var(--line)'}}>
@@ -369,7 +446,7 @@ export default function Shop() {
 
           {/* Skeleton Grid while Loading */}
           {loading ? (
-            <div className="grid" style={{gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 20}}>
+            <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 220px))', gap: 14, justifyContent: 'space-between'}}>
               {[1, 2, 3, 4, 5, 6].map(n => (
                 <div key={n} style={{background: '#fff', borderRadius: 'var(--r)', overflow: 'hidden', border: '1px solid var(--line)', padding: 14}}>
                   <div style={{aspectRatio: '1', borderRadius: 12, background: 'var(--bg)', opacity: 0.7, marginBottom: 12, animation: 'pulse 1.2s infinite ease-in-out'}} />
@@ -380,7 +457,7 @@ export default function Shop() {
             </div>
           ) : paginatedList.length ? (
             viewMode === 'grid' ? (
-              <div className="grid" style={{gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 20}}>
+              <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 220px))', gap: 14, justifyContent: 'space-between'}}>
                 {paginatedList.map(p => <ProductCard key={p.id || p.slug} p={p}/>)}
               </div>
             ) : (
@@ -501,6 +578,10 @@ export default function Shop() {
           50% { opacity: 0.3; }
         }
         @media (max-width: 900px) {
+          .shop-product-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            justify-content: stretch !important;
+          }
           .shop-controls-bar {
             width: 100% !important;
             justify-content: space-between !important;
@@ -521,7 +602,7 @@ export default function Shop() {
           .mob-filter-btn { display: inline-block !important; }
         }
         @media (max-width: 600px) {
-          .shop-container { padding: 20px 12px 48px 12px !important; }
+          .shop-container { padding: 20px 24px 48px 24px !important; }
           .shop-promo-banner {
             padding: 12px 14px !important;
             border-radius: 14px !important;

@@ -87,6 +87,831 @@ function IconClipboard({size=18, color="var(--blue)"}) {
   );
 }
 
+// All styling for the cart page lives here (shared by the empty + filled states)
+function CartStyles() {
+  return (
+    <style jsx global>{`
+      @keyframes ct-float {
+        0%, 100% { transform: translateY(0); }
+        50%      { transform: translateY(-8px); }
+      }
+
+      .wrap.ct-wrap {
+        --ct-mint: #bff3d4;
+        --ct-deep: color-mix(in srgb, var(--blue) 72%, #000);
+        --ct-soft: color-mix(in srgb, var(--blue) 10%, #fff);
+        --ct-glow: color-mix(in srgb, var(--blue) 45%, transparent);
+
+        position: relative;
+        isolation: isolate;
+        margin-left: auto;
+        margin-right: auto;
+        overflow-x: clip;
+      }
+
+      .wrap.ct-wrap.ct-wrap-empty {
+        max-width: 960px;
+        padding: 40px 16px 88px;
+      }
+
+      .wrap.ct-wrap.ct-wrap-full {
+        max-width: 1100px;
+        padding: 40px 16px 88px;
+      }
+
+      /* Soft background blobs */
+      .ct-wrap::before,
+      .ct-wrap::after {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        border-radius: 50%;
+        pointer-events: none;
+        filter: blur(80px);
+      }
+
+      .ct-wrap::before {
+        width: 420px;
+        height: 420px;
+        left: -160px;
+        top: 220px;
+        background: rgba(191, 243, 212, 0.55);
+      }
+
+      .ct-wrap::after {
+        width: 360px;
+        height: 360px;
+        right: -140px;
+        bottom: 60px;
+        background: var(--ct-soft);
+      }
+
+      /* ───────── Empty state: deep banner ───────── */
+      .ct-empty {
+        position: relative;
+        overflow: hidden;
+        border-radius: 40px;
+        padding: 72px 28px 64px;
+        text-align: center;
+        color: #fff;
+        background:
+          radial-gradient(900px 400px at 0% 100%, rgba(191, 243, 212, 0.22), transparent 60%),
+          linear-gradient(135deg, var(--ct-deep) 0%, var(--blue) 100%);
+        box-shadow: 0 40px 80px -40px var(--ct-glow);
+      }
+
+      .ct-empty::before {
+        content: '';
+        position: absolute;
+        top: -260px;
+        right: -260px;
+        width: 720px;
+        height: 720px;
+        border-radius: 50%;
+        background: repeating-radial-gradient(
+          circle at center,
+          transparent 0 46px,
+          rgba(255, 255, 255, 0.09) 47px 48px
+        );
+        pointer-events: none;
+      }
+
+      .ct-empty::after {
+        content: '';
+        position: absolute;
+        left: 6%;
+        bottom: -100px;
+        width: 260px;
+        height: 260px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 30% 30%, rgba(191, 243, 212, 0.5), rgba(191, 243, 212, 0) 70%);
+        filter: blur(6px);
+        animation: ct-float 7s ease-in-out infinite;
+        pointer-events: none;
+      }
+
+      .ct-empty > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .ct-empty-icon {
+        width: 96px;
+        height: 96px;
+        border-radius: 30px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 24px;
+        transform: rotate(-6deg);
+        box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.12), 0 24px 40px -14px rgba(0, 0, 0, 0.35);
+        animation: ct-float 6s ease-in-out infinite;
+      }
+
+      .ct-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        padding: 8px 16px;
+        border-radius: 99px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+        backdrop-filter: blur(6px);
+      }
+
+      .ct-pill svg {
+        stroke: var(--ct-mint);
+      }
+
+      .ct-empty-title {
+        font-size: clamp(2rem, 5.6vw, 3.2rem);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.035em;
+        margin: 0 auto 16px;
+        max-width: 18ch;
+        color: #fff;
+        text-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+      }
+
+      .ct-empty-text {
+        color: rgba(255, 255, 255, 0.78);
+        font-size: 1.02rem;
+        line-height: 1.65;
+        max-width: 520px;
+        margin: 0 auto 32px;
+      }
+
+      .ct-empty-actions {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .btn.ct-empty-primary {
+        padding: 17px 34px;
+        border: 0;
+        border-radius: 99px;
+        font-weight: 800;
+        font-size: 1rem;
+        color: var(--ct-deep);
+        background: var(--ct-mint);
+        box-shadow: 0 20px 34px -16px rgba(0, 0, 0, 0.45);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .btn.ct-empty-primary:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 26px 40px -16px rgba(0, 0, 0, 0.5);
+      }
+
+      .btn.ghost.ct-empty-ghost {
+        padding: 15px 30px;
+        border-radius: 99px;
+        font-weight: 700;
+        font-size: 1rem;
+        color: #fff;
+        background: transparent;
+        border: 1.5px solid rgba(255, 255, 255, 0.5);
+        transition: background 0.18s ease, transform 0.18s ease;
+      }
+
+      .btn.ghost.ct-empty-ghost:hover {
+        background: rgba(255, 255, 255, 0.14);
+        transform: translateY(-3px);
+      }
+
+      /* ───────── Filled cart ───────── */
+      .ct-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 36px;
+      }
+
+      .ct-title {
+        font-size: clamp(2.1rem, 5vw, 3.3rem);
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.04em;
+        margin: 0 0 10px;
+      }
+
+      .ct-subtitle {
+        color: var(--mute);
+        font-size: 0.98rem;
+        margin: 0;
+      }
+
+      .ct-count {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 18px;
+        border-radius: 99px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #fff;
+        background: linear-gradient(135deg, var(--blue), var(--ct-deep));
+        box-shadow: 0 14px 26px -12px var(--ct-glow);
+      }
+
+      .wrap.ct-wrap .cart-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 40px;
+        align-items: start;
+      }
+
+      /* Section heading */
+      .ct-sec-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 22px;
+      }
+
+      .ct-sec-head::after {
+        content: '';
+        flex: 1;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 25%, transparent), transparent);
+      }
+
+      .ct-ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 13px;
+        transform: rotate(-6deg);
+        background: linear-gradient(135deg, var(--blue), var(--ct-deep));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 12px 22px -10px var(--ct-glow);
+      }
+
+      .ct-ico svg {
+        stroke: #fff;
+      }
+
+      .ct-sec-title {
+        font-size: 1.3rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+
+      /* Items */
+      .ct-items {
+        display: grid;
+        gap: 14px;
+      }
+
+      .wrap.ct-wrap .ct-item {
+        position: relative;
+        display: grid;
+        grid-template-columns: 88px minmax(0, 1fr) auto;
+        gap: 18px;
+        align-items: center;
+        padding: 12px 18px 12px 12px;
+        border-radius: 24px;
+        background: #fff;
+        border: 1.5px solid color-mix(in srgb, var(--blue) 10%, var(--line));
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      }
+
+      .ct-item:hover {
+        transform: translateY(-2px);
+        border-color: color-mix(in srgb, var(--blue) 40%, transparent);
+        box-shadow: 0 18px 30px -20px var(--ct-glow);
+      }
+
+      .ct-thumb {
+        width: 88px;
+        height: 88px;
+        border-radius: 18px;
+        overflow: hidden;
+        background: linear-gradient(160deg, #fff, var(--sage, #e8eee8));
+        flex-shrink: 0;
+      }
+
+      .ct-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .ct-item-main {
+        min-width: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 24px;
+        row-gap: 6px;
+        align-items: center;
+      }
+
+      .ct-item-main .ct-item-name { grid-column: 1; grid-row: 1; margin: 0; }
+      .ct-item-main .ct-price     { grid-column: 1; grid-row: 2; }
+      .ct-item-main .ct-qty       { grid-column: 2; grid-row: 1 / span 2; justify-self: end; }
+
+      .ct-item-name {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: 700;
+        font-size: 1rem;
+        color: var(--ink);
+        text-decoration: none;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+        transition: color 0.15s ease;
+      }
+
+      .ct-item-name:hover {
+        color: var(--blue);
+      }
+
+      .ct-price {
+        font-weight: 800;
+        font-size: 1.02rem;
+        color: var(--ct-deep);
+        margin-bottom: 0;
+      }
+
+      .ct-price-sub {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--mute);
+      }
+
+      .wrap.ct-wrap .ct-qty {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        gap: 2px;
+        border-radius: 99px;
+        background: var(--ct-soft);
+        border: 1.5px solid color-mix(in srgb, var(--blue) 12%, var(--line));
+      }
+
+      .wrap.ct-wrap .ct-qty button {
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: var(--ink);
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .wrap.ct-wrap .ct-qty button:hover {
+        background: var(--blue);
+        color: #fff;
+      }
+
+      .ct-qty-num {
+        min-width: 30px;
+        text-align: center;
+        font-weight: 800;
+        font-size: 0.92rem;
+      }
+
+      .ct-remove {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border: 0;
+        border-radius: 14px;
+        background: var(--ct-soft);
+        color: var(--mute);
+        cursor: pointer;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+      }
+
+      .ct-remove:hover {
+        background: #fee4e2;
+        color: #b42318;
+        transform: rotate(-6deg);
+      }
+
+      .ct-continue-row {
+        margin-top: 26px;
+      }
+
+      .ct-continue {
+        display: inline-flex;
+        align-items: center;
+        padding: 11px 20px;
+        border-radius: 99px;
+        background: var(--ct-soft);
+        color: var(--ct-deep);
+        font-weight: 800;
+        font-size: 0.88rem;
+        text-decoration: none;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+      }
+
+      .ct-continue:hover {
+        background: var(--blue);
+        color: #fff;
+        transform: translateX(-3px);
+      }
+
+      /* Summary: wide ticket (details on the left, dark stub on the right) */
+      .ct-summary {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 340px;
+        background: #fff;
+        border-radius: 32px;
+        overflow: hidden;
+        box-shadow:
+          0 34px 64px -36px var(--ct-glow),
+          0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
+      }
+
+      .ct-sum-main {
+        position: relative;
+        padding: 34px 32px 28px;
+      }
+
+      .ct-sum-main::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 32px;
+        right: 32px;
+        height: 5px;
+        border-radius: 0 0 8px 8px;
+        background: linear-gradient(90deg, var(--blue), var(--ct-mint));
+      }
+
+      .ct-sum-cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 32px;
+        align-items: center;
+      }
+
+      /* Dark stub with the big total + checkout */
+      .ct-stub {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 24px;
+        padding: 34px 30px 34px 36px;
+        color: #fff;
+        background:
+          radial-gradient(420px 240px at 0% 100%, rgba(191, 243, 212, 0.2), transparent 65%),
+          linear-gradient(160deg, var(--ct-deep) 0%, var(--blue) 100%);
+      }
+
+      .ct-stub::before {
+        content: '';
+        position: absolute;
+        top: -140px;
+        right: -140px;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: repeating-radial-gradient(
+          circle at center,
+          transparent 0 30px,
+          rgba(255, 255, 255, 0.09) 31px 32px
+        );
+        pointer-events: none;
+      }
+
+      /* Stitched perforation line */
+      .ct-stub::after {
+        content: '';
+        position: absolute;
+        left: 14px;
+        top: 24px;
+        bottom: 24px;
+        border-left: 2px dashed rgba(255, 255, 255, 0.32);
+        pointer-events: none;
+      }
+
+      .ct-stub > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .ct-summary .ct-sec-head {
+        margin-bottom: 20px;
+      }
+
+      /* Gift tile */
+      .ct-gift {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        margin-bottom: 0;
+        border-radius: 20px;
+        background: var(--ct-soft);
+        border: 1.5px solid transparent;
+        cursor: pointer;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      }
+
+      .ct-gift:hover {
+        border-color: color-mix(in srgb, var(--blue) 35%, transparent);
+      }
+
+      .ct-gift.is-active {
+        background: linear-gradient(100deg, var(--ct-soft), #fff 90%);
+        border-color: var(--blue);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 12%, transparent);
+      }
+
+      .ct-gift input {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--blue);
+        cursor: pointer;
+        flex-shrink: 0;
+        margin: 0;
+      }
+
+      .ct-gift-body {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+      }
+
+      .ct-gift-ico {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 8px 16px -10px var(--ct-glow);
+      }
+
+      .ct-gift-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--ink);
+      }
+
+      .ct-gift-sub {
+        font-size: 0.78rem;
+        color: var(--mute);
+        margin-top: 2px;
+        line-height: 1.3;
+      }
+
+      /* Price rows */
+      .ct-rows {
+        display: grid;
+        gap: 12px;
+        font-size: 0.93rem;
+        color: var(--ink);
+      }
+
+      .ct-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-weight: 600;
+      }
+
+      .ct-row .ct-mute {
+        color: var(--mute);
+      }
+
+      .ct-row-gift {
+        padding: 9px 14px;
+        border-radius: 14px;
+        background: var(--ct-soft);
+        color: var(--ct-deep);
+        font-weight: 700;
+      }
+
+      .ct-total {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        color: #fff;
+      }
+
+      .ct-total span:first-child {
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ct-mint);
+      }
+
+      .ct-total span:last-child {
+        font-size: clamp(2.3rem, 4vw, 3rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: #fff;
+      }
+
+      .btn.ct-checkout {
+        position: relative;
+        overflow: hidden;
+        display: block;
+        text-align: center;
+        margin-top: 18px;
+        padding: 18px;
+        border: 0;
+        border-radius: 99px;
+        font-size: 1.05rem;
+        font-weight: 800;
+        text-decoration: none;
+        color: #fff;
+        background: linear-gradient(135deg, var(--blue) 0%, var(--ct-deep) 100%);
+        box-shadow: 0 24px 40px -20px var(--ct-glow);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .btn.ct-checkout::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -60%;
+        width: 40%;
+        transform: skewX(-20deg);
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+        transition: left 0.6s ease;
+      }
+
+      .btn.ct-checkout:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 30px 46px -20px var(--ct-glow);
+      }
+
+      .btn.ct-checkout:hover::after {
+        left: 120%;
+      }
+
+      /* Checkout button sits on the dark stub, so it goes mint */
+      .ct-stub .btn.ct-checkout {
+        margin-top: 0;
+        color: var(--ct-deep);
+        background: var(--ct-mint);
+        box-shadow: 0 22px 36px -16px rgba(0, 0, 0, 0.5);
+      }
+
+      .ct-stub .btn.ct-checkout:hover {
+        box-shadow: 0 28px 42px -16px rgba(0, 0, 0, 0.55);
+      }
+
+      /* Trust badges: one strip along the bottom of the ticket */
+      .ct-trust {
+        grid-column: 1 / -1;
+        margin: 0;
+        padding: 16px 32px;
+        border-radius: 0;
+        background: var(--ct-soft);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 40px;
+        font-size: 0.8rem;
+        color: var(--mute);
+      }
+
+      .ct-trust-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .ct-trust-row b {
+        color: var(--ink);
+      }
+
+      .ct-trust-ico {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 8px 16px -10px var(--ct-glow);
+      }
+
+      /* ───────── Responsive ───────── */
+      @media (max-width: 900px) {
+        .ct-summary {
+          grid-template-columns: 1fr;
+        }
+        .ct-stub {
+          padding: 36px 28px 30px;
+        }
+        .ct-stub::after {
+          left: 24px;
+          right: 24px;
+          top: 12px;
+          bottom: auto;
+          border-left: 0;
+          border-top: 2px dashed rgba(255, 255, 255, 0.32);
+        }
+      }
+
+      @media (max-width: 700px) {
+        .ct-sum-cols {
+          grid-template-columns: 1fr;
+          gap: 22px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .ct-empty {
+          padding: 52px 20px 48px;
+          border-radius: 30px;
+        }
+        .wrap.ct-wrap .ct-item {
+          grid-template-columns: 72px minmax(0, 1fr) auto;
+          gap: 12px;
+          padding: 10px 12px 10px 10px;
+        }
+        .ct-thumb {
+          width: 72px;
+          height: 72px;
+          border-radius: 14px;
+        }
+        .ct-sum-main {
+          padding: 30px 20px 22px;
+        }
+        .ct-stub {
+          padding: 34px 22px 26px;
+        }
+        .ct-trust {
+          padding: 16px 20px;
+        }
+        .ct-item-main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .ct-item-main .ct-qty {
+          grid-column: 1;
+          grid-row: 3;
+          justify-self: start;
+          margin-top: 8px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .ct-empty::after,
+        .ct-empty-icon {
+          animation: none;
+        }
+        .ct-item,
+        .btn.ct-checkout,
+        .btn.ct-empty-primary,
+        .btn.ghost.ct-empty-ghost,
+        .ct-remove,
+        .ct-continue {
+          transition: none;
+        }
+        .ct-item:hover,
+        .btn.ct-checkout:hover,
+        .btn.ct-empty-primary:hover,
+        .btn.ghost.ct-empty-ghost:hover,
+        .ct-remove:hover,
+        .ct-continue:hover {
+          transform: none;
+        }
+      }
+    `}</style>
+  );
+}
+
 export default function Cart() {
   const {items, setQty, subtotal, count} = useCart();
   const [giftPackaging, setGiftPackaging] = useState(false);
@@ -108,110 +933,38 @@ export default function Cart() {
   // Ultra-Cool Empty Cart State
   if (!items.length) {
     return (
-      <div className="wrap" style={{maxWidth: 960, padding: '48px 16px 72px 16px'}}>
+      <div className="wrap ct-wrap ct-wrap-empty">
+        <CartStyles />
 
         {/* Cool Hero Container */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #ffffff 0%, var(--bg) 100%)',
-            border: '1px solid var(--line)',
-            borderRadius: 28,
-            padding: '48px 24px',
-            textAlign: 'center',
-            boxShadow: '0 16px 40px rgba(0,0,0,0.04)',
-            position: 'relative',
-            overflow: 'hidden'
-          }}
-        >
-          {/* Subtle Decorative Background Circle */}
-          <div
-            style={{
-              position: 'absolute',
-              top: '-40px',
-              right: '-40px',
-              width: 180,
-              height: 180,
-              borderRadius: '50%',
-              background: 'rgba(36, 60, 143, 0.05)',
-              pointerEvents: 'none'
-            }}
-          />
-
+        <div className="ct-empty">
           {/* Animated Icon Badge */}
-          <div
-            style={{
-              width: 84,
-              height: 84,
-              borderRadius: 26,
-              background: '#fff',
-              border: '1px solid var(--line)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 20px',
-              boxShadow: '0 12px 28px rgba(36, 60, 143, 0.12)'
-            }}
-          >
-            <IconMug size={42} color="var(--blue)" />
+          <div className="ct-empty-icon">
+            <IconMug size={46} color="var(--blue)" />
           </div>
 
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: '0.8rem',
-              fontWeight: 800,
-              color: 'var(--blue)',
-              background: 'rgba(36, 60, 143, 0.08)',
-              padding: '6px 14px',
-              borderRadius: 99,
-              letterSpacing: '.04em',
-              textTransform: 'uppercase',
-              marginBottom: 14
-            }}
-          >
+          <span className="ct-pill">
             <IconSparkles size={14} color="var(--blue)" />
             Your Cart Is Empty
           </span>
 
-          <h1 style={{fontSize: 'clamp(1.8rem, 5vw, 2.5rem)', fontWeight: 800, marginBottom: 12, lineHeight: 1.2}}>
+          <h1 className="ct-empty-title">
             Ready to find your favorite mug or bottle?
           </h1>
 
-          <p style={{color: 'var(--mute)', fontSize: '0.98rem', maxWidth: 520, margin: '0 auto 28px', lineHeight: 1.6}}>
+          <p className="ct-empty-text">
             Explore our handcrafted original art mugs, insulated bottles, and custom printed drinkware.
           </p>
 
-          <div style={{display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 36}}>
-            <Link
-              className="btn"
-              href="/shop"
-              style={{
-                padding: '16px 32px',
-                borderRadius: 99,
-                fontWeight: 800,
-                fontSize: '1rem',
-                boxShadow: '0 8px 24px rgba(36,60,143,0.3)'
-              }}
-            >
+          <div className="ct-empty-actions">
+            <Link className="btn ct-empty-primary" href="/shop">
               Explore Shop Collection &rarr;
             </Link>
 
-            <Link
-              className="btn ghost"
-              href="/custom-print"
-              style={{
-                padding: '16px 28px',
-                borderRadius: 99,
-                fontWeight: 700,
-                fontSize: '1rem'
-              }}
-            >
+            <Link className="btn ghost ct-empty-ghost" href="/custom-print">
               ✨ Order Custom Print
             </Link>
           </div>
-
         </div>
       </div>
     );
@@ -222,63 +975,53 @@ export default function Cart() {
   const total = subtotal + deliveryFee + giftFee;
 
   return (
-    <div className="wrap" style={{maxWidth: 1050, padding: '36px 16px 64px 16px'}}>
+    <div className="wrap ct-wrap ct-wrap-full">
+      <CartStyles />
 
       {/* Header Row */}
-      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12}}>
+      <div className="ct-head">
         <div>
-          <h1 style={{fontSize: 'clamp(1.8rem, 5vw, 2.4rem)', fontWeight: 800, marginBottom: 4}}>Your Shopping Cart</h1>
-          <p style={{color: 'var(--mute)', fontSize: '0.9rem'}}>Review your items before proceeding to checkout</p>
+          <h1 className="ct-title">Your Shopping Cart</h1>
+          <p className="ct-subtitle">Review your items before proceeding to checkout</p>
         </div>
-        <span style={{fontSize: '0.8rem', fontWeight: 800, color: 'var(--blue)', background: 'rgba(36, 60, 143, 0.08)', padding: '6px 14px', borderRadius: 99, border: '1px solid rgba(36, 60, 143, 0.15)'}}>
+        <span className="ct-count">
           {count} {count === 1 ? 'ITEM' : 'ITEMS'}
         </span>
       </div>
 
-      <div className="cart-grid" style={{display: 'grid', gridTemplateColumns: '1fr 360px', gap: 24, alignItems: 'start'}}>
+      <div className="cart-grid">
 
-        {/* Left Side: Cart Items List Card */}
-        <div style={{background: '#fff', padding: 24, borderRadius: 20, border: '1px solid var(--line)', boxShadow: '0 4px 20px rgba(0,0,0,0.02)'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20, paddingBottom: 14, borderBottom: '1px solid var(--line)'}}>
-            <div style={{width: 36, height: 36, borderRadius: 10, background: 'rgba(36,60,143,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
+        {/* Left Side: Cart Items List */}
+        <div>
+          <div className="ct-sec-head">
+            <div className="ct-ico">
               <IconPackage size={18} color="var(--blue)" />
             </div>
-            <h2 style={{fontSize: '1.15rem', fontWeight: 800, margin: 0}}>Selected Items</h2>
+            <h2 className="ct-sec-title">Selected Items</h2>
           </div>
 
-          <div style={{display: 'grid', gap: 16}}>
+          <div className="ct-items">
             {items.map(i => (
-              <div
-                key={i.cartKey || i.id}
-                className="cart-item-row"
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '76px 1fr auto',
-                  gap: 16,
-                  alignItems: 'center',
-                  paddingBottom: 16,
-                  borderBottom: '1px solid var(--line)'
-                }}
-              >
-                <div style={{width: 76, height: 76, borderRadius: 12, overflow: 'hidden', border: '1px solid var(--line)', background: 'var(--sage)', flexShrink: 0}}>
+              <div key={i.cartKey || i.id} className="cart-item-row ct-item">
+                <div className="ct-thumb">
                   <Img src={i.image} alt={i.name}/>
                 </div>
 
-                <div style={{minWidth: 0}}>
-                  <Link href={`/product/${i.slug}`} style={{fontWeight: 700, fontSize: '0.95rem', color: 'var(--ink)', textDecoration: 'none', display: 'block', marginBottom: 2, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap'}}>
+                <div className="ct-item-main">
+                  <Link href={`/product/${i.slug}`} className="ct-item-name">
                     {i.name}
                   </Link>
-                  <div style={{fontWeight: 800, color: 'var(--blue)', fontSize: '1rem', marginBottom: 8}}>
-                    {inr(i.price)} &times; {i.qty} <span style={{fontSize: '0.85rem', fontWeight: 600, color: 'var(--mute)'}}>({inr(i.price * i.qty)})</span>
+                  <div className="ct-price">
+                    {inr(i.price)} &times; {i.qty} <span className="ct-price-sub">({inr(i.price * i.qty)})</span>
                   </div>
 
                   {/* Quantity Controller */}
-                  <div className="qty" style={{display: 'inline-flex', alignItems: 'center', border: '1px solid var(--line)', borderRadius: 99, background: 'var(--bg)'}}>
-                    <button onClick={() => setQty(i.cartKey || i.id, i.qty - 1)} aria-label="Decrease" style={{border: 0, background: 'none', width: 32, height: 32, fontSize: '1rem', cursor: 'pointer', fontWeight: 700, color: 'var(--ink)'}}>
+                  <div className="qty ct-qty">
+                    <button onClick={() => setQty(i.cartKey || i.id, i.qty - 1)} aria-label="Decrease">
                       −
                     </button>
-                    <span style={{minWidth: 24, textAlign: 'center', fontWeight: 700, fontSize: '0.9rem'}}>{i.qty}</span>
-                    <button onClick={() => setQty(i.cartKey || i.id, i.qty + 1)} aria-label="Increase" style={{border: 0, background: 'none', width: 32, height: 32, fontSize: '1rem', cursor: 'pointer', fontWeight: 700, color: 'var(--ink)'}}>
+                    <span className="ct-qty-num">{i.qty}</span>
+                    <button onClick={() => setQty(i.cartKey || i.id, i.qty + 1)} aria-label="Increase">
                       +
                     </button>
                   </div>
@@ -288,20 +1031,7 @@ export default function Cart() {
                 <button
                   onClick={() => setQty(i.cartKey || i.id, 0)}
                   title="Remove item"
-                  style={{
-                    background: 'var(--bg)',
-                    border: '1px solid var(--line)',
-                    borderRadius: 10,
-                    width: 36,
-                    height: 36,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: 'var(--mute)',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                    flexShrink: 0
-                  }}
+                  className="ct-remove"
                 >
                   <IconTrash size={16} />
                 </button>
@@ -309,110 +1039,93 @@ export default function Cart() {
             ))}
           </div>
 
-          <div style={{marginTop: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-            <Link href="/shop" style={{color: 'var(--blue)', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none'}}>
+          <div className="ct-continue-row">
+            <Link href="/shop" className="ct-continue">
               &larr; Continue Shopping
             </Link>
           </div>
         </div>
 
-        {/* Right Side: Order Summary Card */}
-        <aside style={{background: '#fff', padding: 24, borderRadius: 20, border: '1px solid var(--line)', boxShadow: '0 4px 20px rgba(0,0,0,0.02)'}}>
-          <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, paddingBottom: 14, borderBottom: '1px solid var(--line)'}}>
-            <div style={{width: 36, height: 36, borderRadius: 10, background: 'rgba(36,60,143,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-              <IconClipboard size={18} color="var(--blue)" />
+        {/* Order Summary: wide ticket under the items */}
+        <aside className="ct-summary">
+          <div className="ct-sum-main">
+            <div className="ct-sec-head">
+              <div className="ct-ico">
+                <IconClipboard size={18} color="var(--blue)" />
+              </div>
+              <h2 className="ct-sec-title">Order Summary</h2>
             </div>
-            <h2 style={{fontSize: '1.15rem', fontWeight: 800, margin: 0}}>Order Summary</h2>
+
+            <div className="ct-sum-cols">
+              {/* Gift Packaging Option */}
+              <label className={`ct-gift ${giftPackaging ? 'is-active' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={giftPackaging}
+                  onChange={handleGiftToggle}
+                />
+                <div className="ct-gift-body">
+                  <div className="ct-gift-ico">
+                    <IconGift size={16} color="var(--blue)" />
+                  </div>
+                  <div>
+                    <div className="ct-gift-title">
+                      Add Gift Packaging
+                    </div>
+                    <div className="ct-gift-sub">
+                      +{inr(GIFT_PACKAGING_PER_UNIT)} / product (Occasion wrapping)
+                    </div>
+                  </div>
+                </div>
+              </label>
+
+              {/* Price Breakdown */}
+              <div className="ct-rows">
+                <div className="ct-row">
+                  <span className="ct-mute">Item Total</span>
+                  <b>{inr(subtotal)}</b>
+                </div>
+
+                <div className="ct-row">
+                  <span className="ct-mute">Delivery Fee</span>
+                  <b>{inr(deliveryFee)}</b>
+                </div>
+
+                {giftPackaging && (
+                  <div className="ct-row ct-row-gift">
+                    <span>Gift Packaging ({inr(GIFT_PACKAGING_PER_UNIT)} / prod)</span>
+                    <b>+{inr(giftFee)}</b>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* Clean Gift Packaging Option Card */}
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              background: giftPackaging ? 'rgba(36, 60, 143, 0.04)' : 'var(--bg)',
-              padding: '14px 16px',
-              borderRadius: 14,
-              border: giftPackaging ? '2px solid var(--blue)' : '1px solid var(--line)',
-              marginBottom: 20,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={giftPackaging}
-              onChange={handleGiftToggle}
-              style={{width: 18, height: 18, accentColor: 'var(--blue)', cursor: 'pointer', flexShrink: 0}}
-            />
-            <div style={{display: 'flex', alignItems: 'center', gap: 10, flex: 1}}>
-              <div style={{width: 32, height: 32, borderRadius: 8, background: 'rgba(36,60,143,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0}}>
-                <IconGift size={16} color="var(--blue)" />
-              </div>
-              <div>
-                <div style={{fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)'}}>
-                  Add Gift Packaging
-                </div>
-                <div style={{fontSize: '0.78rem', color: 'var(--mute)', marginTop: 2, lineHeight: 1.3}}>
-                  +{inr(GIFT_PACKAGING_PER_UNIT)} / product (Occasion wrapping)
-                </div>
-              </div>
-            </div>
-          </label>
-
-          {/* Price Breakdown */}
-          <div style={{display: 'grid', gap: 10, fontSize: '0.9rem', color: 'var(--ink)'}}>
-            <div style={{display: 'flex', justifyContent: 'space-between'}}>
-              <span style={{color: 'var(--mute)'}}>Item Total</span>
-              <b>{inr(subtotal)}</b>
-            </div>
-
-            <div style={{display: 'flex', justifyContent: 'space-between'}}>
-              <span style={{color: 'var(--mute)'}}>Delivery Fee</span>
-              <b>{inr(deliveryFee)}</b>
-            </div>
-
-            {giftPackaging && (
-              <div style={{display: 'flex', justifyContent: 'space-between', color: 'var(--blue)'}}>
-                <span>Gift Packaging ({inr(GIFT_PACKAGING_PER_UNIT)} / prod)</span>
-                <b>+{inr(giftFee)}</b>
-              </div>
-            )}
-
-            <div style={{display: 'flex', justifyContent: 'space-between', paddingTop: 14, borderTop: '1px solid var(--line)', fontSize: '1.2rem', fontWeight: 800}}>
+          {/* Dark stub: total + checkout */}
+          <div className="ct-stub">
+            <div className="ct-total">
               <span>Estimated Total</span>
-              <span style={{color: 'var(--blue)'}}>{inr(total)}</span>
+              <span>{inr(total)}</span>
             </div>
-          </div>
 
-          {/* Checkout Button */}
-          <Link
-            className="btn"
-            style={{
-              display: 'block',
-              textAlign: 'center',
-              marginTop: 20,
-              padding: '15px',
-              borderRadius: 14,
-              fontSize: '1.02rem',
-              fontWeight: 800,
-              textDecoration: 'none',
-              boxShadow: '0 8px 24px rgba(36,60,143,0.3)'
-            }}
-            href="/checkout"
-          >
-            Proceed to Checkout &rarr;
-          </Link>
+            {/* Checkout Button */}
+            <Link className="btn ct-checkout" href="/checkout">
+              Proceed to Checkout &rarr;
+            </Link>
+          </div>
 
           {/* Trust Badges */}
-          <div style={{marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'grid', gap: 10, fontSize: '0.8rem', color: 'var(--mute)'}}>
-            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
-              <IconShieldCheck size={18} color="var(--blue)" />
+          <div className="ct-trust">
+            <div className="ct-trust-row">
+              <div className="ct-trust-ico">
+                <IconShieldCheck size={18} color="var(--blue)" />
+              </div>
               <span><b>100% RBI-Compliant</b> Secure Checkout</span>
             </div>
-            <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
-              <IconTruck size={18} color="var(--blue)" />
+            <div className="ct-trust-row">
+              <div className="ct-trust-ico">
+                <IconTruck size={18} color="var(--blue)" />
+              </div>
               <span><b>Pan-India Delivery</b> via Premier Logistics</span>
             </div>
           </div>
