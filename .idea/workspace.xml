@@ -5,11 +5,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/account/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/admin/Panel.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/admin/Panel.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/rating-reviews/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/rating-reviews/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/ProductCard.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ProductCard.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/api/admin/orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/orders/route.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/api/orders/create/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/orders/create/route.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/checkout/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/checkout/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/globals.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/loading.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/loading.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/order/[id]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/order/[id]/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/product/[slug]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/lib/mail.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/mail.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -165,7 +172,7 @@
       <list>
         <HostState>
           <option name="agentId" value="android-studio-agent-v2" />
-          <option name="conversationId" value="e7dd082f-baff-4afb-b56e-10e5d9a0bb9d" />
+          <option name="conversationId" value="048ba162-21b7-45c0-8ac1-bb7d468d2718" />
           <option name="hostId" value="TOOL_WINDOW" />
         </HostState>
       </list>

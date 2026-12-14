@@ -222,7 +222,7 @@ export default async function Order({ params, searchParams }) {
             {isFailed ? <IconAlertTriangle /> : <IconCheckCircle color={iconColor} />}
           </div>
           <h1 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.5rem)', fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 12, color: isFailed ? '#d93838' : 'var(--ink)' }}>
-            {isFailed ? 'Payment Failed' : isRefunded ? 'Order Refunded' : 'Order Confirmed!'}
+            {isFailed ? 'Payment Failed' : isRefunded ? 'Order Refunded' : o.status === 'shipped' ? 'Order Has Shipped!' : o.status === 'delivered' ? 'Order Delivered' : o.status === 'processing' ? 'Order is Processing' : 'Order Placed Successfully!'}
           </h1>
           <p style={{
             color: 'var(--mute)',
@@ -252,7 +252,7 @@ export default async function Order({ params, searchParams }) {
       {!isFailed && !isRefunded && (
         <div className="box om-card om-rise" style={{ ...card, padding: '30px 32px 34px', marginBottom: 28, ...rise(2) }}>
           <h3 style={sectionTitle}><span style={titleBar} />Order Fulfillment Progress</h3>
-          <div style={{ position: 'relative', height: 130, maxWidth: 800, margin: '0 auto' }}>
+          <div style={{ position: 'relative', height: 130, maxWidth: 800, margin: '0 auto 24px' }}>
             <svg viewBox="0 0 800 100" preserveAspectRatio="none" width="100%" height="100" style={{ position: 'absolute', top: 0, left: 0, overflow: 'visible' }}>
               {/* full road (dashed, flowing) */}
               <path className="om-path-flow" d={PATH_D} fill="none" stroke="#cfd8e3" strokeWidth="4" strokeLinecap="round" />
@@ -307,6 +307,41 @@ export default async function Order({ params, searchParams }) {
                     color: active ? 'var(--ink)' : 'var(--mute)',
                     whiteSpace: 'nowrap',
                   }}>{step}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Detailed explanations for each fulfillment stage */}
+          <div style={{
+            marginTop: 20,
+            paddingTop: 20,
+            borderTop: '1px solid rgba(15,23,42,0.06)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+            gap: 12,
+          }}>
+            {[
+              { title: '1. Placed', desc: 'Order received & registered in our system successfully.' },
+              { title: '2. Processing', desc: 'Artwork verified and your sipware is custom-printed & prepared.' },
+              { title: '3. Shipped', desc: 'Handed over to courier partner and transit is underway.' },
+              { title: '4. Delivered', desc: 'Successfully delivered safely to your delivery address.' },
+            ].map((st, i) => {
+              const active = i <= currentStatusIdx;
+              const current = i === currentStatusIdx;
+              return (
+                <div key={st.title} style={{
+                  padding: '14px 16px',
+                  borderRadius: 16,
+                  background: current ? 'color-mix(in srgb, var(--blue) 6%, #f8fafc)' : active ? '#f0fdf4' : '#f8fafc',
+                  border: `1px solid ${current ? 'color-mix(in srgb, var(--blue) 30%, transparent)' : active ? 'rgba(46,125,50,0.2)' : 'rgba(15,23,42,0.06)'}`,
+                }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.85rem', color: current ? 'var(--blue)' : active ? '#166534' : 'var(--ink)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {st.title} {current && <span style={{ fontSize: '0.7rem', background: 'var(--blue)', color: '#fff', padding: '1px 8px', borderRadius: 99 }}>Current</span>}
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--mute)', lineHeight: 1.5 }}>
+                    {st.desc}
+                  </div>
                 </div>
               );
             })}
@@ -399,7 +434,7 @@ export default async function Order({ params, searchParams }) {
               borderRadius: 99,
               display: 'inline-block',
               textTransform: 'capitalize',
-            }}>{o.payment_status}</span>
+            }}>{o.payment_mode === 'cod' ? 'Pay on Delivery' : o.payment_status}</span>
           </p>
         </div>
 

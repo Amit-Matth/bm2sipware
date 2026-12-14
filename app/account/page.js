@@ -265,6 +265,13 @@ export default function Account() {
 
   useEffect(() => {
     load();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab');
+      if (tabParam && ['orders', 'queries', 'custom-orders', 'personal', 'addresses'].includes(tabParam)) {
+        setActiveTab(tabParam);
+      }
+    }
   }, []);
 
   const switchAuthMode = (nextMode) => {
@@ -938,7 +945,7 @@ export default function Account() {
                       <div style={{textAlign: 'right'}}>
                         <div style={{fontWeight: 800, fontSize: '1.1rem', color: 'var(--ink)'}}>{inr(o.total)}</div>
                         <span style={{fontSize: '0.8rem', color: isPaid ? '#2e7d32' : '#d93838', fontWeight: 600}}>
-                          {o.payment_status}
+                          {o.payment_mode === 'cod' ? 'Pay on Delivery' : o.payment_status}
                         </span>
                       </div>
                     </div>

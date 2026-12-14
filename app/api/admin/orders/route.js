@@ -39,7 +39,7 @@ export async function PATCH(req) {
 
   const updated = { ...existing, ...patch };
 
-  if (status === 'shipped' && !existing.shipping_email_sent) {
+  if (status === 'shipped') {
     const mail = shippingUpdateMail(updated);
     const mailRes = await sendMail(updated.email, mail.subject, mail.html, { text: mail.text });
     await orders.updateOne(

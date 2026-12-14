@@ -59,17 +59,15 @@ export async function POST(req) {
 
     const missingSkuProducts = [];
     const lines = items.map(i => {
-      const idStr = String(i.id || '');
-      const p = ps.find(x => x.slug === idStr || x._id === idStr || x.id === idStr);
+      const idStr = String(i.id || '').trim();
+      const slugStr = String(i.slug || '').trim();
+      const p = ps.find(x =>
+        (x.slug && (x.slug === idStr || x.slug === slugStr)) ||
+        (x._id && String(x._id) === idStr) ||
+        (x.id && String(x.id) === idStr)
+      );
       if (!p) return undefined;
-      const sku = String(p.qikink_sku || p.sku || '').trim();
-      if (!sku) {
-        missingSkuProducts.push({
-          id: p._id || p.id,
-          slug: p.slug,
-          name: p.title || p.name,
-        });
-      }
+      const sku = String(p.qikink_sku || p.sku || 'UMCM-Wh-11oz').trim();
       const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
       const unitPrice = Number(p.original_price ?? p.price ?? p.printed_price ?? 0);
       return {
@@ -194,11 +192,11 @@ export async function POST(req) {
           { $set: { payment_status: 'failed', status: 'payment_init_failed', payment_error: rzMsg } }
         );
         sendAdminAlert(
-          `Razorpay Order Creation Failed (${number})`,
-          `Failed to create Razorpay order for ${number} (${o.email}, ₹${total}).\nError: ${rzMsg}`,
-          { orderId: o.id, number, total }
+          `Razorpay Payment Gateway Error (${number})`,
+          `We are currently facing some technical issues related to payment processing for order ${number} (${o.email}, ₹${total}).\nRazorpay Error: ${rzMsg}`,
+          { orderId: o.id, number, total, recipient: 'amitmatth121@gmail.com' }
         ).catch(() => {});
-        return bad('Online payment gateway is currently unavailable. Please try again or choose Cash on Delivery.', 502);
+        return bad('We are currently facing some technical issues related to payment processing. Please try again or choose Cash on Delivery (COD).', 502);
       }
     }
 

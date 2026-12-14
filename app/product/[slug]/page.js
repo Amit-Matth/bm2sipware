@@ -108,71 +108,44 @@ export default async function Product({params}) {
   const pId = String(p._id || p.id || '');
   const idOf = item => String(item._id || item.id || '');
 
-  const getDesignKey = (item) => {
-    if (item.design_img) return item.design_img;
-    if (item.design_url) return item.design_url;
+  const getDesignName = (item) => {
+    const title = String(item.name || item.title || '').trim();
+    if (title.includes('|')) {
+      return title.split('|')[0].trim().toLowerCase();
+    }
+    if (item.design_img) return String(item.design_img).trim().toLowerCase();
+    if (item.design_url) return String(item.design_url).trim().toLowerCase();
     if (item.slug) {
       const parts = item.slug.split('-');
-      if (parts.length >= 2) return parts.slice(0, 2).join('-');
-      return parts[0];
+      if (parts.length >= 2) return parts.slice(0, 2).join('-').toLowerCase();
+      return parts[0].toLowerCase();
     }
-    return String(item._id || item.id || item.title || '');
+    return String(item._id || item.id || '').toLowerCase();
   };
 
-  const currentDesignKey = getDesignKey(p);
+  const currentDesign = getDesignName(p);
 
-  // 1. Same Design on Other Products
-  const sameDesignProducts = allProducts.filter(item => {
+  // 1. Same Design on Other Products (Only products sharing the exact same artwork design)
+  const sameDesignItems = allProducts.filter(item => {
     if (idOf(item) === pId) return false;
-    if (p.design_img && item.design_img && item.design_img === p.design_img) return true;
-    if (p.design_url && item.design_url && item.design_url === p.design_url) return true;
-    if (p.qikink_sku && item.qikink_sku && item.qikink_sku === p.qikink_sku) return true;
-    if (p.slug && item.slug) {
-      const pParts = p.slug.split('-');
-      const itemParts = item.slug.split('-');
-      if (pParts.length >= 2 && itemParts.length >= 2 && pParts[0] === itemParts[0] && pParts[1] === itemParts[1]) {
-        return true;
-      }
-    }
-    return false;
+    return getDesignName(item) === currentDesign;
+  }).slice(0, 4);
+
+  // 2. You May Also Like (Excludes current design, and guarantees 4 items with 4 COMPLETELY DIFFERENT designs)
+  const otherDesignProducts = allProducts.filter(item => {
+    if (idOf(item) === pId) return false;
+    return getDesignName(item) !== currentDesign;
   });
-
-  const fallbacksSameDesign = allProducts.filter(item =>
-    idOf(item) !== pId && item.product_type !== p.product_type && !sameDesignProducts.some(s => idOf(s) === idOf(item))
-  );
-  const sameDesignItems = [...sameDesignProducts, ...fallbacksSameDesign].slice(0, 4);
-  const usedSameDesignIds = new Set([pId, ...sameDesignItems.map(idOf)]);
-
-  // 2. You May Also Like (Excludes current product AND current design, and guarantees 4 UNIQUE designs)
-  const youMayLikePool = allProducts.filter(item => {
-    if (usedSameDesignIds.has(idOf(item))) return false;
-    const dKey = getDesignKey(item);
-    if (dKey === currentDesignKey) return false;
-    return true;
-  });
-
-  const nicheMatches = youMayLikePool.filter(item => (item.niche && p.niche && item.niche === p.niche) || (item.category && p.category && item.category === p.category));
-  const remainingMatches = youMayLikePool.filter(item => !nicheMatches.some(n => idOf(n) === idOf(item)));
-  const combinedCandidates = [...nicheMatches, ...remainingMatches];
 
   const youMayLikeItems = [];
-  const seenDesignKeys = new Set();
+  const selectedDesignSet = new Set();
 
-  for (const item of combinedCandidates) {
-    const dKey = getDesignKey(item);
-    if (!seenDesignKeys.has(dKey)) {
-      seenDesignKeys.add(dKey);
+  for (const item of otherDesignProducts) {
+    const dName = getDesignName(item);
+    if (!selectedDesignSet.has(dName)) {
+      selectedDesignSet.add(dName);
       youMayLikeItems.push(item);
       if (youMayLikeItems.length === 4) break;
-    }
-  }
-
-  if (youMayLikeItems.length < 4) {
-    for (const item of combinedCandidates) {
-      if (!youMayLikeItems.some(existing => idOf(existing) === idOf(item))) {
-        youMayLikeItems.push(item);
-        if (youMayLikeItems.length === 4) break;
-      }
     }
   }
 
@@ -181,15 +154,17 @@ export default async function Product({params}) {
       <style dangerouslySetInnerHTML={{__html: css}}/>
       <Buy p={p}/>
 
-      <Section
-        variant="a"
-        tag="Same Design"
-        title="Same Design on Other Products"
-        sub="Get this artwork printed on mugs, enamel cups, or water bottles"
-        items={sameDesignItems}
-        href="/shop"
-        cta="View all"
-      />
+      {sameDesignItems.length > 0 && (
+        <Section
+          variant="a"
+          tag="Same Design"
+          title="Same Design on Other Products"
+          sub="Get this artwork printed on mugs, enamel cups, or water bottles"
+          items={sameDesignItems}
+          href="/shop"
+          cta="View all"
+        />
+      )}
 
       <Section
         variant="b"

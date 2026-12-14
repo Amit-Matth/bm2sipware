@@ -124,6 +124,14 @@ export default function Loading() {
   const initialized = useRef(false);
 
   useEffect(() => {
+    // Hide Header (Navbar) and Footer while loading.js progress is active
+    document.body.classList.add('is-page-loading');
+    return () => {
+      document.body.classList.remove('is-page-loading');
+    };
+  }, []);
+
+  useEffect(() => {
     // Prevent React 18 StrictMode from firing twice and canceling the toggle
     if (initialized.current) return;
     initialized.current = true;
@@ -166,7 +174,10 @@ export default function Loading() {
       aria-live="polite"
       aria-label="Loading"
       style={{
-        minHeight: '70vh',
+        position: 'fixed',
+        inset: 0,
+        zIndex: 99999,
+        background: 'var(--bg, #F6F6F3)',
         display: 'grid',
         placeItems: 'center',
         padding: '40px 20px'

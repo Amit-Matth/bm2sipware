@@ -736,7 +736,7 @@ export default function Panel() {
                           >
                             View Details
                           </button>
-                          {o.payment_mode === 'cod' && o.payment_status !== 'paid' && (
+                          {(o.payment_mode === 'cod' || o.payment_status === 'pending') && o.payment_status !== 'paid' && (
                             <button
                               type="button"
                               onClick={async () => {
@@ -1548,7 +1548,7 @@ export default function Panel() {
                 >
                   {resendingId === selectedOrder.id ? 'Resending…' : 'Resend Qikink'}
                 </button>
-                {selectedOrder.payment_mode === 'cod' && selectedOrder.payment_status !== 'paid' && (
+                {(selectedOrder.payment_mode === 'cod' || selectedOrder.payment_status === 'pending') && selectedOrder.payment_status !== 'paid' && (
                   <button
                     type="button"
                     onClick={async () => {

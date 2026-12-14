@@ -415,3 +415,12 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
   .page-transition [data-reveal="pending"]{opacity:1!important}
   .page-transition,.page-transition *{animation:none!important}
 }
+
+/* Hide navbar (header) and footer when loading.js is active */
+body.is-page-loading .hdr,
+body.is-page-loading .ftr,
+body.is-page-loading header,
+body.is-page-loading footer,
+body.is-page-loading nav {
+  display: none !important;
+}
