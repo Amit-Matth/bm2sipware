@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { col, now } from '@/lib/db';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser } from '@/lib/auth';
+import { ObjectId } from 'mongodb';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,11 +48,29 @@ export async function POST(req) {
       rating: Math.min(5, Math.max(1, Number(rating || 5))),
       message: String(message).trim(),
       photos: Array.isArray(photos) ? photos : [],
+      approved: true,
       created_at: now(),
     };
     const res = await c.insertOne(review);
     return NextResponse.json({ _id: res.insertedId.toString(), ...review }, { status: 201 });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });
+  }
+}
+
+export async function PATCH(req) {
+  try {
+    if (!isAdmin()) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const { id, approved } = await req.json();
+    if (!id) {
+      return NextResponse.json({ error: 'Review id is required' }, { status: 400 });
+    }
+    const c = await col('RatingReviews');
+    await c.updateOne({ _id: new ObjectId(id) }, { $set: { approved: Boolean(approved) } });
+    return NextResponse.json({ ok: true, approved });
+  } catch (e) {
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

@@ -4,12 +4,42 @@ import Link from 'next/link';
 import {useState} from 'react';
 import {inr} from '@/lib/format';
 
-export const Img = ({src, alt, ...p}) => {
+const urlEndpoint = 'https://ik.imagekit.io/bm2sipware';
+const getImgUrl = (s) => {
+  if (!s) return '';
+  let str = '';
+  if (typeof s === 'string') {
+    str = s;
+  } else if (typeof s === 'object' && s !== null) {
+    str = s.url || s.filePath || s.thumbnailUrl || s.src || s.secure_url || s.path || '';
+    if (typeof str === 'object' && str !== null) {
+      str = str.url || str.filePath || str.src || '';
+    }
+  }
+  str = String(str || '').trim();
+  if (!str || str === '[object Object]') return '';
+  if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:')) return str;
+  if (str.includes('ik.imagekit.io')) return str;
+  if (str.startsWith('/')) return `${urlEndpoint}${str}`;
+  return `${urlEndpoint}/${str}`;
+};
+
+export const Img = ({src, alt, fallback, ...p}) => {
+  const [err, setErr] = useState(false);
+  const resolved = getImgUrl(src);
+  if (err || !resolved) {
+    if (fallback) {
+      const fbResolved = getImgUrl(fallback);
+      if (fbResolved) return <img src={fbResolved} alt={alt} loading="lazy" {...p} />;
+    }
+    return null;
+  }
   return (
     <img
-      src={src}
+      src={resolved}
       alt={alt}
       loading="lazy"
+      onError={() => setErr(true)}
       {...p}
     />
   );

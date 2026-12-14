@@ -6,17 +6,10 @@
   <component name="ChangeListManager">
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/account/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/orders/create/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/orders/create/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/me/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/me/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/webhooks/qikink/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/webhooks/qikink/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/checkout/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/checkout/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/globals.css" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/loading.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/loading.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/order/[id]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/order/[id]/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/product/[slug]/Buy.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/Buy.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/ClientLayout.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ClientLayout.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/mail.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/mail.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/admin/Panel.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/admin/Panel.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/api/rating-reviews/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/rating-reviews/route.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/ProductCard.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ProductCard.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

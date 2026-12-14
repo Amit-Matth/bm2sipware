@@ -1,9 +1,29 @@
 import Link from 'next/link';
-import {list} from '@/lib/db';
+import {list, col} from '@/lib/db';
 import ProductCard,{Img} from '@/components/ProductCard';
 import WhatWeSellSection from '@/components/WhatWeSellSection';
 
 export const dynamic='force-dynamic';
+
+const urlEndpoint = 'https://ik.imagekit.io/bm2sipware';
+const getImgUrl = (src) => {
+  if (!src) return '';
+  let str = '';
+  if (typeof src === 'string') {
+    str = src;
+  } else if (typeof src === 'object' && src !== null) {
+    str = src.url || src.filePath || src.thumbnailUrl || src.src || src.secure_url || src.path || '';
+    if (typeof str === 'object' && str !== null) {
+      str = str.url || str.filePath || str.src || '';
+    }
+  }
+  str = String(str || '').trim();
+  if (!str || str === '[object Object]') return '';
+  if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:')) return str;
+  if (str.includes('ik.imagekit.io')) return str;
+  if (str.startsWith('/')) return `${urlEndpoint}${str}`;
+  return `${urlEndpoint}/${str}`;
+};
 
 /* ------------------------------------------------------------------
    Scoped under .hp -> global CSS, colors, hero + logo and ProductCard stay exactly as they were.
@@ -131,6 +151,8 @@ const shuffle = (arr) => {
 
 export default async function Home(){
  const all=await list('products',{active: {$ne: false}});
+ const c = await col('RatingReviews');
+ const reviews = await c.find({ approved: { $ne: false } }).sort({ created_at: -1 }).limit(6).toArray();
  // Keep curated featured products first, then fill with newest active products.
  const featured=[...shuffle(all.filter(p=>p.featured)),...shuffle(all.filter(p=>!p.featured))].slice(0,4);
  const cats=[...new Set(all.map(p=>p.category).filter(Boolean))];
@@ -210,6 +232,35 @@ export default async function Home(){
     <span style={{background:'#dcfce7',color:'#166534',padding:'6px 14px',borderRadius:99,fontSize:'0.82rem',fontWeight:700,letterSpacing:'0.02em'}}>Early Bird Offer</span>
    </div>
    <p className="hp-rv" style={{color:'var(--mute)',fontSize:'1rem',marginBottom:28,maxWidth:'60ch',lineHeight:1.6}}>Every review counts! Be among our early customers and get rewarded for sharing your honest experience.</p>
+
+   {/* Display Approved Customer Reviews */}
+   {reviews.length > 0 && (
+    <div className="hp-rv" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(280px, 1fr))',gap:20,marginBottom:32}}>
+     {reviews.map(rev => (
+      <div key={rev._id.toString()} style={{background:'#fff',borderRadius:20,padding:24,border:'1px solid var(--line)',boxShadow:'0 4px 16px rgba(0,0,0,0.03)',display:'flex',flexDirection:'column',gap:12}}>
+       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+        <div style={{fontWeight:800,fontSize:'1rem',color:'var(--ink)'}}>{rev.name || 'Customer'}</div>
+        <div style={{color:'#f59e0b',fontSize:'0.9rem'}}>
+         {'★'.repeat(Number(rev.rating || 5))}{'☆'.repeat(5 - Number(rev.rating || 5))}
+        </div>
+       </div>
+       <p style={{margin:0,fontSize:'0.92rem',color:'var(--mute)',lineHeight:1.55}}>{rev.message}</p>
+       {rev.photos && Array.isArray(rev.photos) && rev.photos.length > 0 && (
+        <div style={{display:'flex',gap:8,marginTop:10}}>
+         {rev.photos.map((p, i) => (
+          <Img
+            key={i}
+            src={p}
+            alt=""
+            style={{width:56,height:56,objectFit:'cover',borderRadius:10,border:'1px solid var(--line)'}}
+          />
+         ))}
+        </div>
+       )}
+      </div>
+     ))}
+    </div>
+   )}
 
    <div className="hp-rv" style={{
     background:'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #16202B 100%)',
