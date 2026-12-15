@@ -4,7 +4,7 @@
 html,body{max-width:100%;overflow-x:hidden}
 body{font:16px/1.6 'Bricolage Grotesque',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:block}h1,h2,h3{line-height:1.15;letter-spacing:-.02em}
-h1{font-size:clamp(2.2rem,6vw,4.6rem);font-weight:800}h2{font-size:clamp(1.6rem,4vw,2.3rem);font-weight:600}
+h1{font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;font-size:clamp(2.2rem,6vw,4.6rem);font-weight:800;letter-spacing:-.035em;line-height:1.05}h2{font-size:clamp(1.6rem,4vw,2.3rem);font-weight:600}
 .wrap{max-width:var(--page-width);margin:0 auto;padding-inline:var(--page-gutter)}
 .hdr .wrap,.ftr .wrap,main .wrap{max-width:var(--page-width)!important;padding-inline:var(--page-gutter)!important}
 section{padding:72px 0}
@@ -423,4 +423,33 @@ body.is-page-loading header,
 body.is-page-loading footer,
 body.is-page-loading nav {
   display: none !important;
+}
+
+/* Immediate Shimmer Skeleton Animations for Instant Loading */
+@keyframes shimmerGlobalAnim {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-box {
+  background: linear-gradient(90deg, #eef1f5 25%, #e2e8f0 37%, #eef1f5 63%) !important;
+  background-size: 200% 100% !important;
+  animation: shimmerGlobalAnim 1.4s infinite ease-in-out !important;
+  display: block;
+}
+
+/* Global Gradient Text & Animated Underline (like Homepage Vibe) */
+.grad{position:relative;display:inline-block;padding-bottom:.14em;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad svg{position:absolute;left:0;bottom:0;width:100%;height:.16em;overflow:visible}
+.grad path{stroke-dasharray:260;stroke-dashoffset:260;animation:sxDraw 1.4s .9s ease forwards}
+@keyframes sxDraw { to { stroke-dashoffset: 0; } }
+
+/* Dark background support for .grad */
+.cs-hero .grad, .rp-hero .grad, .tm-hero .grad {
+  background: linear-gradient(100deg, #ffffff 0%, #34d399 50%, #ffffff 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.cs-hero .grad path, .rp-hero .grad path, .tm-hero .grad path {
+  stroke: #6ee7b7;
 }

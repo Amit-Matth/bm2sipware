@@ -4,9 +4,9 @@ import {useState, useRef} from 'react';
 const css = `
 .atc{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;overflow:hidden;
   border:0;cursor:pointer;color:#fff;font-weight:800;border-radius:14px;
-  background:linear-gradient(135deg,#ff7a59,#6a5cff);background-size:200% 200%;
+  background:linear-gradient(135deg,#243c8f,#3b5bdb);background-size:200% 200%;
   transition:transform .2s,box-shadow .3s,background-position .6s,border-radius .3s}
-.atc:hover{background-position:100% 50%;box-shadow:0 12px 28px -10px rgba(106,92,255,.7);transform:translateY(-2px)}
+.atc:hover{background-position:100% 50%;box-shadow:0 12px 28px -10px rgba(36,60,143,.7);transform:translateY(-2px)}
 .atc:active{transform:scale(.96)}
 .atc .ico{display:inline-flex;transition:transform .5s cubic-bezier(.5,-.4,.5,1.4)}
 .atc.fly .ico{animation:atcFly .7s cubic-bezier(.5,-.3,.6,1) forwards}
@@ -16,6 +16,10 @@ const css = `
 .atc.fly .lbl{opacity:0;transform:translateY(10px)}
 .atc.in{background:transparent;color:#ff4d6d;border:2px solid #ff4d6d}
 .atc.in:hover{background:#ff4d6d;color:#fff;box-shadow:0 12px 28px -10px rgba(255,77,109,.7)}
+.atc.rem{animation:atcRem .35s ease-out}
+@keyframes atcRem{0%{transform:scale(1)}40%{transform:scale(0.92) rotate(-2deg)}70%{transform:scale(1.05) rotate(1deg)}100%{transform:scale(1)}}
+.atc.rem .ico{animation:atcRemIco .35s ease-out}
+@keyframes atcRemIco{0%{transform:scale(1)}40%{transform:scale(0.6) rotate(-15deg)}100%{transform:scale(1)}}
 .atc .tick{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .atc .tick svg{width:30px;height:30px;stroke:#fff;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;
   stroke-dasharray:30;stroke-dashoffset:30}
@@ -36,7 +40,7 @@ const css = `
 const COLORS = ['#ffb347', '#ff7a59', '#fff', '#6a5cff', '#2ee6a6'];
 
 export default function AddToCartButton({inCart, onAdd, onRemove, style}) {
-  const [phase, setPhase] = useState('idle'); // idle | fly | pop
+  const [phase, setPhase] = useState('idle'); // idle | fly | pop | rem
   const [bits, setBits] = useState([]);
   const busy = useRef(false);
 
@@ -53,7 +57,15 @@ export default function AddToCartButton({inCart, onAdd, onRemove, style}) {
   function click() {
     if (busy.current) return;
     if (inCart) {
-      onRemove && onRemove();
+      busy.current = true;
+      setPhase('rem');
+      setTimeout(() => {
+        onRemove && onRemove();
+      }, 120);
+      setTimeout(() => {
+        setPhase('idle');
+        busy.current = false;
+      }, 380);
       return;
     }
     busy.current = true;
@@ -69,7 +81,7 @@ export default function AddToCartButton({inCart, onAdd, onRemove, style}) {
       <button
         type="button"
         onClick={click}
-        className={`atc ${inCart && phase === 'idle' ? 'in' : ''} ${phase === 'fly' ? 'fly' : ''} ${phase === 'pop' ? 'pop' : ''}`}
+        className={`atc ${inCart && phase === 'idle' ? 'in' : ''} ${phase === 'fly' ? 'fly' : ''} ${phase === 'pop' ? 'pop' : ''} ${phase === 'rem' ? 'rem' : ''}`}
         style={style}
       >
         <span className="ico">

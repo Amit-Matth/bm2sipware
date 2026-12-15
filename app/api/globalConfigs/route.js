@@ -6,6 +6,6 @@ export const revalidate = 0;
 
 export async function GET() {
   const c = await col('globalConfigs');
-  const doc = await c.findOne({}, { projection: { sale_title: 1, shareTag: 1, gen_discount: 1, sale_discount: 1, bulk_discount: 1, cstm_print_fee: 1, gift_packing_charge: 1 } });
-  return NextResponse.json(doc || { sale_title: '', shareTag: '', gen_discount: 0, sale_discount: 0, bulk_discount: 0, cstm_print_fee: 0, gift_packing_charge: 0 });
+  const doc = await c.findOne({}, { projection: { sale_title: 1, shareTag: 1, gen_discount: 1, sale_discount: 1, bulk_discount: 1, cstm_print_fee: 1, gift_packing_charge: 1, email_provider: 1 } });
+  return NextResponse.json(doc || { sale_title: '', shareTag: '', gen_discount: 0, sale_discount: 0, bulk_discount: 0, cstm_print_fee: 0, gift_packing_charge: 0, email_provider: 'resend' });
 }

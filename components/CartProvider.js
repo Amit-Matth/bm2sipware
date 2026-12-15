@@ -12,6 +12,15 @@ function IconCheckCircle({ size = 16, color = '#10B981' }) {
   );
 }
 
+function IconTrash({ size = 16, color = '#FF4D6D' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+    </svg>
+  );
+}
+
 const C = createContext();
 export const useCart = () => useContext(C);
 
@@ -81,6 +90,8 @@ export default function CartProvider({ children }) {
     setTimeout(() => setCartBump(false), 500);
 
     setToast({
+      type: 'add',
+      item: { id: newId, cartKey, slug: p.slug, name: p.name, price: p.price, image: imgUrl, qty },
       name: p.name,
       price: p.price,
       image: imgUrl,
@@ -116,10 +127,32 @@ export default function CartProvider({ children }) {
     } catch {}
   };
 
-  const setQty = (cartKey, q) => {
+  const remove = (cartKey, fallbackInfo = null) => {
+    const existing = items.find(i => i.cartKey === cartKey || i.id === cartKey) || fallbackInfo;
+    const name = fallbackInfo?.name || existing?.name || cartKey;
+    const imgUrl = fallbackInfo?.cover_img || fallbackInfo?.image || existing?.image || '';
+    const price = fallbackInfo?.price || existing?.price || 0;
+    const qty = existing?.qty || 1;
+
+    set(s => s.filter(i => i.cartKey !== cartKey && i.id !== cartKey));
+    setSelectedKeys(prev => prev.filter(k => k !== cartKey));
+
+    setToast({
+      type: 'remove',
+      item: existing ? { ...existing, name, image: imgUrl, price, qty } : (fallbackInfo ? { cartKey, name, image: imgUrl, price, qty } : null),
+      name,
+      price,
+      image: imgUrl,
+      qty
+    });
+    setTimeout(() => {
+      setToast(null);
+    }, 3200);
+  };
+
+  const setQty = (cartKey, q, fallbackInfo = null) => {
     if (q < 1) {
-      set(s => s.filter(i => i.cartKey !== cartKey && i.id !== cartKey));
-      setSelectedKeys(prev => prev.filter(k => k !== cartKey));
+      remove(cartKey, fallbackInfo);
     } else {
       set(s => s.map(i => (i.cartKey === cartKey || i.id === cartKey) ? { ...i, qty: q } : i));
     }
@@ -165,6 +198,7 @@ export default function CartProvider({ children }) {
         add,
         buyNow,
         clearBuyNow,
+        remove,
         setQty,
         toggleSelect,
         selectAll,
@@ -176,7 +210,7 @@ export default function CartProvider({ children }) {
       }}
     >
       {children}
-      {/* Floating Add to Cart Toast Notification */}
+      {/* Floating Cart Toast Notification */}
       {toast && (
         <div
           style={{
@@ -206,30 +240,77 @@ export default function CartProvider({ children }) {
             )}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 700, color: '#10B981', marginBottom: 2 }}>
-              <IconCheckCircle size={14} color="#10B981" /> Added to Cart!
-            </div>
+            {toast.type === 'remove' ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 700, color: '#FF4D6D', marginBottom: 2 }}>
+                <IconTrash size={14} color="#FF4D6D" /> Removed from Cart
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 700, color: '#10B981', marginBottom: 2 }}>
+                <IconCheckCircle size={14} color="#10B981" /> Added to Cart!
+              </div>
+            )}
             <div style={{ fontSize: '0.9rem', fontWeight: 700, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
               {toast.name}
             </div>
           </div>
-          <Link
-            href="/cart"
-            onClick={() => setToast(null)}
-            style={{
-              background: 'var(--blue)',
-              color: '#fff',
-              padding: '8px 14px',
-              borderRadius: 99,
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-              boxShadow: '0 4px 12px rgba(36,60,143,0.4)'
-            }}
-          >
-            View Cart &rarr;
-          </Link>
+          {toast.type === 'remove' ? (
+            toast.item ? (
+              <button
+                type="button"
+                onClick={() => {
+                  add(toast.item, toast.item.qty || 1);
+                  setToast(null);
+                }}
+                style={{
+                  background: 'rgba(255,255,255,0.15)',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '8px 14px',
+                  borderRadius: 99,
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  transition: 'background 0.2s'
+                }}
+              >
+                Undo ↩
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                style={{
+                  background: 'transparent',
+                  color: 'rgba(255,255,255,0.6)',
+                  border: 'none',
+                  fontSize: '1.1rem',
+                  cursor: 'pointer',
+                  padding: '4px 8px'
+                }}
+              >
+                ✕
+              </button>
+            )
+          ) : (
+            <Link
+              href="/cart"
+              onClick={() => setToast(null)}
+              style={{
+                background: 'var(--blue)',
+                color: '#fff',
+                padding: '8px 14px',
+                borderRadius: 99,
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                boxShadow: '0 4px 12px rgba(36,60,143,0.4)'
+              }}
+            >
+              View Cart &rarr;
+            </Link>
+          )}
         </div>
       )}
     </C.Provider>

@@ -806,6 +806,27 @@ export default function Cart() {
     selectAll
   } = useCart();
   const [mounted, setMounted] = useState(false);
+  const [checkingCartCustomAuth, setCheckingCartCustomAuth] = useState(false);
+
+  const handleOrderCustomPrint = async (e) => {
+    e.preventDefault();
+    setCheckingCartCustomAuth(true);
+    const targetUrl = '/custom-print';
+    try {
+      const res = await fetch('/api/users/me');
+      const data = await res.json();
+      if (!data || !data.user) {
+        window.location.href = '/account?return=' + encodeURIComponent(targetUrl);
+        return;
+      }
+    } catch {
+      window.location.href = '/account?return=' + encodeURIComponent(targetUrl);
+      return;
+    } finally {
+      setCheckingCartCustomAuth(false);
+    }
+    window.location.href = targetUrl;
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -851,9 +872,14 @@ export default function Cart() {
               Explore Shop Collection &rarr;
             </Link>
 
-            <Link className="btn ghost ct-empty-ghost" href="/custom-print">
-              ✨ Order Custom Print
-            </Link>
+            <button
+              type="button"
+              className="btn ghost ct-empty-ghost"
+              disabled={checkingCartCustomAuth}
+              onClick={handleOrderCustomPrint}
+            >
+              ✨ {checkingCartCustomAuth ? 'Checking...' : 'Order Custom Print'}
+            </button>
           </div>
         </div>
       </div>
@@ -867,7 +893,15 @@ export default function Cart() {
       {/* Header Row */}
       <div className="ct-head">
         <div>
-          <h1 className="ct-title">Your Shopping Cart</h1>
+          <h1 className="ct-title">
+            Your Shopping{' '}
+            <span className="grad">
+              Cart
+              <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
+                <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
+              </svg>
+            </span>
+          </h1>
           <p className="ct-subtitle">Review your items before proceeding to checkout</p>
         </div>
         <span className="ct-count">
@@ -995,9 +1029,26 @@ export default function Cart() {
 
             {/* Checkout Button */}
             {selectedItems.length > 0 ? (
-              <Link className="btn ct-checkout" href="/checkout">
+              <button
+                type="button"
+                className="btn ct-checkout"
+                onClick={async () => {
+                  try {
+                    const res = await fetch('/api/users/me');
+                    const data = await res.json();
+                    if (!data || !data.user) {
+                      window.location.href = '/account?return=' + encodeURIComponent('/checkout');
+                      return;
+                    }
+                  } catch {
+                    window.location.href = '/account?return=' + encodeURIComponent('/checkout');
+                    return;
+                  }
+                  window.location.href = '/checkout';
+                }}
+              >
                 Proceed to Checkout &rarr;
-              </Link>
+              </button>
             ) : (
               <button
                 type="button"

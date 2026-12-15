@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useCart } from '@/components/CartProvider';
 import { inr } from '@/lib/format';
 import { buildSrc } from '@imagekit/next';
+import Loading from '@/app/loading';
 
 const urlEndpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/bm2sipware';
 
@@ -24,6 +25,26 @@ const STEPS = [
   { t: 'Choose your drinkware', d: 'Pick the mug or bottle you want printed.' },
   { t: 'Upload your design', d: 'Artwork, a photo or a logo, whatever you like.' },
   { t: 'Send us your details', d: "Tell us where to reach you. We'll send a preview to check before anything is printed." },
+];
+
+const ICONS = [
+  // 1 - cup
+  <svg key="i1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8z" />
+    <path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16" />
+    <path d="M8 3v2M12 3v2" />
+  </svg>,
+  // 2 - upload
+  <svg key="i2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 16V4" />
+    <path d="M7 9l5-5 5 5" />
+    <path d="M4 20h16" />
+  </svg>,
+  // 3 - send
+  <svg key="i3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M22 2L11 13" />
+    <path d="M22 2l-7 20-4-9-9-4 20-7z" />
+  </svg>,
 ];
 
 // What happens AFTER submitting (shown next to the submit button, not as form steps)
@@ -96,13 +117,53 @@ function DrinkwareSelect({ products, value, onChange }) {
   );
 }
 
+function getInitialProduct() {
+  if (typeof window !== 'undefined') {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const typeParam = params.get('type') || params.get('product') || params.get('id') || '';
+      if (typeParam) {
+        const q = typeParam.toLowerCase().trim();
+        const found = PRODUCTS.find(prod => {
+          const prodName = prod.name.toLowerCase();
+          const prodId = prod.id.toLowerCase();
+          if (prodId === q || prodName === q) return true;
+          if (q.includes('black') && prodId.includes('black')) return true;
+          if (q.includes('colour') && prodId.includes('colour')) return true;
+          if (q.includes('magic') && prodId.includes('magic')) return true;
+          if (((q.includes('white') && q.includes('ceramic')) || (q.includes('white') && !q.includes('enamel'))) && prodId.includes('white')) return true;
+          if (q.includes('enamel') && prodId.includes('enamel')) return true;
+          if ((q.includes('sipper') || q.includes('aluminium')) && prodId.includes('sipper')) return true;
+          if ((q.includes('steel') || q.includes('stainless')) && prodId.includes('steel')) return true;
+          return prodName.includes(q) || q.includes(prodName);
+        });
+        if (found) return found;
+      }
+    } catch {}
+  }
+  return PRODUCTS[0];
+}
+
+function getInitialDraft() {
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = JSON.parse(localStorage.getItem('customPrintDraft') || 'null');
+      if (saved) return saved;
+    } catch {}
+  }
+  return null;
+}
+
 export default function CustomPrint() {
   const { add } = useCart();
   const router = useRouter();
 
+  const initialProduct = getInitialProduct();
+  const initialDraft = getInitialDraft();
+
   const [productsList, setProductsList] = useState(PRODUCTS);
-  const [selectedProduct, setSelectedProduct] = useState(PRODUCTS[0]);
-  const [size, setSize] = useState(PRODUCTS[0].size);
+  const [selectedProduct, setSelectedProduct] = useState(initialProduct);
+  const [size, setSize] = useState(initialProduct.size);
   const [sizeExtra, setSizeExtra] = useState(0);
 
   // ImageKit states
@@ -118,15 +179,38 @@ export default function CustomPrint() {
   const [filterEffect, setFilterEffect] = useState('normal'); // normal, grayscale, sepia, contrast, sharpen
   const [quality, setQuality] = useState(90);
 
-  const [customText, setCustomText] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [qty, setQty] = useState(1);
-  const [giftPackaging, setGiftPackaging] = useState(false);
+  const [customText, setCustomText] = useState(initialDraft?.customText || '');
+  const [customerName, setCustomerName] = useState(initialDraft?.customerName || '');
+  const [customerEmail, setCustomerEmail] = useState(initialDraft?.customerEmail || '');
+  const [qty, setQty] = useState(Number(initialDraft?.qty) || 1);
+  const [giftPackaging, setGiftPackaging] = useState(() => {
+    if (initialDraft && typeof initialDraft.giftPackaging === 'boolean') {
+      return initialDraft.giftPackaging;
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        return localStorage.getItem('giftPackaging') === 'true';
+      } catch {}
+    }
+    return false;
+  });
   const [added, setAdded] = useState(false);
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [submitError, setSubmitError] = useState('');
+  const [giftPackingCharge, setGiftPackingCharge] = useState(47);
+
+  // Fetch gift packing charge from global configs
+  useEffect(() => {
+    fetch('/api/globalConfigs')
+      .then(res => res.json())
+      .then(d => {
+        if (d && d.gift_packing_charge !== undefined) {
+          setGiftPackingCharge(Number(d.gift_packing_charge) || 47);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Fetch real original_price from database (/api/products); never use printed_price (strikethrough only)
   useEffect(() => {
@@ -171,62 +255,30 @@ export default function CustomPrint() {
     }
   }, [productsList, selectedProduct.id]);
 
-  // Load gift packaging preference, pre-select product from URL, and fetch logged-in user profile on mount
+  // Clean up draft and fetch logged-in user profile on mount
   useEffect(() => {
     try {
-      setGiftPackaging(localStorage.getItem('giftPackaging') === 'true');
-    } catch {}
-
-    // Auto-select product from URL query param ?type=...
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const typeParam = params.get('type') || params.get('product') || params.get('id') || '';
-      if (typeParam) {
-        const q = typeParam.toLowerCase().trim();
-        const found = productsList.find(prod => {
-          const prodName = prod.name.toLowerCase();
-          const prodId = prod.id.toLowerCase();
-          if (prodId === q || prodName === q) return true;
-          if (q.includes('black') && prodId.includes('black')) return true;
-          if (q.includes('colour') && prodId.includes('colour')) return true;
-          if (q.includes('magic') && prodId.includes('magic')) return true;
-          if (((q.includes('white') && q.includes('ceramic')) || (q.includes('white') && !q.includes('enamel'))) && prodId.includes('white')) return true;
-          if (q.includes('enamel') && prodId.includes('enamel')) return true;
-          if ((q.includes('sipper') || q.includes('aluminium')) && prodId.includes('sipper')) return true;
-          if ((q.includes('steel') || q.includes('stainless')) && prodId.includes('steel')) return true;
-          return prodName.includes(q) || q.includes(prodName);
-        });
-
-        if (found) {
-          setSelectedProduct(found);
-          setSize(found.size);
-        }
+      if (localStorage.getItem('customPrintDraft')) {
+        localStorage.removeItem('customPrintDraft');
       }
-    }
+      localStorage.setItem('giftPackaging', giftPackaging ? 'true' : 'false');
+    } catch {}
 
     fetch('/api/users/me')
       .then(res => res.json())
       .then(d => {
-        setAuthUser(d.user || null);
-        if (d.user) {
-          setCustomerName(prev => prev || d.user.name || '');
-          setCustomerEmail(prev => prev || d.user.email || '');
+        if (!d.user) {
+          saveDraftAndLogin();
+          return;
         }
+        setAuthUser(d.user);
+        setCustomerName(d.user.name || '');
+        setCustomerEmail(d.user.email || '');
       })
-      .catch(() => setAuthUser(null))
+      .catch(() => {
+        saveDraftAndLogin();
+      })
       .finally(() => setAuthLoading(false));
-
-    try {
-      const saved = JSON.parse(localStorage.getItem('customPrintDraft') || 'null');
-      if (saved) {
-        setCustomText(saved.customText || '');
-        setCustomerName(saved.customerName || '');
-        setCustomerEmail(saved.customerEmail || '');
-        setQty(Number(saved.qty) || 1);
-        setGiftPackaging(saved.giftPackaging || false);
-        localStorage.removeItem('customPrintDraft');
-      }
-    } catch {}
   }, []);
 
   const handleProductChange = (p) => {
@@ -320,7 +372,7 @@ export default function CustomPrint() {
 
   const activeDesignUrl = getProcessedDesignUrl() || selectedProduct.image;
   const itemUnitPrice = selectedProduct.basePrice + sizeExtra + CUSTOM_DESIGN_FEE;
-  const giftPackagingUnit = giftPackaging ? 47 : 0;
+  const giftPackagingUnit = giftPackaging ? giftPackingCharge : 0;
   const totalPrice = (itemUnitPrice + giftPackagingUnit) * qty;
   const shouldCropPreview = Boolean(imagePreview && fitMode === 'crop');
 
@@ -356,6 +408,7 @@ export default function CustomPrint() {
         msg_note: customText,
         quantity: qty,
         gift_packaging: giftPackaging,
+        gift_packing_charge: giftPackingCharge,
         quoted_price: totalPrice,
       })
     });
@@ -375,12 +428,28 @@ export default function CustomPrint() {
     try { localStorage.removeItem('customPrintDraft'); } catch {}
   };
 
+  if (authLoading) {
+    return <Loading />;
+  }
+
   return (
     <div className="wrap cs-wrap">
-      <header className="cs-hero">
+      <header className="cs-hero ab-in ab-d1">
         <div className="cs-hero-top">
           <h1 className="cs-title">
-            Your design,<br />on your drinkware.
+            Your design,<br />on your{' '}
+            <span className="grad">
+              drinkware.
+              <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
+                <path
+                  d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5"
+                  pathLength="1"
+                  stroke="var(--sage)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </h1>
           <p className="cs-subtitle">
             Upload your artwork, pick a mug or bottle, and send us the request.
@@ -392,14 +461,17 @@ export default function CustomPrint() {
           {STEPS.map((s, i) => (
             <li key={s.t} className="cs-tl-item">
               <span className="cs-tl-dot">{i + 1}</span>
-              <strong className="cs-tl-title">{s.t}</strong>
-              <span className="cs-tl-desc">{s.d}</span>
+              <div className="cs-tl-card" data-n={i + 1}>
+                <span className="cs-tl-icon">{ICONS[i]}</span>
+                <strong className="cs-tl-title">{s.t}</strong>
+                <span className="cs-tl-desc">{s.d}</span>
+              </div>
             </li>
           ))}
         </ol>
       </header>
 
-      <form onSubmit={handleAddToCart} className="cs-studio">
+      <form onSubmit={handleAddToCart} className="cs-studio ab-in ab-d2">
         <aside className="cs-left">
           <div className="cs-stage">
             <div className="cs-stage-inner">
@@ -604,8 +676,11 @@ export default function CustomPrint() {
                   id="cs-name"
                   type="text"
                   value={customerName}
-                  onChange={e => setCustomerName(e.target.value)}
-                  className="cs-input"
+                  disabled
+                  readOnly
+                  tabIndex={-1}
+                  className="cs-input cs-input-readonly"
+                  placeholder="Your full name"
                 />
               </div>
               <div className="cs-field">
@@ -614,8 +689,11 @@ export default function CustomPrint() {
                   id="cs-email"
                   type="email"
                   value={customerEmail}
-                  onChange={e => setCustomerEmail(e.target.value)}
-                  className="cs-input"
+                  disabled
+                  readOnly
+                  tabIndex={-1}
+                  className="cs-input cs-input-readonly"
+                  placeholder="Your email address"
                 />
               </div>
               <div className="cs-field cs-span-2">
@@ -729,7 +807,13 @@ export default function CustomPrint() {
           to   { opacity: 1; transform: none; }
         }
 
+        @keyframes csPageIn {
+          from { opacity: 0; transform: translateY(16px); }
+          to { opacity: 1; transform: none; }
+        }
+
         .cs-wrap {
+          animation: csPageIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
           --cs-mint: #bff3d4;
           --cs-deep: color-mix(in srgb, var(--blue) 72%, #000);
           --cs-soft: color-mix(in srgb, var(--blue) 10%, #fff);
@@ -848,6 +932,26 @@ export default function CustomPrint() {
           display: flex;
           flex-direction: column;
           gap: 4px;
+        }
+
+        .cs-tl-card {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .cs-tl-icon {
+          width: 24px;
+          height: 24px;
+          color: var(--cs-mint);
+          margin-bottom: 6px;
+          display: flex;
+          align-items: center;
+        }
+
+        .cs-tl-icon svg {
+          width: 100%;
+          height: 100%;
         }
 
         .cs-tl-dot {
@@ -1450,6 +1554,27 @@ export default function CustomPrint() {
         .cs-input:focus {
           border-color: var(--blue);
           box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 14%, transparent);
+        }
+
+        .cs-input:disabled,
+        .cs-input:read-only,
+        .cs-input-readonly {
+          background: #f4f6fa;
+          color: #4b5563;
+          border-color: #e5e7eb;
+          cursor: not-allowed;
+          user-select: none;
+          box-shadow: none;
+          caret-color: transparent;
+          pointer-events: none;
+        }
+
+        .cs-input:disabled:focus,
+        .cs-input:read-only:focus,
+        .cs-input-readonly:focus {
+          border-color: #e5e7eb;
+          box-shadow: none;
+          outline: none;
         }
 
         select.cs-input { cursor: pointer; }

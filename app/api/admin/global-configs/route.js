@@ -13,7 +13,9 @@ export async function GET() {
     bulk_discount: 0,
     cstm_print_fee: 0,
     gift_packing_charge: 0,
-    active_count: 0
+    active_count: 0,
+    checkout_visits: 0,
+    email_provider: 'resend'
   });
 }
 
@@ -27,7 +29,9 @@ export async function POST(req) {
     bulk_discount: Number(b.bulk_discount) || 0,
     cstm_print_fee: Number(b.cstm_print_fee) || 0,
     gift_packing_charge: Number(b.gift_packing_charge) || 0,
-    active_count: Number(b.active_count) || 0
+    active_count: Number(b.active_count) || 0,
+    checkout_visits: Number(b.checkout_visits) || 0,
+    email_provider: String(b.email_provider || 'resend').toLowerCase()
   };
   const c = await col('globalConfigs');
   const existing = await c.findOne({});

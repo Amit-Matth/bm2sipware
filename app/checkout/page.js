@@ -12,6 +12,7 @@ import {
   calcDeliveryFee,
   calcHandlingFee,
   calcGiftFee,
+  DELIVERY_FEE_PER_UNIT,
   HANDLING_FEE_PER_UNIT,
   GIFT_PACKAGING_PER_UNIT
 } from '@/lib/format';
@@ -165,6 +166,14 @@ function IconMapPin({size = 14, color = 'currentColor'}) {
   );
 }
 
+function IconChevronDown({size = 16, color = 'var(--blue)'}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+  );
+}
+
 // Reusable card header: icon chip + title (same on every card = symmetry)
 function CardHead({icon, children}) {
   return (
@@ -178,7 +187,7 @@ function CardHead({icon, children}) {
 // All styling for the checkout page lives here (shared by every state of the page)
 function CheckoutStyles() {
   return (
-    <style jsx global>{`
+    <style suppressHydrationWarning>{`
       @keyframes ck-spin {
         to { transform: rotate(360deg); }
       }
@@ -193,6 +202,61 @@ function CheckoutStyles() {
         100% { transform: scale(1); opacity: 1; }
       }
 
+      @keyframes ck-mode-glow {
+        0% {
+          opacity: 0.45;
+          transform: translateY(3px) scale(0.98);
+          filter: brightness(1.25);
+        }
+        50% {
+          opacity: 0.85;
+          filter: brightness(1.15);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+          filter: brightness(1);
+        }
+      }
+
+      .ck-mode-anim {
+        animation: ck-mode-glow 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .wrap.ct-wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 40px 16px 80px;
+      }
+      .ct-empty {
+        position: relative;
+        overflow: hidden;
+        border-radius: 40px;
+        padding: 72px 28px 64px;
+        text-align: center;
+        color: #fff;
+        background:
+          radial-gradient(900px 400px at 0% 100%, rgba(191, 243, 212, 0.22), transparent 60%),
+          linear-gradient(135deg, #121e4d 0%, var(--blue) 100%);
+        box-shadow: 0 40px 80px -40px rgba(36, 60, 143, 0.45);
+      }
+      .ct-empty::before {
+        content: '';
+        position: absolute;
+        top: -260px;
+        right: -260px;
+        width: 720px;
+        height: 720px;
+        border-radius: 50%;
+        background: repeating-radial-gradient(circle at center, transparent 0 46px, rgba(255, 255, 255, 0.09) 47px 48px);
+        pointer-events: none;
+      }
+      .ct-empty > * { position: relative; z-index: 1; }
+      .ct-empty-icon {
+        width: 96px; height: 96px; border-radius: 30px; background: #fff; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; transform: rotate(-6deg);
+        box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.12), 0 24px 40px -14px rgba(0, 0, 0, 0.35);
+      }
+
       .ck-page,
       .ck-state,
       .ck-overlay {
@@ -203,7 +267,13 @@ function CheckoutStyles() {
       }
 
       /* ───────── Page shell ───────── */
+      @keyframes ckPageIn {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: none; }
+      }
+
       .ck-page {
+        animation: ckPageIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
         position: relative;
         isolation: isolate;
         overflow-x: clip;
@@ -238,87 +308,185 @@ function CheckoutStyles() {
       .ck-page .wrap.ck-wrap {
         max-width: 1100px;
         margin: 0 auto;
-        padding: 40px 16px 96px;
+        padding: 24px 16px 64px;
       }
 
-      /* ───────── Title banner (centered) ───────── */
+      /* Title Banner Header Card */
       .ck-page .ck-title {
         position: relative;
         overflow: hidden;
-        text-align: center;
-        margin-bottom: 44px;
-        padding: 56px 24px 52px;
-        border-radius: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        margin-bottom: 40px;
+        padding: clamp(28px, 4vw, 44px) clamp(24px, 4vw, 48px);
+        border-radius: 32px;
         color: #fff;
         background:
-          radial-gradient(800px 360px at 0% 100%, rgba(191, 243, 212, 0.22), transparent 60%),
-          linear-gradient(135deg, var(--ck-deep) 0%, var(--blue) 100%);
-        box-shadow: 0 40px 80px -40px var(--ck-glow);
+          radial-gradient(700px 320px at 0% 100%, rgba(191, 243, 212, 0.2), transparent 60%),
+          linear-gradient(135deg, #121e4d 0%, var(--blue) 100%);
+        box-shadow: 0 30px 60px -30px rgba(36, 60, 143, 0.45);
+        text-align: left;
       }
+      .ck-title > * { position: relative; z-index: 1; }
 
+      /* faint grid */
       .ck-title::before {
         content: '';
         position: absolute;
-        top: -260px;
-        right: -260px;
-        width: 680px;
-        height: 680px;
-        border-radius: 50%;
-        background: repeating-radial-gradient(
-          circle at center,
-          transparent 0 46px,
-          rgba(255, 255, 255, 0.09) 47px 48px
-        );
+        inset: 0;
+        z-index: 0;
         pointer-events: none;
+        background-image:
+          linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+        background-size: 34px 34px;
+        -webkit-mask-image: radial-gradient(ellipse at 80% 40%, #000 15%, transparent 75%);
+        mask-image: radial-gradient(ellipse at 80% 40%, #000 15%, transparent 75%);
       }
+      .ck-title::after { content: none; }
 
-      .ck-title::after {
-        content: '';
-        position: absolute;
-        left: 7%;
-        bottom: -100px;
-        width: 240px;
-        height: 240px;
+      .ck-rings {
+        position: absolute !important;
+        top: -220px; right: -180px;
+        width: 520px; height: 520px;
         border-radius: 50%;
-        background: radial-gradient(circle at 30% 30%, rgba(191, 243, 212, 0.5), rgba(191, 243, 212, 0) 70%);
+        z-index: 0 !important;
+        pointer-events: none;
+        background: repeating-radial-gradient(circle at center, transparent 0 40px, rgba(255,255,255,.09) 41px 42px);
+        animation: ckSpin 60s linear infinite;
+      }
+      .ck-glow {
+        position: absolute !important;
+        left: 6%; bottom: -120px;
+        width: 260px; height: 260px;
+        border-radius: 50%;
+        z-index: 0 !important;
+        pointer-events: none;
+        background: radial-gradient(circle at 30% 30%, rgba(191,243,212,.5), transparent 70%);
         filter: blur(6px);
-        animation: ck-float 7s ease-in-out infinite;
-        pointer-events: none;
+        animation: ckFloat 7s ease-in-out infinite;
       }
+      .ck-float { position: absolute !important; z-index: 0 !important; pointer-events: none; opacity: .9; }
+      .ck-mug { width: 74px; left: 46%; top: 14px; animation: ckBobL 6s ease-in-out infinite; }
+      .ck-bottle { width: 58px; left: 38%; bottom: 10px; animation: ckBobR 7s ease-in-out infinite; }
 
-      .ck-title > * {
-        position: relative;
-        z-index: 1;
-      }
-
+      /* left */
+      .ck-left { min-width: 0; }
       .ck-title h1 {
         margin: 0 0 12px;
-        font-size: clamp(2.4rem, 6vw, 4rem);
+        font-size: clamp(2.4rem, 5.4vw, 3.8rem);
         font-weight: 800;
         line-height: 1;
         letter-spacing: -0.04em;
         color: #fff;
-        text-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
+        text-shadow: 0 10px 40px rgba(0,0,0,.18);
       }
-
       .ck-title p {
         margin: 0;
         font-size: 1.02rem;
-        color: rgba(255, 255, 255, 0.8);
+        line-height: 1.6;
+        color: rgba(255,255,255,.82);
+        padding-left: 14px;
+        border-left: 3px solid #bff3d4;
+      }
+
+      /* timer widget */
+      .ck-timer {
+        --accent: #bff3d4;
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 22px 16px 16px;
+        border-radius: 24px;
+        color: var(--accent);
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.28);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 18px 40px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.25);
+        transition: background .4s ease, border-color .4s ease;
+      }
+      .ck-clock { position: relative; width: 60px; height: 60px; display: grid; place-items: center; flex: none; }
+      .ck-clock-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .ck-clock-arc { transform-origin: 50% 50%; animation: ckSpin 3s linear infinite; }
+      .ck-clock-ico { position: relative; }
+      .ck-tbody { display: flex; flex-direction: column; gap: 8px; }
+      .ck-tlabel {
+        font-size: .74rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: rgba(255,255,255,.78);
+      }
+      .ck-digits { display: flex; align-items: center; gap: 6px; }
+      .ck-digits b {
+        min-width: 52px;
+        padding: 8px 6px;
+        border-radius: 14px;
+        text-align: center;
+        font-size: 1.9rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+        background: rgba(8, 16, 48, .45);
+        border: 1px solid rgba(255,255,255,.14);
+        box-shadow: inset 0 -3px 0 rgba(255,255,255,.06);
+        animation: ckTick .45s cubic-bezier(.2,.8,.2,1);
+      }
+      .ck-digits i {
+        font-style: normal;
+        font-size: 1.7rem;
+        font-weight: 800;
+        color: rgba(255,255,255,.7);
+        animation: ckBlink 1s steps(2, start) infinite;
+      }
+
+      /* last 60 seconds */
+      .ck-timer.low {
+        --accent: #ffd0c9;
+        background: rgba(239, 68, 68, .22);
+        border-color: rgba(255, 160, 150, .55);
+        animation: ckPulse 1.2s ease-in-out infinite;
+      }
+
+      @keyframes ckSpin { to { transform: rotate(360deg); } }
+      @keyframes ckFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+      @keyframes ckBobL { 0%,100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-10px) rotate(-2deg); } }
+      @keyframes ckBobR { 0%,100% { transform: translateY(0) rotate(8deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+      @keyframes ckTick { from { opacity: .3; transform: translateY(-8px) scale(.92); } to { opacity: 1; transform: none; } }
+      @keyframes ckBlink { 50% { opacity: .25; } }
+      @keyframes ckPulse { 0%,100% { box-shadow: 0 18px 40px rgba(0,0,0,.2), 0 0 0 0 rgba(239,68,68,.45); } 50% { box-shadow: 0 18px 40px rgba(0,0,0,.2), 0 0 0 10px rgba(239,68,68,0); } }
+
+      @media (max-width: 860px) {
+        .ck-page .ck-title { flex-direction: column; align-items: flex-start; gap: 22px; border-radius: 28px; }
+        .ck-timer { width: 100%; box-sizing: border-box; }
+        .ck-float { display: none; }
+      }
+      @media (max-width: 420px) {
+        .ck-digits b { min-width: 44px; font-size: 1.6rem; }
+        .ck-clock { width: 50px; height: 50px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ck-title *, .ck-timer { animation: none !important; }
       }
 
       /* ───────── Symmetric two-column layout ───────── */
       .ck-page .ck-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 28px;
+        gap: 20px;
         align-items: stretch;
       }
 
       .ck-col {
         display: flex;
         flex-direction: column;
-        gap: 28px;
+        gap: 20px;
         min-width: 0;
       }
 
@@ -436,9 +604,10 @@ function CheckoutStyles() {
       /* Mobile with fixed +91 prefix */
       .ck-page .ck-phone {
         display: flex;
-        align-items: stretch;
+        align-items: center;
         min-width: 0;
         width: 100%;
+        height: 50px;
         box-sizing: border-box;
         overflow: hidden;
         background: var(--ck-soft);
@@ -458,9 +627,11 @@ function CheckoutStyles() {
       }
 
       .ck-page .ck-phone span {
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
+        height: 100%;
+        line-height: 1;
         flex-shrink: 0;
         padding: 0 16px;
         background: transparent;
@@ -468,6 +639,7 @@ function CheckoutStyles() {
         color: var(--ck-deep);
         font-weight: 800;
         font-size: 0.92rem;
+        box-sizing: border-box;
       }
 
       .ck-page .ck-form .ck-phone input {
@@ -482,10 +654,8 @@ function CheckoutStyles() {
 
       .ck-page .ck-phone.is-disabled input {
         background: var(--bg) !important;
-      }
-        border-radius: 0 !important;
+        border-radius: 0 14px 14px 0 !important;
         box-shadow: none !important;
-        background: transparent !important;
       }
 
       /* ───────── Option tiles (payment + packaging) ───────── */
@@ -1287,7 +1457,7 @@ function CheckoutStyles() {
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        padding: 12px 16px;
+        padding: 13px 16px;
         border-radius: 16px;
         border: 1.5px solid rgba(36, 60, 143, 0.18);
         background: #fff;
@@ -1295,7 +1465,8 @@ function CheckoutStyles() {
         font-weight: 700;
         color: var(--ink);
         cursor: pointer;
-        box-shadow: 0 4px 14px -8px var(--ck-glow);
+        box-shadow: 0 4px 16px -4px rgba(36, 60, 143, 0.18);
+        margin: 2px 0;
         transition: all 0.18s ease;
       }
 
@@ -1430,19 +1601,64 @@ export default function Checkout() {
   } = useCart();
   const r = useRouter();
   const [isBuyNowMode, setIsBuyNowMode] = useState(false);
+  const [buyNowProduct, setBuyNowProduct] = useState(null);
   const [f, setF] = useState({name: '', email: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: ''});
   const [accountUser, setAccountUser] = useState(null);
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddrId, setSelectedAddrId] = useState('');
   const [addrMode, setAddrMode] = useState('saved'); // 'saved' | 'manual'
   const [customDropdownOpen, setCustomDropdownOpen] = useState(false);
+  const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
+  const [stateSearch, setStateSearch] = useState('');
+  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [citySearch, setCitySearch] = useState('');
   const [mode, setMode] = useState('online'); // 'online' | 'cod'
   const [giftPackaging, setGiftPackaging] = useState(false);
+  const [giftPackingCharge, setGiftPackingCharge] = useState(GIFT_PACKAGING_PER_UNIT);
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [isCodOrder, setIsCodOrder] = useState(false);
   const [msg, setMsg] = useState('');
   const [mounted, setMounted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(900); // 15 minutes checkout session
+
+  useEffect(() => {
+    setTimeLeft(900);
+
+    // Approach 2: Track checkout visit once per session
+    const visitedKey = 'bm2_checkout_visited';
+    if (!sessionStorage.getItem(visitedKey)) {
+      sessionStorage.setItem(visitedKey, '1');
+      fetch('/api/checkout-visit', { method: 'POST' }).catch(() => {});
+    }
+
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const minutes = Math.floor(timeLeft / 60);
+  const seconds = timeLeft % 60;
+  const formattedTime = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const [tm, ts] = String(formattedTime).split(':');
+  const secsLeft = (parseInt(tm, 10) || 0) * 60 + (parseInt(ts, 10) || 0);
+  const lowTime = secsLeft > 0 && secsLeft <= 60;
+
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    if (timeLeft === 0) {
+      setSessionExpired(true);
+    }
+  }, [timeLeft]);
 
   useEffect(() => {
     setMounted(true);
@@ -1450,7 +1666,20 @@ export default function Checkout() {
       setGiftPackaging(localStorage.getItem('giftPackaging') === 'true');
       const params = new URLSearchParams(window.location.search);
       setIsBuyNowMode(params.get('mode') === 'buynow');
+      const saved = sessionStorage.getItem('buy_now_item');
+      if (saved) {
+        setBuyNowProduct(JSON.parse(saved));
+      }
     } catch {}
+
+    fetch('/api/globalConfigs')
+      .then(res => res.json())
+      .then(d => {
+        if (d && d.gift_packing_charge !== undefined) {
+          setGiftPackingCharge(Number(d.gift_packing_charge) || GIFT_PACKAGING_PER_UNIT);
+        }
+      })
+      .catch(() => {});
 
     // Check authentication & prefill checkout fields from logged-in account
     fetch('/api/users/me', { cache: 'no-store' })
@@ -1458,8 +1687,9 @@ export default function Checkout() {
       .then(data => {
         const u = data?.user;
         if (!u) {
-          const currentTarget = window.location.pathname + window.location.search;
-          r.replace(`/account?return=${encodeURIComponent(currentTarget)}`);
+          const isBuyNow = window.location.search.includes('mode=buynow');
+          const returnTarget = isBuyNow ? '/checkout?mode=buynow' : '/checkout';
+          r.replace(`/account?return=${encodeURIComponent(returnTarget)}`);
           return;
         }
         const acctPhone = normalizePhone10(u.phone || '');
@@ -1470,37 +1700,37 @@ export default function Checkout() {
         });
         const addrs = Array.isArray(u.addresses) ? u.addresses : [];
         setSavedAddresses(addrs);
+
+        // Always prefill name, email, and phone from user account profile
+        setF(prev => ({
+          ...prev,
+          name: u.name || prev.name || '',
+          email: u.email || prev.email || '',
+          phone: acctPhone || prev.phone || ''
+        }));
+
         if (addrs.length === 0) {
           setAddrMode('manual');
         } else {
           setAddrMode('saved');
           const def = addrs.find(a => a.isDefault) || addrs[0] || null;
-          if (def) setSelectedAddrId(def.id || '');
-          setF(prev => ({
-            name: u.name || prev.name || '',
-            email: u.email || prev.email || '',
-            phone: acctPhone || normalizePhone10(def?.phone || '') || prev.phone,
-            line1: prev.line1 || def?.street || def?.line1 || '',
-            line2: prev.line2 || def?.line2 || '',
-            city: prev.city || def?.city || '',
-            state: prev.state || def?.state || '',
-            pincode: prev.pincode || String(def?.pincode || '').replace(/\D/g, '').slice(0, 6)
-          }));
+          if (def) {
+            setSelectedAddrId(def.id || '');
+            applySavedAddress(def);
+          }
         }
       })
       .catch(() => {
-        const currentTarget = window.location.pathname + window.location.search;
-        r.replace(`/account?return=${encodeURIComponent(currentTarget)}`);
+        const isBuyNow = window.location.search.includes('mode=buynow');
+        const returnTarget = isBuyNow ? '/checkout?mode=buynow' : '/checkout';
+        r.replace(`/account?return=${encodeURIComponent(returnTarget)}`);
       });
   }, []);
 
-  if (!mounted || !accountUser) {
-    return <Loading />;
-  }
-
-  const checkoutItems = isBuyNowMode && buyNowItem ? [buyNowItem] : selectedItems;
+  const checkoutItems = isBuyNowMode && (buyNowItem || buyNowProduct) ? [buyNowItem || buyNowProduct] : selectedItems;
   const count = checkoutItems.reduce((a, i) => a + i.qty, 0);
   const subtotal = checkoutItems.reduce((a, i) => a + i.qty * i.price, 0);
+  const baseDeliveryFee = count * DELIVERY_FEE_PER_UNIT;
 
   const applySavedAddress = (addr) => {
     setSelectedAddrId(addr.id || '');
@@ -1538,10 +1768,9 @@ export default function Checkout() {
   const set = k => e => setF({...f, [k]: e.target.value});
 
   const discount = 0;
-  const baseDeliveryFee = calcDeliveryFee(count);
-  const deliveryFee = mode === 'online' ? 0 : baseDeliveryFee;
+  const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(count, mode);
   const handlingFee = calcHandlingFee(count, mode);
-  const giftFee = calcGiftFee(count, giftPackaging);
+  const giftFee = calcGiftFee(count, giftPackaging, giftPackingCharge);
   const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
 
   async function place(e) {
@@ -1550,6 +1779,41 @@ export default function Checkout() {
     setMsg('');
 
     const cleanPhone = normalizePhone10(f.phone);
+    if (!f.name || f.name.trim().length < 2 || f.name.length > 60) {
+      setMsg('Please enter a valid full name (2 to 60 characters).');
+      setBusy(false);
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) {
+      setMsg('Please enter a valid email address.');
+      setBusy(false);
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setMsg('Please enter a valid 10-digit Indian mobile number.');
+      setBusy(false);
+      return;
+    }
+    if (!f.line1 || f.line1.trim().length < 5 || f.line1.length > 150) {
+      setMsg('Address Line 1 is required (between 5 and 150 characters).');
+      setBusy(false);
+      return;
+    }
+    if (!f.city || f.city.trim().length < 2) {
+      setMsg('Please enter a valid city name.');
+      setBusy(false);
+      return;
+    }
+    if (!f.state) {
+      setMsg('Please select your state.');
+      setBusy(false);
+      return;
+    }
+    if (!/^\d{6}$/.test(f.pincode.trim())) {
+      setMsg('Please enter a valid 6-digit postal pincode.');
+      setBusy(false);
+      return;
+    }
 
     try {
       const res = await fetch('/api/orders/create', {
@@ -1580,7 +1844,10 @@ export default function Checkout() {
         } else {
           removeItemsByKey(checkoutItems.map(i => i.cartKey || i.id));
         }
-        try { localStorage.removeItem('giftPackaging'); } catch {}
+        try {
+          localStorage.removeItem('giftPackaging');
+          sessionStorage.removeItem('checkout_session_time');
+        } catch {}
         r.push(`/order/${j.id}${j.token ? `?token=${encodeURIComponent(j.token)}` : ''}`);
       };
 
@@ -1616,6 +1883,10 @@ export default function Checkout() {
     }
   }
 
+  if (!mounted) {
+    return <Loading />;
+  }
+
   if (redirecting) {
     const isCod = isCodOrder;
     return (
@@ -1627,8 +1898,8 @@ export default function Checkout() {
               <polyline className="ck-success-tick" points="20 6 9 17 4 12" />
             </svg>
           </div>
-          <h2>{isCod ? 'Order Placed Successfully!' : 'Payment Successful!'}</h2>
-          <p>{isCod ? 'Processing your Cash on Delivery order and syncing fulfillment…' : 'Generating order confirmation and syncing fulfillment…'}</p>
+          <h2>{isCod ? 'Order Placed Successfully!' : 'Order Placed & Payment Successful!'}</h2>
+          <p>{isCod ? 'Processing your Cash on Delivery order and syncing fulfillment…' : 'Payment verified successfully, generating order confirmation and syncing fulfillment…'}</p>
           <div className="ck-loader-bar"><span /></div>
         </div>
       </div>
@@ -1637,13 +1908,41 @@ export default function Checkout() {
 
   if (!checkoutItems.length) {
     return (
-      <div className="wrap ck-state ck-narrow">
+      <div className="wrap ct-wrap ct-wrap-empty">
         <CheckoutStyles />
-        <h1>No items selected for checkout</h1>
-        <p>Explore our original art mugs &amp; custom drinkware collection, or select items in your cart.</p>
-        <div style={{display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap'}}>
-          <button className="btn ck-state-btn" onClick={() => r.push('/cart')}>Go to Cart</button>
-          <button className="btn ck-state-btn" onClick={() => r.push('/shop')}>Browse Products &rarr;</button>
+        <div className="ct-empty">
+          <div className="ct-empty-icon">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"></path>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"></path>
+              <line x1="6" y1="2" x2="6" y2="4"></line>
+              <line x1="10" y1="2" x2="10" y2="4"></line>
+              <line x1="14" y1="2" x2="14" y2="4"></line>
+            </svg>
+          </div>
+
+          <span className="ct-pill" style={{display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 18px', borderRadius: 99, background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.86rem', fontWeight: 700, marginBottom: 20}}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#bff3d4" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.91 5.8 5.8 1.91-5.8 1.91L12 18.42l-1.91-5.8-5.8-1.91 5.8-1.91L12 3z"></path></svg>
+            No Items Selected for Checkout
+          </span>
+
+          <h1 style={{fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 800, color: '#fff', margin: '0 0 14px', letterSpacing: '-0.03em'}}>
+            Your checkout bag is currently empty
+          </h1>
+
+          <p style={{fontSize: '1.02rem', color: 'rgba(255,255,255,0.85)', maxWidth: '48ch', margin: '0 auto 32px', lineHeight: 1.6}}>
+            Explore our handcrafted original art mugs, insulated bottles, and custom printed drinkware or go back to your cart.
+          </p>
+
+          <div style={{display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap'}}>
+            <button className="btn" onClick={() => r.push('/cart')} style={{padding: '14px 28px', borderRadius: 99, background: '#bff3d4', color: '#121e4d', fontWeight: 800, border: 'none', cursor: 'pointer'}}>
+              Go to Cart &rarr;
+            </button>
+
+            <button className="btn ghost" onClick={() => r.push('/shop')} style={{padding: '14px 28px', borderRadius: 99, background: 'transparent', color: '#fff', border: '1.5px solid rgba(255,255,255,0.3)', fontWeight: 800, cursor: 'pointer'}}>
+              Browse Shop &rarr;
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -1689,10 +1988,48 @@ export default function Checkout() {
       <div className="ck-page">
         <div className="wrap checkout-container ck-wrap">
 
-          {/* Page Title Header (centered) */}
+          {/* Page Title Header Card */}
           <div className="ck-title">
-            <h1>Checkout</h1>
-            <p>Fast checkout &bull; Instant dispatch across India</p>
+            {/* decorations */}
+            <span className="ck-rings" aria-hidden="true" />
+            <span className="ck-glow" aria-hidden="true" />
+            <svg className="ck-float ck-mug" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.55)" strokeWidth="3" strokeLinejoin="round"/>
+              <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="rgba(255,255,255,.55)" strokeWidth="5" strokeLinecap="round"/>
+              <path d="M34 24c-5-5 5-8 0-13M46 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="#bff3d4" strokeWidth="3" strokeLinecap="round"/>
+            </svg>
+            <svg className="ck-float ck-bottle" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+              <rect x="40" y="6" width="20" height="12" rx="4" fill="rgba(255,255,255,.35)"/>
+              <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.55)" strokeWidth="3" strokeLinejoin="round"/>
+              <path d="M36 46h28v22H36z" fill="rgba(191,243,212,.55)"/>
+            </svg>
+
+            {/* left: title */}
+            <div className="ck-left">
+              <h1>Checkout</h1>
+              <p>Fast checkout &bull; Instant dispatch across India</p>
+            </div>
+
+            {/* right: timer widget */}
+            <div className={'ck-timer' + (lowTime ? ' low' : '')}>
+              <div className="ck-clock" aria-hidden="true">
+                <svg className="ck-clock-ring" viewBox="0 0 60 60" fill="none">
+                  <circle cx="30" cy="30" r="26" stroke="rgba(255,255,255,.18)" strokeWidth="4"/>
+                  <circle className="ck-clock-arc" cx="30" cy="30" r="26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="60 104"/>
+                </svg>
+                <svg className="ck-clock-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/>
+                </svg>
+              </div>
+              <div className="ck-tbody">
+                <span className="ck-tlabel">Secure Session Expires in:</span>
+                <div className="ck-digits" role="timer" aria-live="off">
+                  <b key={'m' + tm}>{tm}</b>
+                  <i>:</i>
+                  <b key={'s' + ts}>{ts}</b>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Symmetric 2-column equal-height layout */}
@@ -1705,7 +2042,7 @@ export default function Checkout() {
               <div className="ck-card">
                 <CardHead icon={<IconPin />}>Contact &amp; Shipping Address</CardHead>
 
-                {savedAddresses.length > 0 ? (
+                {savedAddresses.length > 0 && (
                   <div className="ck-saved-addr-sec">
                     <div className="ck-saved-addr-head">
                       <span>Delivery Location Preference:</span>
@@ -1820,13 +2157,6 @@ export default function Checkout() {
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="ck-no-addr-notice">
-                    <span>Logged in as <b>{accountUser.email}</b>, but no address tags are saved in your account.</span>
-                    <Link href="/account?tab=addresses&return=/checkout" style={{color: 'var(--blue)', fontWeight: 700, textDecoration: 'underline', marginLeft: 6}}>
-                      Save address tags in My Account &rarr;
-                    </Link>
-                  </div>
                 )}
 
                 <div className="form ck-form">
@@ -1867,36 +2197,143 @@ export default function Checkout() {
                     </div>
                   </div>
 
-                  <input
-                    required
-                    placeholder="Address line 1 (House No, Building, Street)"
-                    value={f.line1}
-                    onChange={set('line1')}
-                  />
+                  <div style={{position: 'relative', width: '100%'}}>
+                    <input
+                      required
+                      maxLength={150}
+                      placeholder="Address line 1 (House No, Building, Street)"
+                      value={f.line1}
+                      onChange={set('line1')}
+                    />
+                    {f.line1.length > 100 && (
+                      <span style={{position: 'absolute', right: 14, top: 14, fontSize: '0.74rem', color: f.line1.length >= 150 ? '#dc2626' : 'var(--mute)', fontWeight: 700, pointerEvents: 'none'}}>
+                        {f.line1.length}/150
+                      </span>
+                    )}
+                  </div>
 
-                  <input
-                    placeholder="Address line 2 (Area, Landmark - optional)"
-                    value={f.line2}
-                    onChange={set('line2')}
-                  />
+                  <div style={{position: 'relative', width: '100%'}}>
+                    <input
+                      maxLength={150}
+                      placeholder="Address line 2 (Area, Landmark - optional)"
+                      value={f.line2}
+                      onChange={set('line2')}
+                    />
+                    {f.line2.length > 100 && (
+                      <span style={{position: 'absolute', right: 14, top: 14, fontSize: '0.74rem', color: f.line2.length >= 150 ? '#dc2626' : 'var(--mute)', fontWeight: 700, pointerEvents: 'none'}}>
+                        {f.line2.length}/150
+                      </span>
+                    )}
+                  </div>
 
-                  {/* City and State Autocomplete */}
+                  {/* City and State */}
                   <div className="f2">
-                    <input
-                      required
-                      list="indian-cities"
-                      placeholder="City"
-                      value={f.city}
-                      onChange={set('city')}
-                    />
+                    {/* Custom Searchable City Dropdown */}
+                    <div style={{position: 'relative', width: '100%'}}>
+                      <button
+                        type="button"
+                        className="ck-custom-dropdown-trigger"
+                        onClick={() => setCityDropdownOpen(!cityDropdownOpen)}
+                        style={{width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8f9fd', border: '1.5px solid #e6e9f2', borderRadius: 16, padding: '13px 16px', fontSize: '0.95rem', fontWeight: 600, color: f.city ? '#0f172a' : 'var(--mute)', cursor: 'pointer', fontFamily: 'inherit'}}
+                      >
+                        <span>{f.city || 'Select City...'}</span>
+                        <span style={{transform: cityDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', display: 'inline-flex', alignItems: 'center'}}>
+                          <IconChevronDown size={16} color="var(--blue)" />
+                        </span>
+                      </button>
 
-                    <input
-                      required
-                      list="indian-states"
-                      placeholder="State"
-                      value={f.state}
-                      onChange={set('state')}
-                    />
+                      {cityDropdownOpen && (
+                        <>
+                          <div className="ck-dropdown-backdrop" onClick={() => setCityDropdownOpen(false)} />
+                          <div className="ck-custom-dropdown-menu" style={{maxHeight: 260, overflowY: 'auto'}}>
+                            <div style={{padding: '8px 12px', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, background: '#fff', zIndex: 2}}>
+                              <input
+                                type="text"
+                                placeholder="Search or type city..."
+                                value={citySearch}
+                                onChange={e => setCitySearch(e.target.value)}
+                                onClick={e => e.stopPropagation()}
+                                style={{width: '100%', padding: '8px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: '0.88rem', outline: 'none'}}
+                              />
+                            </div>
+                            {citySearch.trim() && !POPULAR_CITIES.some(c => c.toLowerCase() === citySearch.trim().toLowerCase()) && (
+                              <div
+                                className="ck-dropdown-item"
+                                style={{fontWeight: 700, color: 'var(--blue)'}}
+                                onClick={() => {
+                                  setF({...f, city: citySearch.trim()});
+                                  setCityDropdownOpen(false);
+                                  setCitySearch('');
+                                }}
+                              >
+                                <span>+ Use "{citySearch.trim()}"</span>
+                              </div>
+                            )}
+                            {POPULAR_CITIES.filter(c => c.toLowerCase().includes(citySearch.toLowerCase())).map(ct => (
+                              <div
+                                key={ct}
+                                className={'ck-dropdown-item' + (f.city === ct ? ' is-active' : '')}
+                                onClick={() => {
+                                  setF({...f, city: ct});
+                                  setCityDropdownOpen(false);
+                                  setCitySearch('');
+                                }}
+                              >
+                                <span>{ct}</span>
+                                {f.city === ct && <span className="ck-selected-pill">✓</span>}
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Custom Searchable State Dropdown */}
+                    <div style={{position: 'relative', width: '100%'}}>
+                      <button
+                        type="button"
+                        className="ck-custom-dropdown-trigger"
+                        onClick={() => setStateDropdownOpen(!stateDropdownOpen)}
+                        style={{width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8f9fd', border: '1.5px solid #e6e9f2', borderRadius: 16, padding: '13px 16px', fontSize: '0.95rem', fontWeight: 600, color: f.state ? '#0f172a' : 'var(--mute)', cursor: 'pointer', fontFamily: 'inherit'}}
+                      >
+                        <span>{f.state || 'Select State...'}</span>
+                        <span style={{transform: stateDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s', display: 'inline-flex', alignItems: 'center'}}>
+                          <IconChevronDown size={16} color="var(--blue)" />
+                        </span>
+                      </button>
+
+                      {stateDropdownOpen && (
+                        <>
+                          <div className="ck-dropdown-backdrop" onClick={() => setStateDropdownOpen(false)} />
+                          <div className="ck-custom-dropdown-menu" style={{maxHeight: 260, overflowY: 'auto'}}>
+                            <div style={{padding: '8px 12px', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, background: '#fff', zIndex: 2}}>
+                              <input
+                                type="text"
+                                placeholder="Search state..."
+                                value={stateSearch}
+                                onChange={e => setStateSearch(e.target.value)}
+                                onClick={e => e.stopPropagation()}
+                                style={{width: '100%', padding: '8px 12px', borderRadius: 10, border: '1px solid #cbd5e1', fontSize: '0.88rem', outline: 'none'}}
+                              />
+                            </div>
+                            {INDIAN_STATES.filter(s => s.toLowerCase().includes(stateSearch.toLowerCase())).map(st => (
+                              <div
+                                key={st}
+                                className={'ck-dropdown-item' + (f.state === st ? ' is-active' : '')}
+                                onClick={() => {
+                                  setF({...f, state: st});
+                                  setStateDropdownOpen(false);
+                                  setStateSearch('');
+                                }}
+                              >
+                                <span>{st}</span>
+                                {f.state === st && <span className="ck-selected-pill">✓</span>}
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
 
                   <input
@@ -1983,7 +2420,7 @@ export default function Checkout() {
                   />
                   <span className="ck-ico"><IconGift size={18} color="var(--blue)" /></span>
                   <span className="ck-opt-txt">
-                    <b>Custom Gift Packaging (+{inr(GIFT_PACKAGING_PER_UNIT)} / product)</b>
+                    <b>Custom Gift Packaging (+{inr(giftPackingCharge)} / product)</b>
                     <small>Individually wrapped in vibrant festival gift paper.</small>
                   </span>
                   {giftPackaging ? (
@@ -2022,7 +2459,7 @@ export default function Checkout() {
                   </div>
 
                   {/* Price Breakdown */}
-                  <div className="ck-lines">
+                  <div key={mode} className="ck-lines ck-mode-anim">
                     <div className="line">
                       <span className="k">Item Total</span>
                       <span className="v">{inr(subtotal)}</span>
@@ -2058,7 +2495,7 @@ export default function Checkout() {
 
                     {giftPackaging && (
                       <div className="line">
-                        <span className="k">Gift Packaging ({inr(GIFT_PACKAGING_PER_UNIT)} / prod)</span>
+                        <span className="k">Gift Packaging ({inr(giftPackingCharge)} / prod)</span>
                         <span className="v">{inr(giftFee)}</span>
                       </div>
                     )}
@@ -2080,8 +2517,9 @@ export default function Checkout() {
                 {/* Submit CTA Button & Security Badge */}
                 <div>
                   <button
+                    key={'btn-' + mode}
                     type="submit"
-                    className="btn ck-pay"
+                    className="btn ck-pay ck-mode-anim"
                     disabled={busy || codBlocked}
                   >
                     {busy
@@ -2103,6 +2541,37 @@ export default function Checkout() {
           </form>
         </div>
       </div>
+
+      {sessionExpired && (
+        <div className="ck-overlay" role="dialog" aria-modal="true">
+          <div className="ck-overlay-card" style={{maxWidth: 380, textAlign: 'center'}}>
+            <div style={{width: 60, height: 60, borderRadius: '50%', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', display: 'grid', placeItems: 'center', marginBottom: 4}}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="13" r="8"></circle>
+                <path d="M12 9v4l2.5 2"></path>
+                <path d="M9.5 2h5"></path>
+              </svg>
+            </div>
+            <h3>Session Expired</h3>
+            <p>Your secure checkout session has timed out. Click below to renew your session and continue payment.</p>
+            <button
+              type="button"
+              className="btn ck-pay"
+              style={{marginTop: 10}}
+              onClick={() => {
+                const newTime = 900;
+                setTimeLeft(newTime);
+                setSessionExpired(false);
+                try {
+                  sessionStorage.setItem('checkout_session_time', String(newTime));
+                } catch {}
+              }}
+            >
+              Renew Session &amp; Continue &rarr;
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -30,7 +30,7 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { product_type, design_img_url, name, email, msg_note, quantity, gift_packaging, quoted_price } = body;
+    const { product_type, design_img_url, name, email, msg_note, quantity, gift_packaging, gift_packing_charge, quoted_price } = body;
     const c = await col('customOrders');
     const safeDesignUrl = String(design_img_url || '').trim();
 
@@ -56,6 +56,7 @@ export async function POST(req) {
       msg_note: String(msg_note || '').trim(),
       quantity: Math.max(1, Number(quantity || 1)),
       gift_packaging: !!gift_packaging,
+      gift_packing_charge: Number(gift_packing_charge || 47),
       quoted_price: Number(quoted_price || 0),
       status: 'pending_review',
       created_at: now(),

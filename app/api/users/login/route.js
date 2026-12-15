@@ -19,8 +19,11 @@ export async function POST(req) {
     if (!email || !password) return NextResponse.json({ error: 'email and password required' }, { status: 400 });
     const c = await col('users');
     const user = await c.findOne({ email: String(email).toLowerCase().trim() });
-    if (!user || !verify(String(password), user.password)) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+    if (!user) {
+      return NextResponse.json({ error: 'No account found with this email. Please sign up.', code: 'USER_NOT_FOUND' }, { status: 404 });
+    }
+    if (!verify(String(password), user.password)) {
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
     const userId = user._id.toString();
     const r = NextResponse.json({ _id: userId, name: user.name, email: user.email });

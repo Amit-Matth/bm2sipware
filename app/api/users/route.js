@@ -45,12 +45,14 @@ export async function POST(req) {
     }
 
     const cleanEmail = String(email).toLowerCase().trim();
-    const proof = verifyVerificationProof(verificationToken, cleanEmail, 'signup');
-    if (!proof) {
-      return NextResponse.json(
-        { error: 'Email verification required or expired. Please verify your email code again.' },
-        { status: 403 }
-      );
+    if (verificationToken) {
+      const proof = verifyVerificationProof(verificationToken, cleanEmail, 'signup');
+      if (!proof) {
+        return NextResponse.json(
+          { error: 'Email verification required or expired. Please verify your email code again.' },
+          { status: 403 }
+        );
+      }
     }
 
     const c = await col('users');

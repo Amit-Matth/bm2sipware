@@ -1,7 +1,7 @@
 "use client";
 
 import {notFound} from 'next/navigation';
-import {useState, Fragment} from 'react';
+import {useState, useEffect, Fragment} from 'react';
 
 const P={
   cancellation:['Cancellation Policy',['Orders can be cancelled within 2 hours of placing them before printing begins. For Cash on Delivery (COD) orders, please ensure availability to avoid RTO return losses. Prepaid orders receive priority processing and special discounts.']]
@@ -133,8 +133,22 @@ function IconHeadphones({size=20, color="currentColor"}) {
 
 export default function Policy({params}){
   const {slug}=params;
+  const [giftPackingCharge, setGiftPackingCharge] = useState(47.2);
   const [openShipping, setOpenShipping] = useState({0: true});
   const toggleShipping = (idx) => setOpenShipping(prev => ({...prev, [idx]: !prev[idx]}));
+
+  useEffect(() => {
+    if (slug === 'shipping') {
+      fetch('/api/globalConfigs')
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.gift_packing_charge !== undefined) {
+            setGiftPackingCharge(data.gift_packing_charge);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [slug]);
 
   if (slug === 'returns') {
     const css = `
@@ -283,7 +297,7 @@ export default function Policy({params}){
         {/* Hero */}
         <div className="rp-hero rp-in">
           <div className="rp-mark" aria-hidden="true"><IconPackage size={300} color="#fff" /></div>
-          <h1>Refund &amp; Return Policy</h1>
+          <h1>Refund &amp; Return <span className="grad">Policy<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
           <p className="rp-date"><b>Last Updated: November 11, 2026</b></p>
         </div>
 
@@ -457,12 +471,12 @@ export default function Policy({params}){
     ];
 
     const PARTNERS = [
-      '/partner-2-c40cda.avif',
+      '/partner-4.avif',
       '/partner-3-55fc5e.avif',
       '/partner-1-422cf3.avif',
-      '/partner-4.avif',
+      '/partner-6.avif',
       '/partner-5.avif',
-      '/partner-6.avif'
+      '/partner-2-c40cda.avif'
     ];
 
     return (
@@ -475,7 +489,7 @@ export default function Policy({params}){
               <IconTruck size={14} color="var(--blue,#243c8f)" />
               <span>Shipping &amp; Logistics</span>
             </div>
-            <h1 className="hero-title">Shipping Policy</h1>
+            <h1 className="hero-title">Shipping <span className="grad">Policy<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
             <div className="hero-divider">
               <i style={{width:44}} />
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue,#243c8f)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -515,7 +529,7 @@ export default function Policy({params}){
               <img src="/box-packaging.png" alt="Box Packaging" className="pk-img" />
             </div>
             <div className="pk-info">
-              <span className="pk-price">₹17.7 / product (Included in Price)</span>
+              <span className="pk-price">₹18 / product (Included in Price)</span>
               <h3 className="pk-name">Box Packaging</h3>
               <span className="pk-index" aria-hidden="true">01</span>
               <p className="pk-desc">
@@ -542,7 +556,7 @@ export default function Policy({params}){
               <img src="/gift-packaging.png" alt="Gift Packaging" className="pk-img" />
             </div>
             <div className="pk-info">
-              <span className="pk-price">₹47.2 / product (Incl. GST)</span>
+              <span className="pk-price">₹{giftPackingCharge} / product (Incl. GST)</span>
               <h3 className="pk-name">Gift Packaging</h3>
               <span className="pk-index" aria-hidden="true">02</span>
               <p className="pk-desc">
@@ -1027,15 +1041,19 @@ export default function Policy({params}){
             height: 108px;
             overflow: hidden;
             background: #fff;
-            display: grid;
-            place-items: center;
-            padding: 18px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 16px;
+            box-sizing: border-box;
             transition: background 0.25s ease;
           }
           .wall-cell:hover { background: var(--bg, #f8fafc); }
           .wall-cell img {
             max-width: 100%;
             max-height: 100%;
+            width: auto;
+            height: auto;
             object-fit: contain;
             filter: grayscale(1);
             opacity: 0.75;
@@ -1195,7 +1213,7 @@ export default function Policy({params}){
               border-left: 2px dashed var(--blue, #243c8f);
             }
             .wall { grid-template-columns: repeat(2, 1fr); }
-            .wall-cell { height: 92px; padding: 14px 18px; }
+            .wall-cell { height: 92px; padding: 10px 12px; box-sizing: border-box; }
             .notice { grid-template-columns: 1fr; padding: 4px 20px; }
             .notice li:nth-last-child(-n+2) { border-bottom: 1px solid rgba(36,60,143,0.12); }
             .notice li:last-child { border-bottom: none; }
@@ -1296,7 +1314,7 @@ export default function Policy({params}){
         <div className="pv-grid">
           <div className="pv-side">
             <div className="pv-top">
-              <h1>Privacy Policy</h1>
+              <h1>Privacy <span className="grad">Policy<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
               <p className="pv-date"><b>Last Updated: November 11, 2026</b></p>
               <div className="pv-shield" aria-hidden="true">
                 <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -1499,7 +1517,7 @@ export default function Policy({params}){
         {/* Hero */}
         <div className="tm-hero">
           <div className="tm-mark" aria-hidden="true"><IconClipboard size={300} color="#fff" /></div>
-          <h1>Terms of Service</h1>
+          <h1>Terms of <span className="grad">Service<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
           <p className="tm-date"><b>Last Updated: November 11, 2026</b></p>
         </div>
 

@@ -113,9 +113,12 @@ export async function POST(req) {
       discount = Number(qRes.discount || 0);
     }
 
-    const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(totalQty);
+    const gc = await (await col('globalConfigs')).findOne({});
+    const giftFeePerUnit = Number(gc?.gift_packing_charge ?? 47);
+
+    const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(totalQty, mode);
     const handlingFee = calcHandlingFee(totalQty, mode);
-    const giftFee = calcGiftFee(totalQty, giftPackaging);
+    const giftFee = calcGiftFee(totalQty, giftPackaging, giftFeePerUnit);
 
     const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
     const number = 'MUG' + Date.now().toString(36).toUpperCase();
@@ -157,9 +160,45 @@ export async function POST(req) {
     const orders = await col('orders');
     await orders.insertOne({ ...o });
 
+    let addressSaved = false;
+    if (authUser && a?.line1 && a?.city && a?.pincode) {
+      try {
+        const usersCol = await col('users');
+        const userDoc = await usersCol.findOne({ _id: new ObjectId(authUser._id) });
+        if (userDoc) {
+          const existingAddrs = Array.isArray(userDoc.addresses) ? userDoc.addresses : [];
+          const isDuplicate = existingAddrs.some(
+            addr => String(addr.street || addr.line1 || '').toLowerCase() === String(a.line1).toLowerCase() &&
+                    String(addr.pincode || '') === String(a.pincode)
+          );
+          if (!isDuplicate) {
+            const newAddr = {
+              id: 'addr_' + Date.now().toString(36),
+              tag: existingAddrs.length === 0 ? 'Home' : `Address #${existingAddrs.length + 1}`,
+              street: String(a.line1).trim(),
+              line2: String(a.line2 || '').trim(),
+              city: String(a.city).trim(),
+              state: String(a.state).trim(),
+              pincode: String(a.pincode).trim(),
+              phone: cleanPhone,
+              isDefault: existingAddrs.length === 0
+            };
+            const updatedAddrs = [...existingAddrs, newAddr];
+            await usersCol.updateOne(
+              { _id: new ObjectId(authUser._id) },
+              { $set: { addresses: updatedAddrs } }
+            );
+            addressSaved = true;
+          }
+        }
+      } catch (err) {
+        console.error('Auto-save address error:', err);
+      }
+    }
+
     if (mode === 'cod') {
       await fulfil(o);
-      return NextResponse.json({ id: o.id, number, token: accessToken });
+      return NextResponse.json({ id: o.id, number, token: accessToken, addressSaved });
     }
 
     const allowMock = process.env.NODE_ENV === 'test';
@@ -196,7 +235,7 @@ export async function POST(req) {
           `We are currently facing some technical issues related to payment processing for order ${number} (${o.email}, ₹${total}).\nRazorpay Error: ${rzMsg}`,
           { orderId: o.id, number, total, recipient: 'amitmatth121@gmail.com' }
         ).catch(() => {});
-        return bad('We are currently facing some technical issues related to payment processing. Please try again or choose Cash on Delivery (COD).', 502);
+        return bad('Our connection with third-party payment gateway is not established. We are working on a fix as soon as possible, please choose Cash on Delivery (COD) or try again later.', 502);
       }
     }
 
@@ -209,6 +248,7 @@ export async function POST(req) {
       key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
       amount: roAmount,
       razorpay_order_id: roId,
+      addressSaved,
     });
   } catch (e) {
     console.error('Order creation error:', e);

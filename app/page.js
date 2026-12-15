@@ -153,22 +153,180 @@ export default async function Home(){
  const all=await list('products',{active: {$ne: false}});
  const c = await col('RatingReviews');
  const reviews = await c.find({ approved: { $ne: false } }).sort({ created_at: -1 }).limit(6).toArray();
- // Keep curated featured products first, then fill with newest active products.
- const featured=[...shuffle(all.filter(p=>p.featured)),...shuffle(all.filter(p=>!p.featured))].slice(0,4);
+ // Shuffle products and pick 4 products from different niches/designs for variety on every refresh.
+ const activeProducts = all.filter(p => p && (p.slug || p._id));
+ // Shuffle products and pick up to 4 products from different niches/designs for variety on every refresh.
+ const pool = [...shuffle(activeProducts.filter(p=>p.featured)), ...shuffle(activeProducts.filter(p=>!p.featured))];
+ const featured = [];
+ const seenNiches = new Set();
+ for (const p of pool) {
+  const nicheKey = (p.niche || p.category || p.product_type || 'default').trim().toLowerCase();
+  if (!seenNiches.has(nicheKey)) {
+   seenNiches.add(nicheKey);
+   featured.push(p);
+   if (featured.length === 4) break;
+  }
+ }
+ if (featured.length < 4) {
+  for (const p of pool) {
+   if (!featured.includes(p)) {
+    featured.push(p);
+    if (featured.length === 4) break;
+   }
+  }
+ }
  const cats=[...new Set(all.map(p=>p.category).filter(Boolean))];
  const Sec=({t,l})=>l.length?<section><div className="wrap"><div className="row"><h2>{t}</h2><Link className="link" href="/shop">View all</Link></div><div className="grid">{l.map(p=><ProductCard key={p.id} p={p}/>)}</div></div></section>:null;
  return <div className="hp">
  <style dangerouslySetInnerHTML={{__html: css}} />
 
- {/* ================= HERO (original, logo untouched) ================= */}
- <div className="wrap hero">
- <img src="/sipware-logo.png" alt="SIPWARE"/>
- <div>
-  <span style={{display:'inline-block',background:'var(--sage)',color:'var(--ink)',padding:'6px 14px',borderRadius:99,fontWeight:600,fontSize:'0.85rem',marginBottom:16}}>New Era of Gifting</span>
-  <h1 style={{fontSize:'clamp(2.4rem,5vw,4.2rem)',fontWeight:800,lineHeight:1.1,marginBottom:20}}>Gifts That Get Your Vibe</h1>
-  <p style={{color:'var(--mute)',fontSize:'1.18rem',lineHeight:1.65,marginBottom:28,maxWidth:'44ch'}}>Because every event deserves something special. <b>BM2 Sipware</b> delivers vibrant, durable, print-on-demand artwork that is personal, expressive, and built to turn everyday items into special moments.</p>
-  <div style={{display:'flex',gap:14,flexWrap:'wrap'}}><Link className="btn" href="/shop">Visit Shop</Link><Link className="btn ghost" href="/policy/shipping">About Shipping</Link></div>
- </div>
+ {/* ================= HERO (text left, big auto-fit logo stage right) ================= */}
+<style>{`
+  .sx-hero{position:relative;max-width:1280px;margin:0 auto;height:calc(100vh - 90px);height:calc(100svh - 90px);min-height:520px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(20px,4vw,64px);padding:clamp(12px,2.5vh,30px) clamp(18px,3vw,40px);overflow:hidden}
+
+  /* ---------- LEFT: text ---------- */
+  .sx-text{position:relative;z-index:6;text-align:left}
+  .sx-badge{display:inline-flex;align-items:center;gap:8px;background:var(--sage);color:var(--ink);padding:7px 16px;border-radius:99px;font-weight:600;font-size:.85rem;margin-bottom:clamp(10px,2vh,20px);box-shadow:0 6px 18px rgba(0,0,0,.08);animation:sxSlide .7s ease both}
+  .sx-dot{width:8px;height:8px;border-radius:50%;background:var(--ink);position:relative}
+  .sx-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ink);animation:sxPing 1.8s ease-out infinite}
+  .sx-h1{font-size:clamp(2.6rem,min(6.4vw,10.5vh),5.6rem);font-weight:800;line-height:1.02;letter-spacing:-.035em;margin:0 0 clamp(12px,2.4vh,24px);animation:sxSlide .8s .1s ease both}
+  .sx-h1 .grad{position:relative;display:inline-block;padding-bottom:.14em;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sxShine 5s linear infinite}
+  .sx-h1 .grad svg{position:absolute;left:0;bottom:0;width:100%;height:.16em;overflow:visible}
+  .sx-h1 .grad path{stroke-dasharray:260;stroke-dashoffset:260;animation:sxDraw 1.4s .9s ease forwards}
+  .sx-p{margin:0;max-width:46ch;color:var(--mute);font-size:clamp(1rem,2.1vh,1.18rem);line-height:1.7;padding-left:16px;border-left:3px solid var(--sage);animation:sxSlide .8s .25s ease both}
+  .sx-p b{color:var(--ink);background:linear-gradient(transparent 60%,var(--sage) 60%);padding:0 3px}
+
+  /* ---------- RIGHT: stage ---------- */
+  .sx-stage{position:relative;height:100%;min-height:0;container-type:size}
+  .sx-in{position:absolute;inset:0;--s:min(78cqh,74cqw)}
+  .sx-blob{position:absolute;inset:0;margin:auto;width:calc(var(--s)*1.45);height:calc(var(--s)*1.45);border-radius:42% 58% 55% 45%/48% 42% 58% 52%;background:radial-gradient(circle at 35% 30%,var(--sage),transparent 72%);opacity:.7;animation:sxMorph 12s ease-in-out infinite}
+  .sx-ring{position:absolute;inset:0;margin:auto;border-radius:50%}
+  .sx-ring.r1{width:calc(var(--s)*1.3);height:calc(var(--s)*1.3);border:2px dashed var(--sage);animation:sxSpin 45s linear infinite}
+  .sx-ring.r2{width:calc(var(--s)*1.58);height:calc(var(--s)*1.58);border:2px dotted var(--sage);opacity:.5;animation:sxSpin 70s linear infinite reverse}
+  .sx-orbit{position:absolute;inset:0;margin:auto;width:calc(var(--s)*1.3);height:calc(var(--s)*1.3);animation:sxSpin 14s linear infinite;pointer-events:none}
+  .sx-orbit i{position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 5px rgba(160,200,180,.35)}
+  .sx-orbit.o2{width:calc(var(--s)*1.58);height:calc(var(--s)*1.58);animation-duration:22s;animation-direction:reverse}
+  .sx-orbit.o2 i{background:var(--ink);width:8px;height:8px;margin-left:-4px;top:-4px;box-shadow:none;opacity:.55}
+  .sx-curve{position:absolute;inset:0;margin:auto;width:100%;height:calc(var(--s)*1.1);overflow:visible}
+  .sx-curve path{stroke-dasharray:900;stroke-dashoffset:900;animation:sxDraw 2.4s .5s ease forwards}
+  .sx-curve .c2{animation-delay:1s;opacity:.5}
+
+  /* logo: same image, only framed + sized */
+  .sx-frame{position:absolute;inset:0;margin:auto;z-index:3;height:var(--s);width:fit-content;border-radius:calc(var(--s)*.09);overflow:hidden;border:4px solid #fff;box-shadow:0 24px 44px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.05);background:#0f1a1f;animation:sxFloat 6s ease-in-out infinite}
+  .sx-frame img{display:block;height:100%;width:auto}
+  .sx-frame::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:sxSweep 5s ease-in-out infinite}
+  .sx-shadow{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(50% - var(--s)*.62);width:calc(var(--s)*.7);height:12px;border-radius:50%;background:rgba(0,0,0,.16);filter:blur(8px);animation:sxShadow 6s ease-in-out infinite}
+
+  .sx-item{position:absolute;z-index:4;width:calc(var(--s)*.3);min-width:46px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.16))}
+  .sx-item.mug{left:2%;top:26%;animation:sxBobL 5.5s ease-in-out infinite}
+  .sx-item.bottle{right:2%;top:8%;animation:sxBobR 6.5s ease-in-out infinite}
+  .sx-chip{position:absolute;z-index:4;width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.12);animation:sxBobL 4.5s ease-in-out infinite}
+  .sx-chip.c1{left:8%;bottom:10%}
+  .sx-chip.c2{right:6%;bottom:18%;animation-delay:1.2s}
+  .sx-spark{position:absolute;z-index:4;animation:sxTwinkle 3s ease-in-out infinite}
+  .sx-bubble{position:absolute;z-index:1;border-radius:50%;border:2px solid var(--sage);background:rgba(255,255,255,.35);animation:sxRise 7s ease-in infinite}
+
+  @media(max-width:900px){
+    .sx-hero{grid-template-columns:1fr;height:auto;min-height:0;gap:10px;padding-top:20px}
+    .sx-stage{height:340px}
+    .sx-chip{display:none}
+    .sx-h1{font-size:clamp(2.4rem,11vw,3.6rem)}
+  }
+
+  @keyframes sxFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+  @keyframes sxShadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.8);opacity:.5}}
+  @keyframes sxBobL{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-14px) rotate(-3deg)}}
+  @keyframes sxBobR{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-18px) rotate(3deg)}}
+  @keyframes sxSpin{to{transform:rotate(360deg)}}
+  @keyframes sxMorph{0%,100%{border-radius:42% 58% 55% 45%/48% 42% 58% 52%;transform:rotate(0)}50%{border-radius:58% 42% 45% 55%/55% 58% 42% 45%;transform:rotate(12deg)}}
+  @keyframes sxTwinkle{0%,100%{transform:scale(.6) rotate(0);opacity:.4}50%{transform:scale(1.2) rotate(45deg);opacity:1}}
+  @keyframes sxRise{0%{transform:translateY(30px) scale(.6);opacity:0}20%{opacity:.9}100%{transform:translateY(-120px) scale(1.1);opacity:0}}
+  @keyframes sxSlide{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+  @keyframes sxShine{to{background-position:220% center}}
+  @keyframes sxDraw{to{stroke-dashoffset:0}}
+  @keyframes sxPing{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
+  @keyframes sxSweep{0%,60%{left:-80%}100%{left:140%}}
+  @media(prefers-reduced-motion:reduce){.sx-hero *{animation:none!important}.sx-curve path,.sx-h1 .grad path{stroke-dashoffset:0!important}}
+`}</style>
+
+<div className="sx-hero">
+
+  {/* ---- LEFT: text (same words) ---- */}
+  <div className="sx-text">
+    <span className="sx-badge"><i className="sx-dot" />New Era of Gifting</span>
+
+    <h1 className="sx-h1">
+      Gifts That Get Your{' '}
+      <span className="grad">
+        Vibe
+        <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
+          <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
+        </svg>
+      </span>
+    </h1>
+
+    <p className="sx-p">Because every event deserves something special. <b>BM2 Sipware</b> delivers vibrant, durable, print-on-demand artwork that is personal, expressive, and built to turn everyday items into special moments.</p>
+  </div>
+
+  {/* ---- RIGHT: stage, auto-fits the screen height ---- */}
+  <div className="sx-stage">
+    <div className="sx-in">
+      <div className="sx-blob" />
+
+      <svg className="sx-curve" viewBox="0 0 500 240" preserveAspectRatio="none" fill="none" strokeLinecap="round">
+        <path d="M10 190 C 110 20, 390 20, 490 190" stroke="var(--sage)" strokeWidth="5"/>
+        <path className="c2" d="M40 220 C 140 80, 360 80, 460 220" stroke="var(--ink)" strokeWidth="2" strokeDasharray="6 10"/>
+      </svg>
+
+      <div className="sx-ring r1" />
+      <div className="sx-ring r2" />
+      <div className="sx-orbit"><i /></div>
+      <div className="sx-orbit o2"><i /></div>
+
+      {/* mug */}
+      <svg className="sx-item mug" viewBox="0 0 100 100" fill="none">
+        <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="var(--ink)"/>
+        <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round"/>
+        <path d="M22 50h46v10H22z" fill="var(--sage)"/>
+        <ellipse cx="45" cy="34" rx="23" ry="5" fill="var(--sage)"/>
+        <path d="M34 24c-5-5 5-8 0-13M46 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="var(--sage)" strokeWidth="3" strokeLinecap="round"/>
+      </svg>
+
+      {/* bottle */}
+      <svg className="sx-item bottle" viewBox="0 0 100 100" fill="none">
+        <rect x="40" y="6" width="20" height="12" rx="4" fill="var(--ink)"/>
+        <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="var(--sage)" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round"/>
+        <path d="M36 46h28v22H36z" fill="var(--ink)" opacity=".85"/>
+        <circle cx="50" cy="57" r="5" fill="var(--sage)"/>
+      </svg>
+
+      {/* chips */}
+      <div className="sx-chip c1">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
+      </div>
+      <div className="sx-chip c2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg>
+      </div>
+
+      {/* sparkles */}
+      <svg className="sx-spark" style={{top:'6%',left:'30%'}} width="22" height="22" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
+      <svg className="sx-spark" style={{top:'16%',right:'26%',animationDelay:'1s'}} width="16" height="16" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--ink)" opacity=".6"/></svg>
+      <svg className="sx-spark" style={{bottom:'22%',left:'20%',animationDelay:'2s'}} width="12" height="12" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
+      <svg className="sx-spark" style={{bottom:'34%',right:'18%',animationDelay:'1.5s'}} width="14" height="14" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
+
+      {/* bubbles */}
+      <span className="sx-bubble" style={{width:14,height:14,left:'36%',bottom:'6%'}} />
+      <span className="sx-bubble" style={{width:10,height:10,left:'46%',bottom:'3%',animationDelay:'2s'}} />
+      <span className="sx-bubble" style={{width:18,height:18,right:'36%',bottom:'6%',animationDelay:'3.5s'}} />
+
+      {/* SAME logo image, only framed + auto sized */}
+      <div className="sx-frame">
+        <img src="/sipware-logo.png" alt="SIPWARE"/>
+      </div>
+      <div className="sx-shadow" />
+    </div>
+  </div>
+
 </div>
 
  {/* ================= FEATURED (ProductCard untouched) ================= */}
@@ -225,13 +383,29 @@ export default async function Home(){
  <WhatWeSellSection />
 
  {/* ================= REVIEWS / REWARD ================= */}
- <section className="soft" style={{padding:'64px 0'}}>
+ <section className="soft" style={{padding:'64px 0 72px'}}>
   <div className="wrap">
-   <div className="hp-rv" style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:12,marginBottom:10}}>
-    <h2 style={{fontSize:'clamp(1.6rem, 3.5vw, 2.2rem)',fontWeight:800,margin:0}}>What customers say</h2>
-    <span style={{background:'#dcfce7',color:'#166534',padding:'6px 14px',borderRadius:99,fontSize:'0.82rem',fontWeight:700,letterSpacing:'0.02em'}}>Early Bird Offer</span>
+   {/* Section Header */}
+   <div className="hp-rv" style={{position:'relative',marginBottom:28}}>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',flexWrap:'wrap',gap:16}}>
+     <div>
+      <h2 style={{fontSize:'clamp(1.8rem, 4vw, 2.8rem)',fontWeight:800,margin:'0 0 10px',color:'#0f172a',letterSpacing:'-0.03em'}}>
+       What customers say
+      </h2>
+      <p style={{color:'var(--mute)',fontSize:'1.02rem',margin:0,maxWidth:'62ch',lineHeight:1.55}}>
+       Every review counts! Be among our early customers and get rewarded for sharing your honest experience.
+      </p>
+     </div>
+     {/* Decorative Green Sparkle Burst */}
+     <div style={{position:'relative',width:42,height:42,flexShrink:0}}>
+      <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+       <line x1="21" y1="4" x2="21" y2="12" stroke="#10b981" strokeWidth="3" strokeLinecap="round" />
+       <line x1="8" y1="12" x2="14" y2="18" stroke="#10b981" strokeWidth="3" strokeLinecap="round" />
+       <line x1="34" y1="12" x2="28" y2="18" stroke="#10b981" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+     </div>
+    </div>
    </div>
-   <p className="hp-rv" style={{color:'var(--mute)',fontSize:'1rem',marginBottom:28,maxWidth:'60ch',lineHeight:1.6}}>Every review counts! Be among our early customers and get rewarded for sharing your honest experience.</p>
 
    {/* Display Approved Customer Reviews */}
    {reviews.length > 0 && (
@@ -262,65 +436,131 @@ export default async function Home(){
     </div>
    )}
 
+   {/* Rewards Banner Card */}
    <div className="hp-rv" style={{
-    background:'linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #16202B 100%)',
-    color:'#fff',
-    borderRadius:26,
-    padding:'clamp(28px, 4vw, 48px)',
-    position:'relative',
-    overflow:'hidden',
-    border:'1px solid rgba(255,255,255,0.08)',
-    boxShadow:'0 24px 60px rgba(15, 23, 42, 0.22)'
+    background:'#eef6f3',
+    borderRadius:28,
+    padding:'clamp(16px, 2.5vw, 28px)',
+    border:'1px solid #d8e8e2',
+    boxShadow:'0 16px 40px rgba(16, 185, 129, 0.06)'
    }}>
-    <div style={{position:'absolute',top:-80,right:-60,width:260,height:260,background:'radial-gradient(circle, rgba(250,204,21,0.16) 0%, transparent 70%)',pointerEvents:'none'}}/>
-    <div style={{position:'absolute',bottom:-90,left:-40,width:240,height:240,background:'radial-gradient(circle, rgba(34,197,94,0.12) 0%, transparent 70%)',pointerEvents:'none'}}/>
+    <div style={{
+     display:'grid',
+     gridTemplateColumns:'repeat(auto-fit, minmax(320px, 1fr))',
+     borderRadius:22,
+     overflow:'hidden',
+     background:'#fff',
+     boxShadow:'0 10px 30px rgba(15, 23, 42, 0.04)'
+    }}>
+     {/* Left Copy & Offer Container */}
+     <div style={{padding:'clamp(24px, 4vw, 44px)',display:'flex',flexDirection:'column',justifyContent:'center'}}>
+      <div>
+       <span style={{
+        display:'inline-block',
+        background:'#d1fae5',
+        color:'#065f46',
+        padding:'6px 16px',
+        borderRadius:9999,
+        fontSize:'0.76rem',
+        fontWeight:800,
+        letterSpacing:'0.06em',
+        marginBottom:16
+       }}>
+        WE JUST LAUNCHED
+       </span>
 
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit, minmax(260px, 1fr))',gap:48,alignItems:'center',position:'relative'}}>
-     <div>
-      <span style={{display:'inline-flex',alignItems:'center',gap:6,background:'rgba(250,204,21,0.14)',color:'#facc15',border:'1px solid rgba(250,204,21,0.28)',padding:'5px 14px',borderRadius:99,fontSize:'0.75rem',fontWeight:800,letterSpacing:'0.05em',marginBottom:18}}>
-       WE JUST LAUNCHED
-      </span>
-      <h3 style={{fontSize:'clamp(1.6rem, 3vw, 2.2rem)',fontWeight:800,margin:'0 0 10px',lineHeight:1.18,letterSpacing:'-0.02em'}}>Love Your Sipware? Get Rewarded.</h3>
-      <p style={{color:'rgba(255,255,255,0.68)',fontSize:'0.92rem',lineHeight:1.55,margin:'0 0 22px',maxWidth:'38ch'}}>A small thank-you from our team for supporting us from day one.</p>
-      <div style={{display:'inline-flex',alignItems:'center',gap:16,background:'rgba(255,255,255,0.06)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:18,padding:'14px 22px'}}>
-       <span style={{fontSize:'clamp(2rem, 4vw, 2.8rem)',fontWeight:900,color:'#facc15',lineHeight:1}}>₹50</span>
-       <div style={{borderLeft:'1px solid rgba(255,255,255,0.15)',paddingLeft:16}}>
-        <div style={{fontSize:'0.95rem',fontWeight:800,letterSpacing:'0.06em',color:'#fff'}}>FLAT CASHBACK</div>
-        <div style={{fontSize:'0.85rem',color:'rgba(255,255,255,0.7)',marginTop:2}}>Sent straight to your UPI</div>
+       <h3 style={{
+        fontSize:'clamp(1.8rem, 3.5vw, 2.6rem)',
+        fontWeight:900,
+        margin:'0 0 12px',
+        color:'#0f172a',
+        letterSpacing:'-0.03em',
+        lineHeight:1.15
+       }}>
+        Love Your Sipware?<br />Get <span style={{color:'#10b981'}}>Rewarded.</span>
+       </h3>
+
+       <p style={{
+        color:'#64748b',
+        fontSize:'0.96rem',
+        lineHeight:1.55,
+        margin:'0 0 24px',
+        maxWidth:'38ch'
+       }}>
+        A small thank-you from our team for supporting us from day one.
+       </p>
+
+       <div style={{
+        display:'inline-flex',
+        alignItems:'center',
+        gap:16,
+        background:'#d1fae5',
+        border:'1px solid #a7f3d0',
+        borderRadius:20,
+        padding:'14px 22px'
+       }}>
+        <span style={{fontSize:'clamp(2.1rem, 4vw, 2.8rem)',fontWeight:900,color:'#047857',lineHeight:1}}>₹50</span>
+        <div style={{borderLeft:'1px solid #6ee7b7',paddingLeft:16}}>
+         <div style={{fontSize:'0.92rem',fontWeight:800,letterSpacing:'0.04em',color:'#064e3b'}}>FLAT CASHBACK</div>
+         <div style={{fontSize:'0.82rem',color:'#047857',marginTop:2,fontWeight:600}}>Sent straight to your UPI</div>
+        </div>
        </div>
       </div>
      </div>
 
-     <div className="hp-steps">
-      <div className="hp-step">
-       <div className="hp-stepic">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#facc15" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-       </div>
-       <div>
-        <div style={{fontWeight:700,fontSize:'0.95rem',color:'#fff'}}>Order any product</div>
-        <div style={{fontSize:'0.82rem',color:'rgba(255,255,255,0.65)',marginTop:2}}>Pick your favourite mug or bottle from our shop</div>
-       </div>
-      </div>
+     {/* Right Art Banner Container */}
+     <div style={{
+      background:'#111827',
+      position:'relative',
+      display:'flex',
+      alignItems:'center',
+      justifyContent:'center',
+      padding:'24px',
+      minHeight:340,
+      clipPath:'polygon(8% 0, 100% 0, 100% 100%, 0% 100%)'
+     }}>
+      {/* Sparkle Icons */}
+      <div style={{position:'absolute',top:24,right:32,color:'#10b981',fontSize:'1.4rem'}}>✦</div>
+      <div style={{position:'absolute',bottom:36,left:36,color:'#10b981',fontSize:'1.2rem'}}>✦</div>
 
-      <div className="hp-step">
-       <div className="hp-stepic">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#facc15" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-       </div>
-       <div>
-        <div style={{fontWeight:700,fontSize:'0.95rem',color:'#fff'}}>Share your honest product review</div>
-        <div style={{fontSize:'0.82rem',color:'rgba(255,255,255,0.65)',marginTop:2}}>Tell us what you loved about your Sipware</div>
-       </div>
+      {/* Gift Box Graphic */}
+      <div style={{position:'relative',width:320,height:320,maxWidth:'95%',maxHeight:'95%',display:'grid',placeItems:'center'}}>
+       <img
+         src="/sipware-gift.svg"
+         alt="Gift reward"
+         style={{width:'100%',height:'100%',objectFit:'contain',filter:'drop-shadow(0 14px 28px rgba(0,0,0,0.5))'}}
+       />
       </div>
+     </div>
+    </div>
 
-      <div className="hp-step">
-       <div className="hp-stepic">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#facc15" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-       </div>
-       <div>
-        <div style={{fontWeight:700,fontSize:'0.95rem',color:'#fff'}}>Get Flat ₹50 cashback</div>
-        <div style={{fontSize:'0.82rem',color:'rgba(255,255,255,0.65)',marginTop:2}}>Instant reward sent directly to your UPI</div>
-       </div>
+    {/* 3 Steps Row */}
+    <div style={{
+     display:'grid',
+     gridTemplateColumns:'repeat(auto-fit, minmax(220px, 1fr))',
+     gap:18,
+     marginTop:24,
+     paddingTop:8
+    }}>
+     <div style={{display:'flex',alignItems:'center',gap:14,background:'#fff',padding:'14px 20px',borderRadius:18,border:'1px solid #e2e8f0'}}>
+      <div style={{width:42,height:42,borderRadius:'50%',background:'#d1fae5',display:'grid',placeItems:'center',color:'#047857',flexShrink:0}}>
+       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
       </div>
+      <span style={{fontWeight:800,fontSize:'0.92rem',color:'#0f172a'}}>Order any product</span>
+     </div>
+
+     <div style={{display:'flex',alignItems:'center',gap:14,background:'#fff',padding:'14px 20px',borderRadius:18,border:'1px solid #e2e8f0'}}>
+      <div style={{width:42,height:42,borderRadius:'50%',background:'#d1fae5',display:'grid',placeItems:'center',color:'#047857',flexShrink:0}}>
+       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </div>
+      <span style={{fontWeight:800,fontSize:'0.92rem',color:'#0f172a'}}>Share your honest product review</span>
+     </div>
+
+     <div style={{display:'flex',alignItems:'center',gap:14,background:'#fff',padding:'14px 20px',borderRadius:18,border:'1px solid #e2e8f0'}}>
+      <div style={{width:42,height:42,borderRadius:'50%',background:'#d1fae5',display:'grid',placeItems:'center',color:'#047857',flexShrink:0}}>
+       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+      </div>
+      <span style={{fontWeight:800,fontSize:'0.92rem',color:'#0f172a'}}>Get Flat ₹50 cashback</span>
      </div>
     </div>
    </div>
@@ -363,18 +603,141 @@ export default async function Home(){
  </section>
 
  {/* ================= CTA ================= */}
- <section style={{padding:'48px 0'}}>
+ <section style={{ padding: '48px 0' }}>
+  <style>{`
+    .hp-contact-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: center;
+      text-align: left;
+    }
+    .hp-contact-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+    }
+    .hp-contact-visual::before {
+      content: '';
+      position: absolute;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e3f9ec 0%, #b9eed3 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.6);
+    }
+    .hp-contact-visual img {
+      position: relative;
+      width: 100%;
+      max-width: 330px;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+    }
+    .hp-contact-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .hp-contact-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(22,32,43,0.28) !important;
+    }
+    @media (max-width: 820px) {
+      .hp-contact-grid { grid-template-columns: 1fr; }
+      .hp-contact-visual { display: none; }
+    }
+  `}</style>
+
   <div className="wrap hp-rv">
-   <div style={{background:'linear-gradient(135deg, #16202B, #243C8F)',color:'#fff',borderRadius:'26px',padding:'56px 24px',textAlign:'center',position:'relative',overflow:'hidden',boxShadow:'0 20px 50px rgba(36,60,143,0.25)'}}>
-    <div style={{position:'absolute',top:-50,right:-50,width:200,height:200,background:'rgba(255,255,255,0.05)',borderRadius:'50%',pointerEvents:'none'}}/>
-    <div style={{position:'absolute',bottom:-80,left:-60,width:240,height:240,background:'radial-gradient(circle, rgba(91,123,255,0.30), transparent 70%)',borderRadius:'50%',pointerEvents:'none'}}/>
-    <span style={{display:'inline-block',background:'rgba(255,255,255,0.1)',color:'#fff',padding:'6px 16px',borderRadius:99,fontWeight:600,fontSize:'0.85rem',marginBottom:16,position:'relative'}}>
-      <IconHeadphones size={16} color="#fff" /> We&apos;re Here For You
-    </span>
-    <h2 style={{fontSize:'clamp(1.8rem, 4vw, 3rem)',fontWeight:800,marginBottom:16,letterSpacing:'-.02em',position:'relative'}}>Get in Touch</h2>
-    <p style={{color:'rgba(255,255,255,0.85)',fontSize:'1.05rem',maxWidth:480,margin:'0 auto 28px',lineHeight:1.6,position:'relative'}}>Have feedback, need help with an order, or want a custom design printed? We&apos;re here to make your BM2 Sipware experience better!</p>
-    <Link className="btn" href="/contact" style={{background:'rgba(255,255,255,0.14)',color:'#fff',border:'1px solid rgba(255,255,255,0.28)',backdropFilter:'blur(8px)',padding:'12px 28px',fontSize:'0.95rem',fontWeight:600,borderRadius:99,boxShadow:'0 8px 20px rgba(0,0,0,0.15)',position:'relative'}}>Contact Support &rarr;</Link>
-   </div>
+    <div style={{
+      background: 'linear-gradient(135deg, #f7faf9 0%, #eef7f2 55%, #e6f4ec 100%)',
+      color: '#0f1b2d',
+      borderRadius: '26px',
+      padding: '52px 56px',
+      position: 'relative',
+      overflow: 'hidden',
+      border: '1px solid rgba(15,32,43,0.06)',
+      boxShadow: '0 20px 50px rgba(15,32,43,0.08)'
+    }}>
+      {/* Decorative blobs */}
+      <div style={{ position: 'absolute', top: -70, right: 40, width: 220, height: 220, background: 'radial-gradient(circle, rgba(167,243,208,0.55), transparent 70%)', borderRadius: '50%', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', bottom: -90, right: -60, width: 260, height: 260, background: 'radial-gradient(circle, rgba(148,180,170,0.28), transparent 70%)', borderRadius: '50%', pointerEvents: 'none' }} />
+
+      <div className="hp-contact-grid">
+        {/* ---------- LEFT: content ---------- */}
+        <div style={{ position: 'relative' }}>
+          {/* Pill Badge */}
+          <span style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            background: '#d6f5e3',
+            color: '#14213d',
+            padding: '7px 16px',
+            borderRadius: 99,
+            fontWeight: 600,
+            fontSize: '0.85rem',
+            marginBottom: 16,
+            position: 'relative'
+          }}>
+            <IconHeadphones size={16} color="#14213d" /> We&apos;re Here For You
+          </span>
+
+          {/* Heading */}
+          <h2 style={{
+            fontSize: 'clamp(1.8rem, 4vw, 3rem)',
+            fontWeight: 800,
+            color: '#0f1b2d',
+            marginBottom: 16,
+            letterSpacing: '-.02em',
+            position: 'relative'
+          }}>
+            Get in <span style={{ color: '#1fa463' }}>Touch</span>
+          </h2>
+
+          {/* Subtitle / Paragraph */}
+          <p style={{
+            color: '#334155',
+            fontSize: '1.05rem',
+            maxWidth: 480,
+            margin: '0 0 28px',
+            lineHeight: 1.6,
+            position: 'relative'
+          }}>
+            Have feedback, need help with an order, or want a custom design printed? We&apos;re here to make your BM2 Sipware experience better!
+          </p>
+
+          {/* Contact Support Button */}
+          <Link
+            className="btn hp-contact-btn"
+            href="/contact"
+            style={{
+              background: '#16202B',
+              color: '#fff',
+              border: '1px solid #16202B',
+              padding: '13px 28px',
+              fontSize: '0.95rem',
+              fontWeight: 600,
+              borderRadius: 99,
+              boxShadow: '0 10px 22px rgba(22,32,43,0.22)',
+              position: 'relative'
+            }}
+          >
+            Contact Support &rarr;
+          </Link>
+        </div>
+
+        {/* ---------- RIGHT: animated svg ---------- */}
+        <div className="hp-contact-visual" aria-hidden="true">
+          <img src="/contact-envelope.svg" alt="" />
+        </div>
+      </div>
+    </div>
   </div>
  </section></div>
 }

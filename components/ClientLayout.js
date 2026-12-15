@@ -4,6 +4,7 @@ import {usePathname} from 'next/navigation';
 import Header from './Header';
 import Footer from './Footer';
 import ImageKitProviderWrapper from './ImageKitProviderWrapper';
+import ActiveTracker from './ActiveTracker';
 
 const REVEAL_SELECTOR = [
   'section',
@@ -114,6 +115,7 @@ export default function ClientLayout({children}){
 
   return (
     <ImageKitProviderWrapper>
+      <ActiveTracker />
       {!hideHeaderFooter && <Header />}
       <main ref={mainRef} key={pathname} className="page-transition">{children}</main>
       {!hideHeaderFooter && <Footer />}

@@ -9,10 +9,9 @@ export const dynamic = 'force-dynamic';
 const css = `
 .pdp{position:relative;isolation:isolate;width:100%;max-width:1440px;margin:0 auto;box-sizing:border-box;overflow-x:clip}
 .pdp *,.pdp *::before,.pdp *::after{box-sizing:border-box}
-.pdp::before,.pdp::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.3;pointer-events:none}
-.pdp::before{width:380px;height:380px;top:-60px;left:-120px;background:radial-gradient(circle,#ff7a59,transparent 70%);animation:pdpFloat 12s ease-in-out infinite}
-.pdp::after{width:420px;height:420px;top:260px;right:-140px;background:radial-gradient(circle,#6a5cff,transparent 70%);animation:pdpFloat 15s ease-in-out infinite reverse}
-@keyframes pdpFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,40px)}}
+.pdp::before,.pdp::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.12;pointer-events:none}
+.pdp::before{width:380px;height:380px;top:-60px;left:-120px;background:radial-gradient(circle,var(--blue,#243c8f),transparent 70%)}
+.pdp::after{width:420px;height:420px;top:260px;right:-140px;background:radial-gradient(circle,rgba(207,218,208,.8),transparent 70%)}
 
 /* ---------- responsive fix for the Buy.js two-column layout ---------- */
 .pdp .pd{min-width:0}
@@ -27,19 +26,15 @@ const css = `
 
 /* ---------- sections ---------- */
 .pdp-sec{position:relative;margin-top:32px;padding:34px 24px 36px;border-radius:30px;width:100%;overflow:hidden;
-  border:1px solid var(--line,#e2e8f0);box-shadow:0 14px 40px -24px rgba(36,60,143,.25)}
-.pdp-sec.a{background:linear-gradient(135deg,#fff6f1 0%,#ffffff 45%,#f2f0ff 100%)}
+  border:1px solid var(--line,#e2e8f0);box-shadow:0 8px 30px -16px rgba(0,0,0,.06)}
+.pdp-sec.a{background:linear-gradient(135deg,#f8fafc 0%,#ffffff 100%)}
 .pdp-sec.b{background:#fff}
-.pdp-sec::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
-  background:linear-gradient(90deg,#ff7a59,#ffb347,#6a5cff,#ff7a59);background-size:200% 100%;animation:pdpBar 6s linear infinite}
-.pdp-sec::after{content:"";position:absolute;width:300px;height:300px;border-radius:50%;pointer-events:none;filter:blur(60px);opacity:.18}
-.pdp-sec.a::after{right:-90px;top:-120px;background:#6a5cff}
-.pdp-sec.b::after{left:-90px;bottom:-140px;background:#ff7a59}
-@keyframes pdpBar{to{background-position:200% 0}}
+.pdp-sec::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;
+  background:linear-gradient(90deg,var(--blue,#243c8f),#3b5bdb,var(--blue,#243c8f))}
 
 .pdp-head{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .pdp-tag{display:inline-flex;align-items:center;gap:8px;font-size:.7rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
-  padding:5px 12px;border-radius:999px;margin-bottom:10px;color:#ff7a59;border:1px solid currentColor;background:rgba(255,255,255,.7)}
+  padding:5px 12px;border-radius:999px;margin-bottom:10px;color:var(--blue,#243c8f);border:1px solid rgba(36,60,143,0.18);background:rgba(36,60,143,0.06)}
 .pdp-tag i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pdpPulse 1.6s ease-in-out infinite}
 @keyframes pdpPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.8);opacity:.4}}
 .pdp-title{font-size:clamp(1.4rem,3.4vw,2.2rem);font-weight:800;margin:0 0 4px;letter-spacing:-.02em;line-height:1.15}

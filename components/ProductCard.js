@@ -52,13 +52,12 @@ export default function ProductCard({p}){
   const title = p.title || p.name || 'Mug';
   const originalPrice = p.original_price || p.price || 0;
   const printedPrice = p.printed_price || p.price || 0;
-  const discountPrice = p.discount_price || p.sale_price || printedPrice;
 
   const defaultImg = p.cover_img;
   const designImg = p.design_img;
 
-  const hasDiscount = discountPrice < printedPrice;
-  const discountPct = hasDiscount ? Math.round(((printedPrice - discountPrice) / printedPrice) * 100) : 0;
+  const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
+  const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
 
   return (
     <article

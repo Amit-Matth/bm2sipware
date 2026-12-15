@@ -189,7 +189,15 @@ export default function About() {
               <span>✨</span> Handcrafted &amp; Sustainable
             </div>
 
-            <h1 className="ab-title ab-in ab-d2">Our Story &amp; Vision</h1>
+            <h1 className="ab-title ab-in ab-d2">
+              Our Story &amp;{' '}
+              <span className="grad">
+                Vision
+                <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
+                  <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
+                </svg>
+              </span>
+            </h1>
 
             <div className="ab-divider ab-in ab-d3">
               <i style={{ width: 44 }} />

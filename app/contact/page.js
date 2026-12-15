@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Loading from '@/app/loading';
 
 const FAQ = [
   ['How long does delivery take?', 'Standard orders typically arrive within 5 to 8 working days. For remote or pin codes serviced by India Post, delivery may take 3 to 15 working days.'],
@@ -122,6 +123,8 @@ export default function Contact() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [focusedInput, setFocusedInput] = useState(null);
 
+  const [submitting, setSubmitting] = useState(false);
+
   const toggleFaq = (idx) => setOpenFaq((prev) => ({ ...prev, [idx]: !prev[idx] }));
 
   const typeLabels = {
@@ -145,13 +148,22 @@ export default function Contact() {
   const submit = async (e) => {
     e.preventDefault();
     if (!user) return;
-    await fetch('/api/queries', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, name, email, message, order_id: orderId })
-    });
-    setSent(true);
+    setSubmitting(true);
+    try {
+      await fetch('/api/queries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, name, email, message, order_id: orderId })
+      });
+      setSent(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  if (submitting) {
+    return <Loading />;
+  }
 
   return (
     <div style={{ position: 'relative', overflow: 'hidden' }}>
@@ -189,7 +201,15 @@ export default function Contact() {
 
       <div className="wrap" style={{ maxWidth: 1100, padding: '48px 20px 96px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 800, marginBottom: 12 }}></h1>
+          <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 800, marginBottom: 12 }}>
+            Get in{' '}
+            <span className="grad">
+              Touch
+              <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
+                <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
+              </svg>
+            </span>
+          </h1>
         </div>
 
         {/* Top Section: one ticket, support details + send message */}

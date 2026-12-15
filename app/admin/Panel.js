@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { inr } from '@/lib/format';
 
@@ -85,6 +85,129 @@ function IconStar({ filled = true, size = 14 }) {
   );
 }
 
+const OV_CSS = `
+@keyframes ovFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes ovPulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.6); } 70% { box-shadow: 0 0 0 10px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+@keyframes ovFloat { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(18px,-14px) scale(1.08); } }
+@keyframes ovDash { to { stroke-dashoffset: -40; } }
+.ov-in { animation: ovFadeUp .55s cubic-bezier(.2,.7,.2,1) both; }
+.ov-tile { position: relative; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px 22px; cursor: pointer; transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.ov-tile:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -12px var(--c); border-color: var(--c); }
+.ov-tile::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--c); opacity: .85; }
+.ov-tile::after { content: ''; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: var(--c); opacity: .07; transition: transform .35s ease; }
+.ov-tile:hover::after { transform: scale(2.4); }
+.ov-ring { transition: stroke-dashoffset 1.1s cubic-bezier(.2,.7,.2,1); }
+.ov-niche { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 18px; display: flex; align-items: center; gap: 16px; transition: transform .25s ease, box-shadow .25s ease; }
+.ov-niche:hover { transform: translateY(-3px); box-shadow: 0 12px 26px -14px rgba(15,23,42,.35); }
+`;
+
+function CountUp({ value, duration = 900 }) {
+  const target = Number(value) || 0;
+  const [shown, setShown] = useState(target);
+  useEffect(() => {
+    let raf, start;
+    const from = 0;
+    const tick = ts => {
+      if (!start) start = ts;
+      const p = Math.min(1, (ts - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setShown(Math.round(from + (target - from) * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return <>{shown}</>;
+}
+
+function RingStat({ percent, color, size = 74, stroke = 8 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const [p, setP] = useState(percent);
+  useEffect(() => { setP(percent); }, [percent]);
+  return (
+    <svg width={size} height={size} style={{ flexShrink: 0 }}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
+      <circle
+        className="ov-ring"
+        cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke}
+        strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c - (c * p) / 100}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" style={{ fontSize: 15, fontWeight: 900, fill: '#0f172a' }}>
+        {percent}%
+      </text>
+    </svg>
+  );
+}
+
+function LiveUsersGraph({ value }) {
+  const MAX_POINTS = 30;
+  const latest = useRef(value);
+  const [points, setPoints] = useState(() => Array(MAX_POINTS).fill(value));
+
+  useEffect(() => { latest.current = value; }, [value]);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setPoints(prev => [...prev.slice(1), latest.current]);
+    }, 4000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    setPoints(prev => [...prev.slice(1), value]);
+  }, [value]);
+
+  const W = 640, H = 170, padY = 18;
+  const max = Math.max(5, ...points);
+  const step = W / (MAX_POINTS - 1);
+  const xy = points.map((v, i) => [i * step, H - padY - (v / max) * (H - padY * 2)]);
+
+  let d = `M ${xy[0][0]} ${xy[0][1]}`;
+  for (let i = 1; i < xy.length; i++) {
+    const [x0, y0] = xy[i - 1], [x1, y1] = xy[i];
+    const cx = (x0 + x1) / 2;
+    d += ` C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`;
+  }
+  const area = `${d} L ${W} ${H} L 0 ${H} Z`;
+  const last = xy[xy.length - 1];
+
+  return (
+    <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>
+        <div>
+          <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#10b981', animation: 'ovPulse 1.8s infinite' }} />
+            Users Online
+          </div>
+          <div style={{ fontSize: '2.6rem', fontWeight: 900, color: '#059669', letterSpacing: '-0.04em', lineHeight: 1.1 }}>
+            <CountUp value={value} />
+          </div>
+        </div>
+        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#059669', background: '#d1fae5', padding: '4px 12px', borderRadius: 9999 }}>
+          LIVE
+        </span>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="ovArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map(g => (
+          <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="#e2e8f0" strokeDasharray="4 6" />
+        ))}
+        <path d={area} fill="url(#ovArea)" />
+        <path d={d} fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" />
+        <circle cx={last[0] - 4} cy={last[1]} r="5" fill="#fff" stroke="#10b981" strokeWidth="3" />
+      </svg>
+    </div>
+  );
+}
+
 export default function Panel() {
   const [tab, setTab] = useState('overview');
   const [orders, setO] = useState([]);
@@ -132,7 +255,9 @@ export default function Panel() {
     bulk_discount: 0,
     cstm_print_fee: 0,
     gift_packing_charge: 0,
-    active_count: 0
+    active_count: 0,
+    checkout_visits: 0,
+    email_provider: 'resend'
   });
   const [savedGlobalConfig, setSavedGlobalConfig] = useState(null);
 
@@ -443,35 +568,51 @@ export default function Panel() {
       {/* OVERVIEW TAB */}
       {tab === 'overview' && (
         <div style={{ display: 'grid', gap: 24 }}>
-          {/* 1. Financial Overview Banner (Top) */}
-          <div className="adm-glass-card" style={{ padding: '26px 30px', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 20 }}>
-            <div>
+          <style>{OV_CSS}</style>
+
+          {/* 1. Financial Overview Banner */}
+          <div
+            className="adm-glass-card ov-in"
+            style={{ position: 'relative', overflow: 'hidden', padding: '30px 32px', background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', color: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 20 }}
+          >
+            {/* animated SVG blobs */}
+            <svg width="100%" height="100%" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+              <circle cx="12%" cy="110%" r="120" fill="#38bdf8" opacity="0.14" style={{ animation: 'ovFloat 9s ease-in-out infinite' }} />
+              <circle cx="88%" cy="-10%" r="110" fill="#8b5cf6" opacity="0.16" style={{ animation: 'ovFloat 11s ease-in-out infinite reverse' }} />
+              <path d="M0 80 Q 150 20 300 70 T 600 60 T 900 70" stroke="#38bdf8" strokeOpacity="0.25" strokeWidth="2" fill="none" strokeDasharray="6 10" style={{ animation: 'ovDash 2.5s linear infinite' }} />
+            </svg>
+
+            <div style={{ position: 'relative' }}>
               <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                 Financial Overview
               </div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 900, letterSpacing: '-0.04em', marginTop: 3 }}>
+              <div style={{ fontSize: '2.7rem', fontWeight: 900, letterSpacing: '-0.04em', marginTop: 3 }}>
                 {inr(rev)}
               </div>
               <div style={{ fontSize: '0.82rem', color: '#38bdf8', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#38bdf8' }} />
+                <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#38bdf8', animation: 'ovPulse 1.8s infinite' }} />
                 Paid Prepaid + Delivered COD Orders
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ background: 'rgba(255,255,255,0.08)', padding: '12px 20px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.12)' }}>
-                <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>Fulfilled (Qikink)</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: 2 }}>{successfulCount}</div>
-              </div>
-              <div style={{ background: 'rgba(255,255,255,0.08)', padding: '12px 20px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.12)' }}>
-                <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>Total Products</div>
-                <div style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: 2 }}>{prods.length}</div>
-              </div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', position: 'relative' }}>
+              {[
+                { label: 'Fulfilled (Qikink)', value: successfulCount },
+                { label: 'Total Products', value: prods.length }
+              ].map(s => (
+                <div key={s.label} style={{ background: 'rgba(255,255,255,0.08)', backdropFilter: 'blur(8px)', padding: '14px 22px', borderRadius: 14, border: '1px solid rgba(255,255,255,0.14)' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600 }}>{s.label}</div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, marginTop: 2 }}><CountUp value={s.value} /></div>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* 2. Niche Breakdown Section (Middle) */}
-          <div className="adm-glass-card" style={{ padding: 24 }}>
+          {/* 2. Users Online + live graph */}
+          <LiveUsersGraph value={globalConfig.active_count || 0} />
+
+          {/* 3. Niche Breakdown (ring charts) */}
+          <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.2s' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
                 Niche Breakdown
@@ -481,43 +622,21 @@ export default function Panel() {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 14 }}>
               {NICHE_METRICS.map(niche => {
                 const count = prods.filter(p => (p.niche || '').trim().toLowerCase() === niche.name.toLowerCase()).length;
                 const percentage = prods.length ? Math.round((count / prods.length) * 100) : 0;
 
                 return (
-                  <div
-                    key={niche.name}
-                    style={{
-                      background: '#f8fafc',
-                      padding: 16,
-                      borderRadius: 14,
-                      border: '1px solid #e2e8f0',
-                      transition: 'border-color 0.2s ease'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <div key={niche.name} className="ov-niche">
+                    <RingStat percent={percentage} color={niche.color} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 6 }}>
                         <span>{niche.icon}</span> {niche.name}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: niche.color, background: niche.bg, padding: '2px 8px', borderRadius: 9999 }}>
-                        {percentage}%
-                      </span>
-                    </div>
-
-                    <div style={{ margin: '12px 0 8px', fontSize: '1.45rem', fontWeight: 900, color: '#0f172a' }}>
-                      {count} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>products</span>
-                    </div>
-
-                    <div className="niche-prog-bar">
-                      <div
-                        className="niche-prog-fill"
-                        style={{
-                          width: `${percentage}%`,
-                          background: niche.gradient
-                        }}
-                      />
+                      </div>
+                      <div style={{ marginTop: 6, fontSize: '1.45rem', fontWeight: 900, color: '#0f172a' }}>
+                        {count} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>products</span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -525,46 +644,45 @@ export default function Panel() {
             </div>
           </div>
 
-          {/* 3. Unified Connected 3x3 Metrics Panel (Bottom) */}
-          <div className="adm-glass-card" style={{ overflow: 'hidden' }}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                background: '#e2e8f0',
-                gap: '1px'
-              }}
-            >
-              {[
-                { label: 'Total Orders', value: orders.length, color: '#0f172a' },
-                { label: 'Prepaid Orders', value: onlineCount, color: '#2563eb' },
-                { label: 'COD Orders', value: codCount, color: '#d97706' },
-                { label: 'Cancelled(RTO) Orders', value: orders.filter(o => o.status === 'cancelled' || o.status === 'rto').length, color: '#dc2626' },
-                { label: 'Custom Orders', value: customOrders.length, color: '#7c3aed' },
-                { label: 'Total Queries', value: queries.length, color: '#0891b2' },
-                { label: 'User Profiles', value: 0, color: '#4f46e5' },
-                { label: 'Active Count', value: globalConfig.active_count || 0, color: '#059669' },
-                { label: 'Rating Reviews', value: ratingReviews.length, color: '#d97706' }
-              ].map(card => (
-                <div
-                  key={card.label}
-                  style={{
-                    padding: '24px 26px',
-                    background: '#ffffff',
-                    transition: 'background-color 0.2s ease'
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#f8fafc'; }}
-                  onMouseLeave={e => { e.currentTarget.style.backgroundColor = '#ffffff'; }}
-                >
-                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#64748b' }}>
-                    {card.label}
-                  </div>
-                  <div style={{ fontSize: '2rem', fontWeight: 900, marginTop: 8, color: card.color, letterSpacing: '-0.03em' }}>
-                    {card.value}
-                  </div>
+          {/* 4. Metric tiles */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+            {[
+              { label: 'Total Orders', value: orders.length, color: '#0f172a', action: () => { setTab('orders'); setOrderFilter('all'); } },
+              { label: 'Prepaid Orders', value: onlineCount, color: '#2563eb', action: () => { setTab('orders'); setOrderFilter('online'); } },
+              { label: 'COD Orders', value: codCount, color: '#d97706', action: () => { setTab('orders'); setOrderFilter('cod'); } },
+              { label: 'Cancelled(RTO) Orders', value: orders.filter(o => o.status === 'cancelled' || o.status === 'rto').length, color: '#dc2626', action: () => { setTab('orders'); setOrderFilter('failed'); } },
+              { label: 'Custom Orders', value: customOrders.length, color: '#7c3aed', action: () => { setTab('queries'); setQuerySubTab('custom'); } },
+              { label: 'Total Queries', value: queries.length, color: '#0891b2', action: () => { setTab('queries'); setQuerySubTab('contacts'); } },
+              { label: 'User Profiles', value: 0, color: '#4f46e5', action: () => { setTab('queries'); setQuerySubTab('contacts'); } },
+              { label: 'Checkout Page Visits', value: globalConfig.checkout_visits || 0, color: '#e11d48', action: () => { setTab('orders'); } },
+              { label: 'Rating Reviews', value: ratingReviews.length, color: '#d97706', action: () => { setTab('queries'); setQuerySubTab('reviews'); } }
+            ].map((card, i) => (
+              <div
+                key={card.label}
+                className="ov-tile ov-in"
+                onClick={card.action}
+                style={{ '--c': card.color, animationDelay: `${0.25 + i * 0.05}s` }}
+              >
+                <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>{card.label}</span>
+                  <span style={{ fontSize: '0.75rem', opacity: 0.6 }}>↗</span>
                 </div>
-              ))}
-            </div>
+                <div style={{ fontSize: '2.1rem', fontWeight: 900, marginTop: 8, color: card.color, letterSpacing: '-0.03em' }}>
+                  <CountUp value={card.value} />
+                </div>
+                {(card.label === 'Checkout Page Visits' || card.label === 'Total Orders') && (
+                  <div className="niche-prog-bar" style={{ marginTop: 14, height: 6 }}>
+                    <div
+                      className="niche-prog-fill"
+                      style={{
+                        width: `${Math.min(100, Math.max(8, (card.value / Math.max(100, orders.length || 1)) * 100))}%`,
+                        background: card.color
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -1329,7 +1447,8 @@ export default function Panel() {
                 { label: 'Sale Discount', value: `₹${globalConfig.sale_discount ?? 0}` },
                 { label: 'Bulk Order Discount', value: `₹${globalConfig.bulk_discount ?? 0}` },
                 { label: 'Custom Print Surcharge', value: `₹${globalConfig.cstm_print_fee ?? 0}` },
-                { label: 'Gift Packing Fee', value: `₹${globalConfig.gift_packing_charge ?? 0}` }
+                { label: 'Gift Packing Fee', value: `₹${globalConfig.gift_packing_charge ?? 0}` },
+                { label: 'Primary Email Provider', value: (globalConfig.email_provider || 'resend').toUpperCase() }
               ].map(item => (
                 <div key={item.label} style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: 14, border: '1px solid #e2e8f0' }}>
                   <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{item.label}</div>
@@ -1379,6 +1498,13 @@ export default function Panel() {
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Gift Packing Charge (₹)</label>
                 <input className="adm-input-modern" type="number" step="any" value={globalConfig.gift_packing_charge ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, gift_packing_charge: e.target.value === '' ? '' : Number(e.target.value) })} />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Primary Email Provider</label>
+                <select className="adm-input-modern" value={globalConfig.email_provider || 'resend'} onChange={e => setGlobalConfig({ ...globalConfig, email_provider: e.target.value })}>
+                  <option value="resend">Resend (Default)</option>
+                  <option value="nodemailer">Nodemailer (SMTP / Gmail)</option>
+                </select>
               </div>
 
               <div style={{ gridColumn: '1 / -1', marginTop: 10, display: 'flex', gap: 10 }}>
