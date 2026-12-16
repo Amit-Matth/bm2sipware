@@ -29,6 +29,28 @@ export default function Buy({p}) {
   const [checkingRateAuth, setCheckingRateAuth] = useState(false);
   const [navigatingPlain, setNavigatingPlain] = useState(false);
   const [checkingCustomizeAuth, setCheckingCustomizeAuth] = useState(false);
+  const [config, setConfig] = useState({
+    gen_discount: 30,
+    sale_discount: 70,
+    bulk_discount: 10,
+    sale_title: 'Christmas Special'
+  });
+
+  useEffect(() => {
+    fetch('/api/globalConfigs')
+      .then(res => res.json())
+      .then(d => {
+        if (d) {
+          setConfig({
+            gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
+            sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+            bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
+            sale_title: d.sale_title || 'Christmas Special'
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const name = p.name || p.title || 'Mug';
   const basePrice = p.original_price || p.price || 499;
@@ -109,9 +131,10 @@ export default function Buy({p}) {
   const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
   const images = [p.cover_img, p.design_img, p.dimensions_img, ...(p.other_pics || [])].filter(Boolean);
 
-  const itemCartName = `${name} (${selSize.name})`;
-  const pIdStr = String(p._id || p.id || p.slug);
-  const inCart = (items || []).some(i => i.cartKey === itemCartName || i.id === p.slug || String(i.id) === pIdStr);
+  const displayName = p.title || p.name || 'Mug';
+  const cartKey = `${p.slug || p._id || p.id}-${selSize.name}`;
+  const itemCartName = `${displayName} (${selSize.name})`;
+  const inCart = (items || []).some(i => i.cartKey === cartKey || i.name === itemCartName);
 
   const isPlainProduct =
     p.is_base === true ||
@@ -268,16 +291,62 @@ export default function Buy({p}) {
           gap: '40px',
           padding: '24px 0',
           width: '100%',
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          alignItems: 'stretch'
         }}
       >
       {/* Product Gallery Column */}
-      <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box'}}>
+      <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', position: 'sticky', top: '24px', alignSelf: 'start', display: 'flex', flexDirection: 'column', gap: 16}}>
         <ProductGallery images={images} alt={name} />
+
+        {/* Product Offers & Savings Card */}
+        <div style={{padding: '12px 14px', background: 'rgba(36, 60, 143, 0.04)', borderRadius: 16, border: '1px solid rgba(36, 60, 143, 0.12)'}}>
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 10, borderBottom: '1px dashed rgba(36, 60, 143, 0.15)', paddingBottom: 6}}>
+            <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              Offers &amp; Savings Included:
+            </span>
+            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+              <a
+                href="/deals"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Click to view all active deals in a new tab"
+                style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--blue)', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(36, 60, 143, 0.08)', padding: '3px 10px', borderRadius: 99}}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                View All Deals
+              </a>
+              <span style={{color: '#059669', background: '#D1FAE5', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', fontWeight: 800}}>Total Savings: {inr(config.gen_discount + config.sale_discount)}</span>
+            </div>
+          </div>
+
+          <div style={{fontSize: '0.82rem', color: 'var(--ink)', display: 'grid', gap: 6}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <span>🏷️ Extra Savings on Every Order:</span>
+              <span style={{fontWeight: 700, color: '#059669'}}>- {inr(config.gen_discount)}</span>
+            </div>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <span>🎄 {config.sale_title || 'Christmas Special'}:</span>
+              <span style={{fontWeight: 700, color: '#059669'}}>- {inr(config.sale_discount)}</span>
+            </div>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <span>📦 Bulk Order Savings (2+ units):</span>
+              <span style={{fontWeight: 700, color: 'var(--blue)'}}>Save {inr(config.bulk_discount)}/extra unit</span>
+            </div>
+            <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(36, 60, 143, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700}}>
+              <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Review &amp; Earn Cashback (After Delivery):
+              </span>
+              <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem'}}>+ ₹50 UPI Back</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Product Details & Actions Column */}
-      <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box'}}>
+      <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%'}}>
         {p.niche && (
           <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--blue)', background: 'rgba(36, 60, 143, 0.08)', padding: '4px 12px', borderRadius: 99, letterSpacing: '.04em', textTransform: 'uppercase', display: 'inline-block', marginBottom: 8}}>
             {p.niche}
@@ -291,7 +360,7 @@ export default function Buy({p}) {
           {hasDiscount && <s style={{color: 'var(--mute)', fontSize: '1rem'}}>{inr(printedPrice)}</s>}
           {hasDiscount && <span style={{background: 'var(--blue)', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 99}}>{discountPct}% OFF</span>}
         </div>
-        <p style={{color: 'var(--mute)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 20}}>
+        <p style={{color: 'var(--mute)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 16}}>
           {p.description}
         </p>
 
@@ -328,14 +397,14 @@ export default function Buy({p}) {
               inCart={inCart}
               onAdd={() => {
                 animateProductToCart();
-                add({...p, name: itemCartName, price: currentPrice}, q);
+                add({...p, name: itemCartName, cartKey, price: currentPrice}, q);
               }}
               onRemove={() => {
                 animateProductFromCart();
                 if (remove) {
-                  remove(itemCartName, {...p, name: itemCartName, price: currentPrice});
+                  remove(cartKey, {...p, name: itemCartName, cartKey, price: currentPrice});
                 } else {
-                  setQty(itemCartName, 0);
+                  setQty(cartKey, 0);
                 }
               }}
               style={{ flex: '1 1 140px', height: 48, borderRadius: 99, fontSize: '0.95rem', fontWeight: 700 }}
@@ -359,7 +428,7 @@ export default function Buy({p}) {
                 } finally {
                   setBuyingNow(false);
                 }
-                buyNow({...p, name: itemCartName, price: currentPrice}, q);
+                buyNow({...p, name: itemCartName, cartKey, price: currentPrice}, q);
                 r.push('/checkout?mode=buynow');
               }}
               style={{

@@ -155,8 +155,16 @@ export default async function Home(){
  const reviews = await c.find({ approved: { $ne: false } }).sort({ created_at: -1 }).limit(6).toArray();
  // Shuffle products and pick 4 products from different niches/designs for variety on every refresh.
  const activeProducts = all.filter(p => p && (p.slug || p._id));
- // Shuffle products and pick up to 4 products from different niches/designs for variety on every refresh.
- const pool = [...shuffle(activeProducts.filter(p=>p.featured)), ...shuffle(activeProducts.filter(p=>!p.featured))];
+ // Filter strictly to our 4 official niches and exclude base/plain products
+ const allowedNiches = ['roots', 'technology', 'wealth', 'relationships'];
+ const validProducts = activeProducts.filter(p => {
+  const niche = (p.niche || p.category || p.product_type || '').trim().toLowerCase();
+  if (!niche) return false;
+  if (niche.includes('base') || niche.includes('plain')) return false;
+  return allowedNiches.some(allowed => niche.includes(allowed));
+ });
+
+ const pool = [...shuffle(validProducts.filter(p=>p.featured)), ...shuffle(validProducts.filter(p=>!p.featured))];
  const featured = [];
  const seenNiches = new Set();
  for (const p of pool) {
@@ -220,7 +228,7 @@ export default async function Home(){
   .sx-item{position:absolute;z-index:4;width:calc(var(--s)*.3);min-width:46px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.16))}
   .sx-item.mug{left:2%;top:26%;animation:sxBobL 5.5s ease-in-out infinite}
   .sx-item.bottle{right:2%;top:8%;animation:sxBobR 6.5s ease-in-out infinite}
-  .sx-chip{position:absolute;z-index:4;width:42px;height:42px;border-radius:14px;background:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.12);animation:sxBobL 4.5s ease-in-out infinite}
+  .sx-chip{position:absolute;z-index:4;width:42px;height:42px;border-radius:14px;background:#fff;border:1.5px solid rgba(47,143,107,0.3);display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.12);animation:sxBobL 4.5s ease-in-out infinite}
   .sx-chip.c1{left:8%;bottom:10%}
   .sx-chip.c2{right:6%;bottom:18%;animation-delay:1.2s}
   .sx-spark{position:absolute;z-index:4;animation:sxTwinkle 3s ease-in-out infinite}
@@ -274,8 +282,8 @@ export default async function Home(){
       <div className="sx-blob" />
 
       <svg className="sx-curve" viewBox="0 0 500 240" preserveAspectRatio="none" fill="none" strokeLinecap="round">
-        <path d="M10 190 C 110 20, 390 20, 490 190" stroke="var(--sage)" strokeWidth="5"/>
-        <path className="c2" d="M40 220 C 140 80, 360 80, 460 220" stroke="var(--ink)" strokeWidth="2" strokeDasharray="6 10"/>
+        <path d="M10 190 C 110 20, 390 20, 490 190" stroke="#2f8f6b" strokeWidth="4" opacity="0.8"/>
+        <path className="c2" d="M40 220 C 140 80, 360 80, 460 220" stroke="#10b981" strokeWidth="2.5" strokeDasharray="6 10" opacity="0.7"/>
       </svg>
 
       <div className="sx-ring r1" />
@@ -285,27 +293,25 @@ export default async function Home(){
 
       {/* mug */}
       <svg className="sx-item mug" viewBox="0 0 100 100" fill="none">
-        <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="var(--ink)"/>
-        <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round"/>
-        <path d="M22 50h46v10H22z" fill="var(--sage)"/>
-        <ellipse cx="45" cy="34" rx="23" ry="5" fill="var(--sage)"/>
-        <path d="M34 24c-5-5 5-8 0-13M46 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="var(--sage)" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="#ffffff" stroke="#2f8f6b" strokeWidth="3.5"/>
+        <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="#2f8f6b" strokeWidth="7" strokeLinecap="round"/>
+        <ellipse cx="45" cy="34" rx="23" ry="5" fill="#f0f2f5" stroke="#2f8f6b" strokeWidth="2.5"/>
+        <path d="M34 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="#2f8f6b" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M46 24c-5-5 5-8 0-13" stroke="#10b981" strokeWidth="3" strokeLinecap="round"/>
       </svg>
 
       {/* bottle */}
       <svg className="sx-item bottle" viewBox="0 0 100 100" fill="none">
-        <rect x="40" y="6" width="20" height="12" rx="4" fill="var(--ink)"/>
-        <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="var(--sage)" stroke="var(--ink)" strokeWidth="3" strokeLinejoin="round"/>
-        <path d="M36 46h28v22H36z" fill="var(--ink)" opacity=".85"/>
-        <circle cx="50" cy="57" r="5" fill="var(--sage)"/>
+        <rect x="40" y="6" width="20" height="12" rx="4" fill="#2f8f6b" stroke="#2f8f6b" strokeWidth="2.5"/>
+        <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="#ffffff" stroke="#2f8f6b" strokeWidth="3.5" strokeLinejoin="round"/>
       </svg>
 
       {/* chips */}
       <div className="sx-chip c1">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f8f6b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
       </div>
       <div className="sx-chip c2">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg>
       </div>
 
       {/* sparkles */}
@@ -321,7 +327,7 @@ export default async function Home(){
 
       {/* SAME logo image, only framed + auto sized */}
       <div className="sx-frame">
-        <img src="/sipware-logo.png" alt="SIPWARE"/>
+        <img src="https://ik.imagekit.io/bm2sipware/SIPWARE.png?updatedAt=1797350578896" alt="SIPWARE" fetchPriority="high" loading="eager" />
       </div>
       <div className="sx-shadow" />
     </div>

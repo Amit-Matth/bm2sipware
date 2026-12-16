@@ -61,6 +61,24 @@ export async function POST(req) {
     const lines = items.map(i => {
       const idStr = String(i.id || '').trim();
       const slugStr = String(i.slug || '').trim();
+
+      if (i.custom_order_id || idStr === 'custom-print' || slugStr === 'custom-print') {
+        const sku = String(i.qikink_sku || 'UMCM-Wh-11oz').trim();
+        const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
+        const unitPrice = Number(i.price || i.original_price || 308);
+        return {
+          id: i.custom_order_id || i.id || 'custom-print',
+          custom_order_id: i.custom_order_id || i.id,
+          slug: 'custom-print',
+          name: i.name || i.title || 'Custom Drinkware (Approved Design)',
+          price: unitPrice,
+          qty: q,
+          qikink_sku: sku,
+          design_url: i.design_url || i.image,
+          image: i.image || i.cover_img,
+        };
+      }
+
       const p = ps.find(x =>
         (x.slug && (x.slug === idStr || x.slug === slugStr)) ||
         (x._id && String(x._id) === idStr) ||
@@ -126,6 +144,7 @@ export async function POST(req) {
     const accessToken = makeOrderToken(orderId);
     const authUser = await getAuthUser(req);
     const orderEmail = String(authUser?.email || c.email).toLowerCase().trim();
+    const hasCustomItem = lines.some(l => l.custom_order_id || l.slug === 'custom-print');
 
     const o = {
       id: orderId,
@@ -154,11 +173,37 @@ export async function POST(req) {
       payment_mode: mode,
       payment_status: mode === 'cod' ? 'cod_pending' : 'pending',
       status: 'placed',
+      qikink_status: hasCustomItem ? 'pending_manual_review' : undefined,
       created_at: now(),
     };
 
     const orders = await col('orders');
     await orders.insertOne({ ...o });
+
+    if (hasCustomItem) {
+      try {
+        const coCol = await col('customOrders');
+        const customLine = lines.find(l => l.custom_order_id || l.slug === 'custom-print');
+        if (customLine) {
+          const cid = customLine.custom_order_id || customLine.id;
+          let coId;
+          try { coId = new ObjectId(cid); } catch {}
+          const filter = {
+            $or: [
+              ...(coId ? [{ _id: coId }] : []),
+              ...(cid ? [{ _id: cid }] : []),
+              { email: orderEmail, status: { $in: ['approved', 'proof_sent', 'pending_review'] } }
+            ]
+          };
+          await coCol.updateOne(
+            filter,
+            { $set: { status: 'order_placed', order_id: orderId, updated_at: now() } }
+          );
+        }
+      } catch (err) {
+        console.error('Error linking custom order:', err);
+      }
+    }
 
     let addressSaved = false;
     if (authUser && a?.line1 && a?.city && a?.pincode) {

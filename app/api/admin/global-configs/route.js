@@ -27,6 +27,7 @@ export async function POST(req) {
     sale_discount: Number(b.sale_discount) || 0,
     sale_title: String(b.sale_title || ''),
     bulk_discount: Number(b.bulk_discount) || 0,
+    review_cashback: Number(b.review_cashback) || 50,
     cstm_print_fee: Number(b.cstm_print_fee) || 0,
     gift_packing_charge: Number(b.gift_packing_charge) || 0,
     active_count: Number(b.active_count) || 0,

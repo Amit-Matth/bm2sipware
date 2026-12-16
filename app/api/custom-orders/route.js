@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { col, now } from '@/lib/db';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser } from '@/lib/auth';
-import { sendMail, customPrintMail, sendAdminAlert } from '@/lib/mail';
+import { sendMail, customPrintMail, proofsReadyMail, processingMail, sendAdminAlert } from '@/lib/mail';
+import { ObjectId } from 'mongodb';
 
 export async function GET(req) {
   try {
@@ -87,5 +88,120 @@ export async function POST(req) {
     return NextResponse.json({ _id: idStr, ...doc, email_status: mailRes.ok ? 'sent' : 'failed' }, { status: 201 });
   } catch (e) {
     return NextResponse.json({ error: e.message }, { status: 400 });
+  }
+}
+
+export async function PATCH(req) {
+  try {
+    const user = await getAuthUser(req);
+    const admin = isAdmin();
+    if (!user && !admin) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { orderId, status, user_feedback, proof_images, selected_preview, qikink_order_id } = body;
+    if (!orderId) {
+      return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
+    }
+
+    const c = await col('customOrders');
+    let oId;
+    try {
+      oId = new ObjectId(orderId);
+    } catch {
+      return NextResponse.json({ error: 'Invalid order ID' }, { status: 400 });
+    }
+
+    const order = await c.findOne({ _id: oId });
+    if (!order) {
+      return NextResponse.json({ error: 'Custom order not found' }, { status: 404 });
+    }
+
+    if (!admin && order.email !== user.email) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const updateFields = {};
+    if (status) updateFields.status = status;
+    if (user_feedback !== undefined) updateFields.user_feedback = String(user_feedback);
+    if (proof_images !== undefined) updateFields.proof_images = proof_images;
+    if (selected_preview !== undefined) updateFields.selected_preview = selected_preview;
+    if (qikink_order_id !== undefined) {
+      updateFields.qikink_order_id = String(qikink_order_id);
+      updateFields.qikink_status = 'sent';
+    }
+    updateFields.updated_at = now();
+
+    await c.updateOne({ _id: oId }, { $set: updateFields });
+
+    if (admin && status === 'proof_sent') {
+      const mail = proofsReadyMail(order);
+      sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
+    }
+
+    if (!admin && status === 'order_placed') {
+      const ordersCol = await col('orders');
+      const orderNum = 'BM2-' + Math.floor(100000 + Math.random() * 900000);
+      const orderDoc = {
+        id: orderNum,
+        number: orderNum,
+        email: order.email,
+        customer: { name: order.name, email: order.email, phone: user.phone || '' },
+        items: [{
+          id: order._id.toString(),
+          name: order.product_type,
+          price: order.quoted_price / (order.quantity || 1),
+          qty: order.quantity || 1,
+          design_url: selected_preview || order.design_img_url,
+          image: selected_preview || order.design_img_url,
+          qikink_sku: 'UMCM-Wh-11oz'
+        }],
+        total: order.quoted_price,
+        subtotal: order.quoted_price,
+        shipping_fee: 0,
+        handling_fee: 0,
+        gift_fee: order.gift_packaging ? order.gift_packing_charge * order.quantity : 0,
+        gift_packaging: order.gift_packaging,
+        mode: 'online',
+        status: 'placed',
+        qikink_status: 'pending_manual_review',
+        custom_order_id: order._id.toString(),
+        created_at: now()
+      };
+      await ordersCol.insertOne(orderDoc);
+
+      sendAdminAlert(
+        `Custom Order Placed by Customer: ${order.product_type}`,
+        `Customer: ${order.name} (${order.email})\nOrder: ${orderNum}\nSelected Preview: ${selected_preview || order.design_img_url}\nPlease review and click 'Send to Qikink' in admin panel.`
+      ).catch(() => {});
+    }
+
+    if (admin && (status === 'processing' || qikink_order_id)) {
+      try {
+        const ordersCol = await col('orders');
+        const updateOrderDoc = {};
+        if (status) updateOrderDoc.status = status;
+        if (qikink_order_id) {
+          updateOrderDoc.qikink_order_id = String(qikink_order_id);
+          updateOrderDoc.qikink_status = 'sent';
+        }
+        if (Object.keys(updateOrderDoc).length > 0) {
+          await ordersCol.updateOne(
+            { $or: [{ id: order.order_id }, { custom_order_id: orderId }, { _id: oId }] },
+            { $set: updateOrderDoc }
+          );
+        }
+
+        const mail = processingMail(order, qikink_order_id);
+        sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
+      } catch (err) {
+        console.error('Error updating linked order doc & sending processing email:', err);
+      }
+    }
+
+    return NextResponse.json({ success: true, status: status || order.status });
+  } catch (e) {
+    return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }

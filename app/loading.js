@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 
 // >>> BM2 logo path (inside /public) <<<
-const LOGO_SRC = '/favicon.png';
+const LOGO_SRC = 'https://ik.imagekit.io/bm2sipware/favicon.png?updatedAt=1797226787503';
 
 const MESSAGES = [
   'Printing your vibe…',
@@ -153,7 +153,7 @@ export default function Loading() {
 
           <div className="ld-logo">
             {logoOk ? (
-              <img src={LOGO_SRC} alt="" onError={() => setLogoOk(false)} />
+              <img src={LOGO_SRC} alt="" fetchPriority="high" loading="eager" onError={() => setLogoOk(false)} />
             ) : (
               <b>BM2</b>
             )}

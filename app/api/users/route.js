@@ -40,8 +40,8 @@ export async function POST(req) {
     if (!name || !email || !password) {
       return NextResponse.json({ error: 'Name, email and password are required' }, { status: 400 });
     }
-    if (String(password).length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters long' }, { status: 400 });
+    if (String(password).length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters long.' }, { status: 400 });
     }
 
     const cleanEmail = String(email).toLowerCase().trim();
@@ -66,6 +66,8 @@ export async function POST(req) {
       email: cleanEmail,
       email_verified: true,
       password: hashPassword(String(password)),
+      terms_accepted: Boolean(body.termsAccepted || body.terms_accepted),
+      terms_accepted_at: now(),
       orders: [],
       created_at: now(),
     };

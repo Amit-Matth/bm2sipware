@@ -82,22 +82,22 @@ const ghostBtn = {
 
 /* ---------- Copy per status ---------- */
 const HEADLINE = {
-  placed: 'Order Placed Successfully!',
-  processing: 'Your Order Is Being Prepared',
+  placed: 'Order Confirmed!',
+  processing: "We're Getting Your Order Ready!",
   shipped: 'Order Has Shipped!',
   delivered: 'Order Delivered',
 };
 
 const SUBLINE = {
-  placed: 'Thanks for your order. We have it and will start preparing it shortly.',
-  processing: 'Your artwork is checked, then your sipware is custom-printed and packed.',
+  placed: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch.",
+  processing: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch.",
   shipped: 'Your package is with our courier partner and on its way to you.',
   delivered: 'Your order has reached you. Enjoy your sipware!',
 };
 
 const STEP_INFO = [
   { title: 'Placed', desc: 'We have received your order and lined it up for preparation.' },
-  { title: 'Processing', desc: 'Artwork is verified, then your sipware is custom-printed and packed.' },
+  { title: 'Processing', desc: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch." },
   { title: 'Shipped', desc: 'Handed to our courier partner and in transit to you.' },
   { title: 'Delivered', desc: 'Your order has reached your delivery address.' },
 ];
@@ -617,7 +617,7 @@ export default async function Order({ params, searchParams }) {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
                 <Img
-                  src={i.image || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=120'}
+                  src={i.image || i.design_url || i.cover_img || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=120'}
                   alt={i.name}
                   style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 16, background: '#eee', boxShadow: '0 6px 16px -8px rgba(15,23,42,0.35)', flexShrink: 0 }}
                 />

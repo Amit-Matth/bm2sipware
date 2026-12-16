@@ -1,6 +1,6 @@
 'use client';
 
-import {useState, useEffect} from 'react';
+import {useState, useEffect, useRef} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
 import Script from 'next/script';
@@ -995,6 +995,7 @@ function CheckoutStyles() {
       .ck-overlay-card {
         width: 100%;
         max-width: 420px;
+        margin: auto;
         padding: 38px 30px 32px;
         border-radius: 28px;
         background: rgba(255, 255, 255, 0.96);
@@ -1615,6 +1616,12 @@ export default function Checkout() {
   const [mode, setMode] = useState('online'); // 'online' | 'cod'
   const [giftPackaging, setGiftPackaging] = useState(false);
   const [giftPackingCharge, setGiftPackingCharge] = useState(GIFT_PACKAGING_PER_UNIT);
+  const [config, setConfig] = useState({
+    gen_discount: 30,
+    sale_discount: 70,
+    bulk_discount: 10,
+    sale_title: 'Christmas Special'
+  });
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [isCodOrder, setIsCodOrder] = useState(false);
@@ -1653,6 +1660,47 @@ export default function Checkout() {
   const lowTime = secsLeft > 0 && secsLeft <= 60;
 
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [leaveConfirmTarget, setLeaveConfirmTarget] = useState(null);
+  const isNavigatingRef = useRef(false);
+
+  // Warn user on page refresh, tab close, or navigating away from checkout
+  useEffect(() => {
+    const warningMessage = 'Are you sure you want to leave or refresh? Your secure checkout session will reset.';
+
+    function handleBeforeUnload(e) {
+      if (redirecting || busy || isNavigatingRef.current) return;
+      e.preventDefault();
+      e.returnValue = warningMessage;
+      return warningMessage;
+    }
+
+    function handleLinkClick(e) {
+      if (redirecting || busy || isNavigatingRef.current) return;
+      const target = e.target.closest('a');
+      if (!target) return;
+      // Do not block links opening in a new tab (target="_blank")
+      if (target.getAttribute('target') === '_blank') return;
+      const href = target.getAttribute('href');
+      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+      try {
+        const targetUrl = new URL(target.href, window.location.href);
+        if (targetUrl.pathname !== window.location.pathname) {
+          e.preventDefault();
+          e.stopPropagation();
+          setLeaveConfirmTarget(targetUrl.href);
+        }
+      } catch {}
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('click', handleLinkClick, true);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('click', handleLinkClick, true);
+    };
+  }, [redirecting, busy]);
 
   useEffect(() => {
     if (timeLeft === 0) {
@@ -1675,8 +1723,16 @@ export default function Checkout() {
     fetch('/api/globalConfigs')
       .then(res => res.json())
       .then(d => {
-        if (d && d.gift_packing_charge !== undefined) {
-          setGiftPackingCharge(Number(d.gift_packing_charge) || GIFT_PACKAGING_PER_UNIT);
+        if (d) {
+          if (d.gift_packing_charge !== undefined) {
+            setGiftPackingCharge(Number(d.gift_packing_charge) || GIFT_PACKAGING_PER_UNIT);
+          }
+          setConfig({
+            gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
+            sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+            bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
+            sale_title: d.sale_title || 'Christmas Special'
+          });
         }
       })
       .catch(() => {});
@@ -1729,7 +1785,21 @@ export default function Checkout() {
 
   const checkoutItems = isBuyNowMode && (buyNowItem || buyNowProduct) ? [buyNowItem || buyNowProduct] : selectedItems;
   const count = checkoutItems.reduce((a, i) => a + i.qty, 0);
-  const subtotal = checkoutItems.reduce((a, i) => a + i.qty * i.price, 0);
+  const rawSubtotal = checkoutItems.reduce((a, i) => a + i.qty * i.price, 0);
+
+  const bulkDiscountTotal = checkoutItems.reduce((acc, i) => {
+    if (i.qty >= 2) {
+      return acc + (i.qty - 1) * config.bulk_discount;
+    }
+    return acc;
+  }, 0);
+
+  const subtotal = Math.max(0, rawSubtotal - bulkDiscountTotal);
+
+  const everydaySavingsTotal = count * config.gen_discount;
+  const saleSavingsTotal = count * config.sale_discount;
+  const originalSubtotal = subtotal + everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
+  const totalSavings = everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
   const baseDeliveryFee = count * DELIVERY_FEE_PER_UNIT;
 
   const applySavedAddress = (addr) => {
@@ -1772,6 +1842,7 @@ export default function Checkout() {
   const handlingFee = calcHandlingFee(count, mode);
   const giftFee = calcGiftFee(count, giftPackaging, giftPackingCharge);
   const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
+  const originalTotal = originalSubtotal + baseDeliveryFee + ((count || 1) * HANDLING_FEE_PER_UNIT) + giftFee;
 
   async function place(e) {
     e.preventDefault();
@@ -1822,7 +1893,15 @@ export default function Checkout() {
         body: JSON.stringify({
           customer: {name: f.name, email: f.email, phone: cleanPhone},
           address: {line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode},
-          items: checkoutItems.map(i => ({id: i.id, qty: i.qty})),
+          items: checkoutItems.map(i => ({
+            id: i.id,
+            qty: i.qty,
+            name: i.name || i.title,
+            price: i.price,
+            image: i.image || i.cover_img || i.images?.[0] || i.design_url,
+            design_url: i.design_url || i.image || i.cover_img,
+            custom_order_id: i.custom_order_id
+          })),
           mode,
           giftPackaging
         })
@@ -1970,7 +2049,7 @@ export default function Checkout() {
                 <circle cx="12" cy="16.5" r="1.2" fill="var(--blue)" />
               </svg>
             </div>
-            <h3>Processing your order &amp; payment…</h3>
+            <h3>{mode === 'cod' ? 'Processing your COD order…' : 'Processing your order & payment…'}</h3>
             <p>Please do not refresh or close this window while we secure your order.</p>
             <div className="ck-loader-bar"><span /></div>
           </div>
@@ -2441,9 +2520,9 @@ export default function Checkout() {
                     {checkoutItems.map(i => (
                       <div key={i.cartKey || i.id} className="ck-item">
                         <div className="ck-item-l">
-                          {i.image && (
+                          {(i.image || i.cover_img || i.design_url) && (
                             <Img
-                              src={i.image}
+                              src={i.image || i.cover_img || i.design_url}
                               alt={i.name}
                               style={{width: 40, height: 40, objectFit: 'cover', borderRadius: 8, flexShrink: 0}}
                             />
@@ -2457,6 +2536,62 @@ export default function Checkout() {
                       </div>
                     ))}
                   </div>
+
+                  {/* Your Savings Breakdown */}
+                  {totalSavings > 0 && (
+                    <div style={{marginBottom: 16, padding: '14px 16px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 16, border: '1px solid rgba(16, 185, 129, 0.22)'}}>
+                      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, color: '#059669', marginBottom: 8, borderBottom: '1px dashed rgba(16, 185, 129, 0.25)', paddingBottom: 6}}>
+                        <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+                          🎉 Your Order Savings
+                        </span>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                          <a
+                            href="/deals"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Click to view all active deals in a new tab"
+                            style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: '#059669', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.15)', padding: '3px 10px', borderRadius: 99}}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                            View All Deals
+                          </a>
+                          <span style={{fontSize: '0.9rem', fontWeight: 900}}>Total Savings: {inr(totalSavings)}</span>
+                        </div>
+                      </div>
+                      <div style={{fontSize: '0.8rem', color: '#334155', display: 'grid', gap: 6}}>
+                        <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                          <span>Original Retail Price:</span>
+                          <s style={{color: 'var(--mute)'}}>{inr(originalSubtotal)}</s>
+                        </div>
+                        {everydaySavingsTotal > 0 && (
+                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                            <span>🏷️ Extra Savings on Every Order:</span>
+                            <span>- {inr(everydaySavingsTotal)}</span>
+                          </div>
+                        )}
+                        {saleSavingsTotal > 0 && (
+                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                            <span>🎄 {config?.sale_title || 'Christmas Special'}:</span>
+                            <span>- {inr(saleSavingsTotal)}</span>
+                          </div>
+                        )}
+                        {bulkDiscountTotal > 0 && (
+                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669', fontWeight: 700}}>
+                            <span>📦 Bulk Order Savings (2+ units):</span>
+                            <span>- {inr(bulkDiscountTotal)}</span>
+                          </div>
+                        )}
+                        {/* Review Cashback Reward Callout */}
+                        <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700}}>
+                          <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            Review &amp; Earn Cashback (After Delivery):
+                          </span>
+                          <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem'}}>+ {inr(config?.review_cashback || 50)} UPI Back</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Price Breakdown */}
                   <div key={mode} className="ck-lines ck-mode-anim">
@@ -2502,7 +2637,12 @@ export default function Checkout() {
 
                     <div className="line tot ck-total">
                       <span>Total Amount</span>
-                      <span>{inr(total)}</span>
+                      <span>
+                        {originalSubtotal > total && (
+                          <s style={{color: 'rgba(255,255,255,0.65)', fontSize: '0.95rem', fontWeight: 600, marginRight: 8}}>{inr(originalSubtotal)}</s>
+                        )}
+                        {inr(total)}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -2569,6 +2709,81 @@ export default function Checkout() {
             >
               Renew Session &amp; Continue &rarr;
             </button>
+          </div>
+        </div>
+      )}
+
+      {leaveConfirmTarget && (
+        <div className="ck-overlay" role="dialog" aria-modal="true">
+          <div className="ck-overlay-card" style={{ maxWidth: 420, textAlign: 'center' }}>
+            <div style={{
+              width: 64,
+              height: 64,
+              borderRadius: '50%',
+              background: 'rgba(245, 158, 11, 0.12)',
+              color: '#d97706',
+              display: 'grid',
+              placeItems: 'center',
+              marginBottom: 4
+            }}>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ink)' }}>Leave Checkout?</h3>
+            <p style={{ color: 'var(--mute)', fontSize: '0.92rem', lineHeight: 1.5, margin: 0 }}>
+              Are you sure you want to leave this page? Your secure checkout session will reset.
+            </p>
+            <div style={{ display: 'flex', gap: 12, width: '100%', marginTop: 8 }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setLeaveConfirmTarget(null)}
+                style={{
+                  flex: 1,
+                  padding: '12px 18px',
+                  borderRadius: 99,
+                  background: '#f1f5f9',
+                  color: 'var(--ink)',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  border: '1px solid rgba(15,23,42,0.1)',
+                  cursor: 'pointer'
+                }}
+              >
+                Stay on Checkout
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const target = leaveConfirmTarget;
+                  isNavigatingRef.current = true;
+                  setRedirecting(true);
+                  setLeaveConfirmTarget(null);
+                  if (target) {
+                    window.onbeforeunload = null;
+                    window.location.href = target;
+                  }
+                }}
+                style={{
+                  flex: 1,
+                  padding: '12px 18px',
+                  borderRadius: 99,
+                  background: '#ef4444',
+                  color: '#fff',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  border: 'none',
+                  cursor: 'pointer',
+                  boxShadow: '0 8px 20px -6px rgba(239, 68, 68, 0.4)'
+                }}
+              >
+                Leave Page
+              </button>
+            </div>
           </div>
         </div>
       )}

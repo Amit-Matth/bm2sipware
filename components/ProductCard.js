@@ -55,6 +55,17 @@ export default function ProductCard({p}){
 
   const defaultImg = p.cover_img;
   const designImg = p.design_img;
+  const dimensionsImg = p.dimensions_img;
+
+  const isBase =
+    p.is_base === true ||
+    (p.niche && (p.niche.toLowerCase().includes('base') || p.niche.toLowerCase().includes('plain'))) ||
+    (p.category && (p.category.toLowerCase().includes('base') || p.category.toLowerCase().includes('plain'))) ||
+    (p.slug && (p.slug.toLowerCase().includes('base') || p.slug.toLowerCase().includes('plain')));
+
+  const hoverImg = isBase
+    ? (dimensionsImg || designImg || defaultImg)
+    : (designImg || defaultImg);
 
   const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
   const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
@@ -92,7 +103,7 @@ export default function ProductCard({p}){
             style={{display: 'block', width: '100%', height: '100%', position: 'relative'}}
           >
             <Img
-              src={(hovered && designImg) ? designImg : defaultImg}
+              src={(hovered && hoverImg) ? hoverImg : defaultImg}
               alt={title}
               style={{
                 width: '100%',

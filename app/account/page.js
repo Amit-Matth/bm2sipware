@@ -1,7 +1,9 @@
 'use client';
 
-import {useState, useEffect} from 'react';
+import {useState, useEffect, useRef} from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCart } from '@/components/CartProvider';
 import Loading from '../loading';
 
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
@@ -13,8 +15,8 @@ function validateField(name, value, mode) {
   const v = value.trim();
   if (name === 'name') {
     if (mode !== 'signup') return '';
-    if (!v) return 'Please enter your name.';
-    if (v.length < 2) return 'Name is too short.';
+    if (!v) return 'Please enter your full name (at least 4 characters).';
+    if (v.length < 4) return 'Please enter your full name (at least 4 characters).';
     if (v.length > 40) return 'Name can be 40 characters at most.';
     if (!/^[A-Za-z][A-Za-z .'-]*$/.test(v)) return 'Use letters only.';
   }
@@ -29,11 +31,8 @@ function validateField(name, value, mode) {
   if (name === 'password') {
     if (mode === 'forgot') return '';
     if (!value) return 'Please enter your password.';
-    if (value.length > 13) return 'Password can be 13 characters at most.';
-    if (mode === 'signup') {
-      if (value.length < 6) return 'Use at least 6 characters.';
-      if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return 'Include at least one letter and one number.';
-    }
+    if (value.length < 8) return 'Use at least 8 characters.';
+    if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return 'Include at least one letter and one number.';
   }
   return '';
 }
@@ -166,8 +165,36 @@ function IconTrash({size = 16, color = 'currentColor'}) {
   );
 }
 
+function IconCheck({size = 16, color = 'currentColor'}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function IconRefresh({size = 16, color = 'currentColor'}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 2v6h-6" />
+      <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+      <path d="M3 22v-6h6" />
+      <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+    </svg>
+  );
+}
+
+function IconClock({size = 16, color = 'currentColor'}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </svg>
+  );
+}
+
 const loginCss = `
-.ac-page{position:relative;overflow:hidden;width:100%;min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:32px var(--page-gutter,20px);box-sizing:border-box;background:var(--bg,#F6F6F3)}
+.ac-page{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:32px var(--page-gutter,20px);box-sizing:border-box;background:#F6F6F3;z-index:40}
 .ac-orb{display:none}
 
 /* ===== animated page background ===== */
@@ -196,16 +223,13 @@ const loginCss = `
 @media(prefers-reduced-motion:reduce){.ac-bg *{animation:none!important}}
 
 /* ===== one clean split shell ===== */
-.ac-stage{position:relative;z-index:1;width:100%;max-width:1040px;height:clamp(620px,calc(100svh - 80px),720px);margin:auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);border-radius:32px;background:#fff;border:1px solid #e8ebe6;box-shadow:0 18px 50px rgba(22,32,43,.08),0 2px 6px rgba(22,32,43,.04);overflow:hidden;animation:acRise .7s cubic-bezier(.22,1,.36,1) both}
+.ac-stage{position:relative;z-index:1;width:100%;max-width:1000px;height:600px;min-height:600px;max-height:600px;margin:auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);border-radius:32px;background:#fff;border:1px solid #e8ebe6;box-shadow:0 18px 50px rgba(22,32,43,.08),0 2px 6px rgba(22,32,43,.04);overflow:hidden;animation:acRise .7s cubic-bezier(.22,1,.36,1) both}
 @keyframes acRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 
 /* ---- art side ---- */
-.ac-art-wrap{position:relative;min-height:0;padding:0}
-.ac-art{position:absolute;inset:0;border-radius:0;overflow:hidden;background:#cfdad0}
-.ac-pan{position:absolute;top:0;bottom:0;left:0;width:116%;transition:transform .9s cubic-bezier(.22,1,.36,1)}
-.ac-art.login .ac-pan{transform:translate(0, 12%)}
-.ac-art.signup .ac-pan{transform:translate(-13.8%, 12%)}
-.ac-art.forgot .ac-pan{transform:translate(-6.9%, 12%)}
+.ac-art-wrap{position:relative;height:600px;min-height:600px;max-height:600px;padding:0;overflow:hidden}
+.ac-art{position:absolute;inset:0;height:600px;border-radius:0;overflow:hidden;background:#cfdad0}
+.ac-pan{position:absolute;inset:0;width:100%}
 .ac-pan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:acZoom 18s ease-in-out infinite alternate}
 @keyframes acZoom{from{transform:scale(1.02)}to{transform:scale(1.07)}}
 .ac-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.4) 0%,transparent 30%,rgba(15,23,42,.14) 100%);pointer-events:none}
@@ -225,32 +249,74 @@ const loginCss = `
 @keyframes acTwinkle{0%,100%{transform:scale(0.6);opacity:0.4}50%{transform:scale(1.2);opacity:0.9}}
 
 /* ---- form side ---- */
-.ac-card{position:relative;display:flex;flex-direction:column;box-sizing:border-box;padding:36px 44px 30px;min-height:0;background:radial-gradient(circle at 100% 0%,rgba(207,218,208,.4) 0,transparent 38%),#fff}
-.ac-head{min-height:112px}
+.ac-card{position:relative;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:24px 36px;height:600px;min-height:600px;max-height:600px;background:radial-gradient(circle at 100% 0%,rgba(207,218,208,.4) 0,transparent 38%),#fff;overflow:hidden}
+.ac-head{min-height:unset;margin-bottom:6px}
 
 /* heading: same style as the homepage hero */
-.ac-card h1{font-size:clamp(2rem,3.2vw,2.7rem);font-weight:800;line-height:1.04;letter-spacing:-.035em;margin:0 0 14px;color:var(--ink)}
+.ac-card h1{font-size:clamp(1.6rem,2.5vw,2.2rem);font-weight:800;line-height:1.08;letter-spacing:-.035em;margin:0 0 4px;color:var(--ink)}
 .ac-card h1 .grad{display:inline-block;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:acShine 5s linear infinite}
 @keyframes acShine{to{background-position:220% center}}
-.ac-card .ac-sub{color:var(--mute);font-size:1rem;margin:0;line-height:1.6;padding-left:14px;border-left:3px solid var(--sage)}
+.ac-card .ac-sub-text{color:var(--mute);font-size:0.85rem;margin:0;line-height:1.4}
 .ac-swap{animation:acSwap .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes acSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ac-link-btn{background:none;border:0;padding:0;color:var(--blue);font-size:.82rem;font-weight:700;cursor:pointer;transition:opacity .2s ease}
 .ac-link-btn:hover{opacity:.78;text-decoration:underline}
 
 /* tabs */
-.ac-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(36,60,143,.06);padding:5px;border-radius:99px;margin:4px 0 14px;border:1px solid rgba(36,60,143,.1);height:50px;box-sizing:border-box}
-.ac-pill{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:99px;background:#fff;box-shadow:0 3px 10px rgba(36,60,143,.14);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ac-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(36,60,143,.06);padding:4px;border-radius:99px;margin:2px 0 8px;border:1px solid rgba(36,60,143,.1);height:44px;box-sizing:border-box}
+.ac-pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:99px;background:#fff;box-shadow:0 3px 10px rgba(36,60,143,.14);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .ac-tabs.signup .ac-pill{transform:translateX(100%)}
 .ac-tab{position:relative;z-index:1;border:0;background:transparent;border-radius:99px;font-weight:700;cursor:pointer;transition:color .25s ease}
-.ac-back{height:50px;display:flex;align-items:center;margin:4px 0 14px}
+.ac-back{height:44px;display:flex;align-items:center;margin:2px 0 8px}
 
 /* form */
-.ac-form{display:flex;flex-direction:column;flex:1;min-height:0}
+.ac-form{display:flex;flex-direction:column;gap:8px;min-height:0}
 .ac-collapse{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
 .ac-collapse.open{grid-template-rows:1fr;opacity:1}
 .ac-collapse > div{overflow:hidden;min-height:0}
-.ac-label{display:block;font-size:.84rem;font-weight:700;margin-bottom:5px;color:var(--ink)}
+.ac-label{display:block;font-size:0.8rem;font-weight:700;margin-bottom:3px;color:var(--ink)}
+.ac-lrow{display:flex;align-items:center;justify-content:space-between}
+.ac-lrow em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mute)}
+.ac-field{position:relative}
+.ac-field .ac-ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mute);display:flex;pointer-events:none;transition:color .25s ease;z-index:2}
+.ac-card input.ac-input{width:100%!important;box-sizing:border-box!important;height:44px!important;padding:0 42px!important;border-radius:99px!important;border:1.5px solid #dfe5ea!important;background:#fff!important;font-size:0.9rem!important;color:var(--ink)!important;outline:none!important;transition:border-color .25s ease,box-shadow .25s ease!important}
+.ac-card input.ac-input::placeholder{color:var(--mute);opacity:.8}
+.ac-card input.ac-input:focus{border-color:#3b5bdb!important;box-shadow:0 0 0 4px rgba(59,91,219,.12)!important}
+.ac-field:focus-within .ac-ic{color:#3b5bdb}
+.ac-field.has-err .ac-ic{color:#dc2626}
+.ac-card .ac-field.has-err input.ac-input{border-color:#dfe5ea!important;box-shadow:none!important}
+.ac-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--mute);cursor:pointer;z-index:2}
+.ac-eye:hover{background:rgba(36,60,143,.08);color:var(--ink)}
+.ac-err{min-height:16px;padding:2px 0 0 16px;font-size:0.72rem;font-weight:600;color:#dc2626;line-height:1.2}
+.ac-forgot-row{display:flex;justify-content:flex-end;margin:-2px 0 2px}
+.ac-msg{display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;margin-bottom:8px;line-height:1.35;animation:acRise .3s ease both}
+.ac-foot{margin-top:10px}
+.ac-card .ac-submit{position:relative;overflow:hidden;width:100%;height:46px;border-radius:99px;font-size:0.95rem;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#4c6ef5 0%,#243c8f 55%,#172a6b 100%);box-shadow:0 10px 22px rgba(36,60,143,.24);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
+.ac-head{min-height:unset;margin-bottom:14px}
+
+/* heading: same style as the homepage hero */
+.ac-card h1{font-size:clamp(1.5rem,2.3vw,2rem);font-weight:800;line-height:1.08;letter-spacing:-.035em;margin:0 0 2px;color:var(--ink);white-space:nowrap}
+.ac-card h1 .grad{display:inline-block;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:acShine 5s linear infinite}
+@keyframes acShine{to{background-position:220% center}}
+.ac-card .ac-sub-text{color:var(--mute);font-size:.9rem;margin:0;line-height:1.45}
+.ac-swap{animation:acSwap .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes acSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ac-link-btn{background:none;border:0;padding:0;color:var(--blue);font-size:.82rem;font-weight:700;cursor:pointer;transition:opacity .2s ease}
+.ac-link-btn:hover{opacity:.78;text-decoration:underline}
+
+/* tabs */
+.ac-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(36,60,143,.06);padding:5px;border-radius:99px;margin:2px 0 8px;border:1px solid rgba(36,60,143,.1);height:44px;box-sizing:border-box}
+.ac-pill{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:99px;background:#fff;box-shadow:0 3px 10px rgba(36,60,143,.14);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.ac-tabs.signup .ac-pill{transform:translateX(100%)}
+.ac-tab{position:relative;z-index:1;border:0;background:transparent;border-radius:99px;font-weight:700;cursor:pointer;transition:color .25s ease}
+.ac-back{height:44px;display:flex;align-items:center;margin:2px 0 8px}
+
+/* form */
+.ac-form{display:flex;flex-direction:column;gap:6px;min-height:0}
+.ac-collapse{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.ac-collapse.open{grid-template-rows:1fr;opacity:1}
+.ac-collapse > div{overflow:hidden;min-height:0}
+.ac-label{display:block;font-size:.84rem;font-weight:700;margin-bottom:3px;color:var(--ink)}
 .ac-lrow{display:flex;align-items:center;justify-content:space-between}
 .ac-lrow em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mute)}
 .ac-field{position:relative}
@@ -260,36 +326,21 @@ const loginCss = `
 .ac-card input.ac-input:focus{border-color:#3b5bdb!important;box-shadow:0 0 0 4px rgba(59,91,219,.12)!important}
 .ac-field:focus-within .ac-ic{color:#3b5bdb}
 .ac-field.has-err .ac-ic{color:#dc2626}
-.ac-card .ac-field.has-err input.ac-input{border-color:#dc2626!important;box-shadow:0 0 0 4px rgba(220,38,38,.1)!important}
+.ac-card .ac-field.has-err input.ac-input{border-color:#dfe5ea!important;box-shadow:none!important}
 .ac-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--mute);cursor:pointer;z-index:2}
 .ac-eye:hover{background:rgba(36,60,143,.08);color:var(--ink)}
-.ac-err{min-height:19px;padding:3px 0 0 16px;font-size:.76rem;font-weight:600;color:#dc2626;line-height:1.3}
-.ac-forgot-row{display:flex;justify-content:flex-end;height:22px;margin:0 0 8px}
-.ac-msg {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 500;
-  line-height: 1.45;
-  margin-bottom: 16px;
-
-  /* Colors */
-  background-color: #FEF2F2;      /* Soft Rose/Red */
-  color: #991B1B;                 /* Deep Crimson for readability */
-  border: 1px solid #FECACA;      /* Subtle border */
-
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.06);
-  animation: acRise 0.3s ease both;
-}
-.ac-foot{margin-top:auto}
+.ac-err{min-height:12px;padding:1px 0 0 16px;font-size:.74rem;font-weight:600;color:#dc2626;line-height:1.2}
+.ac-forgot-row{display:flex;justify-content:flex-end;margin:-2px 0 2px}
+.ac-msg{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;margin-bottom:6px;line-height:1.35;animation:acRise .3s ease both}
+.ac-foot{margin-top:8px}
 .ac-card .ac-submit{position:relative;overflow:hidden;width:100%;height:52px;border-radius:99px;font-size:1rem;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#4c6ef5 0%,#243c8f 55%,#172a6b 100%);box-shadow:0 10px 22px rgba(36,60,143,.24);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
 .ac-card .ac-submit::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);transition:left .6s ease}
 .ac-card .ac-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 26px rgba(36,60,143,.3)}
 .ac-card .ac-submit:hover:not(:disabled)::after{left:130%}
-.ac-card .ac-submit:disabled{opacity:.7;cursor:wait}
+.ac-card .ac-submit:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
+.ac-switch-text{text-align:center;font-size:.88rem;color:var(--mute);margin-top:14px}
+.ac-switch-btn{background:none;border:0;padding:0;color:var(--blue);font-weight:700;cursor:pointer;margin-left:4px}
+.ac-switch-btn:hover{text-decoration:underline}
 
 .ac-rise{animation:acRise2 .55s cubic-bezier(.22,1,.36,1) both}
 @keyframes acRise2{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
@@ -302,16 +353,24 @@ const loginCss = `
 
 /* ===== mobile ===== */
 @media (max-width:900px){
-  .ac-page{padding:16px var(--page-gutter,20px) 36px}
-  .ac-stage{height:auto;border-radius:26px}
-  .ac-art-wrap{height:200px}
-  .ac-card{padding:26px 22px 24px;min-height:620px}
-  .ac-brand{top:20px;left:22px}
+  .ac-page{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:12px!important;box-sizing:border-box!important;background:#F6F6F3!important;overflow-y:auto!important;z-index:40!important}
+  .ac-stage{height:auto!important;min-height:auto!important;border-radius:24px!important;grid-template-columns:1fr!important;width:100%!important;max-width:400px!important;margin:auto!important;background:#cfdad0!important}
+  .ac-art-wrap{height:240px!important;min-height:240px!important;position:relative!important;overflow:hidden!important;background:#cfdad0!important}
+  .ac-art{position:absolute!important;inset:0!important;background:#cfdad0!important}
+  .ac-pan{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+  .ac-pan img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important}
+  .ac-card{padding:22px 20px 20px!important;min-height:auto!important;height:auto!important;justify-content:center!important}
+  .ac-head{margin-bottom:12px!important}
+  .ac-card h1{font-size:1.65rem!important}
+  .ac-foot{margin-top:12px!important}
 }
 @media (prefers-reduced-motion:reduce){.ac-stage *,.ac-stage{animation:none!important}}
 `;
 
 export default function Account() {
+  const router = useRouter();
+  const cart = useCart();
+
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState('login'); // 'login', 'signup', or 'forgot'
@@ -320,6 +379,91 @@ export default function Account() {
   const [password, setPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [orderFeedback, setOrderFeedback] = useState({});
+  const [feedbackInputOpen, setFeedbackInputOpen] = useState({});
+
+  const [approvalModalOrder, setApprovalModalOrder] = useState(null);
+  const [selectedPreviewImg, setSelectedPreviewImg] = useState('');
+  const [modalSuccessMessage, setModalSuccessMessage] = useState('');
+  const [isSubmittingStatus, setIsSubmittingStatus] = useState(false);
+
+  const handleUpdateCustomOrderStatus = async (orderId, newStatus, feedback = '', previewImg = '') => {
+    setIsSubmittingStatus(true);
+    try {
+      const res = await fetch('/api/custom-orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, status: newStatus, user_feedback: feedback, selected_preview: previewImg })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        load();
+        if (newStatus === 'order_placed') {
+          setModalSuccessMessage("Your order is placed successfully! Our team will check the thing again and ensure your preferred design, and then take it for processing & shipping.");
+        } else {
+          setFeedbackInputOpen(prev => ({ ...prev, [orderId]: false }));
+          if (newStatus === 'changes_requested') {
+            setMsg('Change request submitted successfully!');
+          }
+        }
+      } else {
+        setMsg(data.error || 'Failed to update order status');
+      }
+    } catch (e) {
+      console.error(e);
+      setMsg('An error occurred');
+    } finally {
+      setIsSubmittingStatus(false);
+    }
+  };
+
+  const handleConfirmAndCheckout = async () => {
+    if (!approvalModalOrder) return;
+    setIsSubmittingStatus(true);
+    try {
+      const co = approvalModalOrder;
+      const previewImg = selectedPreviewImg || co.proof_images?.[0] || co.design_img_url;
+
+      await fetch('/api/custom-orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: co._id, status: 'approved', selected_preview: previewImg })
+      });
+
+      const itemToBuy = {
+        id: co._id,
+        slug: 'custom-print',
+        name: `${co.product_type || 'Custom Drinkware'} (Approved Design)`,
+        title: `${co.product_type || 'Custom Drinkware'} (Approved Design)`,
+        price: Number(co.quoted_price || 308) / Math.max(1, Number(co.quantity || 1)),
+        original_price: Number(co.quoted_price || 308) / Math.max(1, Number(co.quantity || 1)),
+        image: previewImg,
+        cover_img: previewImg,
+        images: [previewImg],
+        qikink_sku: 'UMCM-Wh-11oz',
+        custom_order_id: co._id,
+        design_url: previewImg
+      };
+
+      if (cart && typeof cart.buyNow === 'function') {
+        cart.buyNow(itemToBuy, Number(co.quantity || 1));
+      } else {
+        sessionStorage.setItem('buy_now_item', JSON.stringify({ ...itemToBuy, qty: Number(co.quantity || 1), cartKey: `buynow-${co._id}` }));
+      }
+
+      if (co.gift_packaging) {
+        localStorage.setItem('giftPackaging', 'true');
+      }
+
+      setApprovalModalOrder(null);
+      router.push('/checkout?mode=buynow');
+    } catch (e) {
+      console.error(e);
+      setMsg('Could not proceed to checkout. Please try again.');
+    } finally {
+      setIsSubmittingStatus(false);
+    }
+  };
 
   // Validation states
   const [vals, setVals] = useState({ name: '', email: '', password: '' });
@@ -333,6 +477,15 @@ export default function Account() {
     setSubmitted(false);
     setShowPw(false);
   }, [mode]);
+
+  // Auto-hide notification message after 5 seconds
+  useEffect(() => {
+    if (!msg) return;
+    const timer = setTimeout(() => {
+      setMsg('');
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [msg]);
 
   const errs = {
     name: validateField('name', vals.name, mode),
@@ -350,18 +503,68 @@ export default function Account() {
     return touched[k] || submitted ? errs[k] : '';
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitted(true);
-    if (errs.name || errs.email || errs.password) return;
-    await submit(e);
-  };
-
   // Email verification state for signup & password reset
   const [verificationCodeSent, setVerificationCodeSent] = useState(false);
   const [enteredCode, setEnteredCode] = useState('');
   const [isVerified, setIsVerified] = useState(false);
   const [verificationToken, setVerificationToken] = useState('');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const verificationTokenRef = useRef('');
+
+  const isSubmitDisabled = (() => {
+    if (submitting) return true;
+    const curEmail = vals.email.trim();
+    const curName = vals.name.trim();
+    const curPassword = vals.password;
+    const curCode = enteredCode.trim();
+
+    if (mode === 'login') {
+      return !curEmail || !curPassword || Boolean(errs.email || errs.password);
+    }
+    if (mode === 'signup') {
+      if (!termsAccepted) return true;
+      if (!verificationCodeSent) {
+        return !curName || !curEmail || Boolean(errs.name || errs.email);
+      }
+      if (!isVerified) {
+        return !curCode;
+      }
+      return !curPassword || Boolean(errs.password);
+    }
+    if (mode === 'forgot') {
+      if (!verificationCodeSent) {
+        return !curEmail || Boolean(errs.email);
+      }
+      if (!isVerified) {
+        return !curCode;
+      }
+      return !curPassword || Boolean(errs.password);
+    }
+    return false;
+  })();
+
+  const submitButtonText = (() => {
+    if (submitting) return 'Please wait...';
+    if (mode === 'login') return 'Sign In';
+    if (mode === 'signup') {
+      if (!verificationCodeSent) return 'Send Verification Code';
+      if (!isVerified) return 'Verify Code';
+      return 'Create Account';
+    }
+    if (mode === 'forgot') {
+      if (!verificationCodeSent) return 'Send Reset Code';
+      if (!isVerified) return 'Verify Code';
+      return 'Reset Password';
+    }
+    return 'Submit';
+  })();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitted(true);
+    if (isSubmitDisabled) return;
+    await submit(e);
+  };
 
   // Authenticated tab & editing state
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'queries' | 'custom-orders' | 'personal' | 'addresses'
@@ -424,6 +627,7 @@ export default function Account() {
 
   const switchAuthMode = (nextMode) => {
     setMode(nextMode);
+    setTermsAccepted(false);
     setMsg('');
     setVerificationCodeSent(false);
     setEnteredCode('');
@@ -438,8 +642,12 @@ export default function Account() {
     const curEmail = vals.email.trim();
     const curName = vals.name.trim();
 
-    if (mode === 'signup' && !curName) {
-      setMsg('Please enter your full name first.');
+    if (mode === 'signup' && !termsAccepted) {
+      setMsg('Please accept the Terms & Conditions and Privacy Policy to continue.');
+      return;
+    }
+    if (mode === 'signup' && (!curName || curName.length < 4)) {
+      setMsg('Please enter your full name first (at least 4 characters).');
       return;
     }
     if (!curEmail) {
@@ -457,6 +665,7 @@ export default function Account() {
       const data = await res.json();
       if (res.ok) {
         setVerificationCodeSent(true);
+        setSubmitted(false);
         setMsg(`Verification code sent to ${curEmail}. Please check your inbox.`);
       } else {
         setMsg(data.error || 'Failed to send verification code.');
@@ -468,8 +677,8 @@ export default function Account() {
 
   const handleVerifyCode = async () => {
     const curEmail = vals.email.trim();
-    if (!enteredCode) {
-      setMsg('Please enter the verification code.');
+    if (!enteredCode || enteredCode.length !== 6) {
+      setMsg('Please enter the 6-digit verification code.');
       return;
     }
     const purpose = mode === 'forgot' ? 'reset' : 'signup';
@@ -482,7 +691,10 @@ export default function Account() {
       const data = await res.json();
       if (res.ok && data.verified) {
         setIsVerified(true);
-        setVerificationToken(data.verificationToken || '');
+        setSubmitted(false);
+        const tkn = data.verificationToken || '';
+        verificationTokenRef.current = tkn;
+        setVerificationToken(tkn);
         setMsg(
           mode === 'forgot'
             ? 'Email verified! Enter your new password below.'
@@ -497,25 +709,32 @@ export default function Account() {
   };
 
   const submit = async (e) => {
-    e.preventDefault();
     setSubmitting(true);
     setMsg('');
 
     const curEmail = vals.email.trim();
     const curPassword = vals.password;
     const curName = vals.name.trim();
+    const activeToken = verificationTokenRef.current || verificationToken;
 
     try {
+      if (mode !== 'login' && !verificationCodeSent) {
+        setSubmitting(false);
+        await handleGetCode();
+        return;
+      }
+
+      if (mode !== 'login' && !isVerified) {
+        setSubmitting(false);
+        await handleVerifyCode();
+        return;
+      }
+
       if (mode === 'forgot') {
-        if (!isVerified || !verificationToken) {
-          setMsg('Please verify your email with the code first.');
-          setSubmitting(false);
-          return;
-        }
         const r = await fetch('/api/users/reset-password', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({email: curEmail, newPassword: curPassword, verificationToken})
+          body: JSON.stringify({email: curEmail, newPassword: curPassword, verificationToken: activeToken})
         });
         const d = await r.json();
         if (!r.ok) {
@@ -530,16 +749,10 @@ export default function Account() {
       }
 
       if (mode === 'signup') {
-        if (!isVerified || !verificationToken) {
-          setMsg('Please verify your email address with the code before signing up.');
-          setSubmitting(false);
-          return;
-        }
-
         const r = await fetch('/api/users', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({name: curName, email: curEmail, password: curPassword, verificationToken})
+          body: JSON.stringify({name: curName, email: curEmail, password: curPassword, verificationToken: activeToken, termsAccepted: true})
         });
         const d = await r.json();
         if (!r.ok) {
@@ -576,7 +789,7 @@ export default function Account() {
       const d = await r.json();
       if (!r.ok) {
         if (d.code === 'USER_NOT_FOUND') {
-          setMsg("We couldn't find an account with those details. Please sign up.");
+          setMsg("We couldn't find an account with this email. Please enter your name and sign up.");
           setMode('signup');
         } else {
           setMsg(d.error || 'Invalid email or password');
@@ -726,9 +939,10 @@ export default function Account() {
 
   // Unauthenticated: Floating card over art
   if (!user) {
-    const isOk = msg.includes('success');
+    const lowerMsg = (msg || '').toLowerCase();
+    const isOk = lowerMsg.includes('success') || lowerMsg.includes('sent') || lowerMsg.includes('sending') || lowerMsg.includes('verified') || lowerMsg.includes('please check');
     const nameOpen = mode === 'signup';
-    const passOpen = mode !== 'forgot';
+    const passOpen = mode === 'login' || isVerified;
     return (
       <div className="ac-page">
         <style>{loginCss}</style>
@@ -737,63 +951,15 @@ export default function Account() {
           <span className="ac-blob b1" />
           <span className="ac-blob b2" />
           <span className="ac-blob b3" />
-          <span className="ac-ring r1" />
-          <span className="ac-ring r2" />
-
-          {/* floating mug */}
-          <svg className="ac-float mug" viewBox="0 0 100 100" fill="none">
-            <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="#16202b"/>
-            <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="#16202b" strokeWidth="7" strokeLinecap="round"/>
-            <path d="M22 50h46v10H22z" fill="#cfdad0"/>
-            <ellipse cx="45" cy="34" rx="23" ry="5" fill="#cfdad0"/>
-            <path d="M34 24c-5-5 5-8 0-13M46 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="#cfdad0" strokeWidth="3" strokeLinecap="round"/>
-          </svg>
-
-          {/* floating bottle */}
-          <svg className="ac-float bottle" viewBox="0 0 100 100" fill="none">
-            <rect x="40" y="6" width="20" height="12" rx="4" fill="#16202b"/>
-            <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="#cfdad0" stroke="#16202b" strokeWidth="3" strokeLinejoin="round"/>
-            <path d="M36 46h28v22H36z" fill="#16202b" opacity=".85"/>
-            <circle cx="50" cy="57" r="5" fill="#cfdad0"/>
-          </svg>
-
-          {/* small blue mug */}
-          <svg className="ac-float mug2" viewBox="0 0 100 100" fill="none">
-            <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="#243c8f"/>
-            <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="#243c8f" strokeWidth="7" strokeLinecap="round"/>
-            <path d="M22 50h46v10H22z" fill="#fff" opacity=".85"/>
-          </svg>
-
-          {/* sparkles */}
-          <svg className="ac-spark" style={{top:'12%',left:'18%'}} width="24" height="24" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#9fc3ad"/></svg>
-          <svg className="ac-spark" style={{top:'20%',right:'16%',animationDelay:'1s'}} width="16" height="16" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#243c8f" opacity=".5"/></svg>
-          <svg className="ac-spark" style={{bottom:'18%',left:'30%',animationDelay:'2s'}} width="14" height="14" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#9fc3ad"/></svg>
-          <svg className="ac-spark" style={{bottom:'26%',right:'24%',animationDelay:'1.5s'}} width="20" height="20" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#9fc3ad"/></svg>
-
-          {/* bubbles */}
-          <span className="ac-bub" style={{width:16,height:16,left:'12%'}} />
-          <span className="ac-bub" style={{width:10,height:10,left:'28%',animationDelay:'3s'}} />
-          <span className="ac-bub" style={{width:20,height:20,left:'62%',animationDelay:'6s'}} />
-          <span className="ac-bub" style={{width:12,height:12,left:'80%',animationDelay:'9s'}} />
-          <span className="ac-bub" style={{width:14,height:14,left:'92%',animationDelay:'4.5s'}} />
         </div>
 
         <div className="ac-stage">
           {/* LEFT: art */}
           <div className="ac-art-wrap">
-            <div className={'ac-art ' + mode}>
+            <div className="ac-art">
               <div className="ac-pan">
                 <img src="/login-art.png" alt="BM2 Sipware Login Art" />
               </div>
-              <span key={mode} className="ac-sweep" />
-              <div className="ac-brand"><b>BM2 Sipware</b></div>
-
-              {/* Floating print/mug/spark background icons */}
-              <svg className="ac-float-item mug" viewBox="0 0 100 100" fill="none">
-                <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="rgba(255,255,255,0.85)"/>
-                <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="rgba(255,255,255,0.85)" strokeWidth="7" strokeLinecap="round"/>
-              </svg>
-              <svg className="ac-float-item spark" width="22" height="22" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#fff"/></svg>
             </div>
           </div>
 
@@ -806,120 +972,129 @@ export default function Account() {
                    : mode === 'signup' ? <>Create <span className="grad">Account</span></>
                    : <>Reset <span className="grad">Password</span></>}
                 </h1>
-                <p className="ac-sub">
-                  {mode === 'login'
-                    ? 'Please enter your details to sign in.'
-                    : mode === 'signup'
-                    ? 'Fill in your info to get started.'
-                    : 'Verify your email to set a new password.'}
-                </p>
               </div>
             </div>
 
-            {mode === 'forgot' ? (
-              <div className="ac-back">
-                <button type="button" className="ac-link-btn" onClick={() => switchAuthMode('login')}>&larr; Back to Sign In</button>
-              </div>
-            ) : (
-              <div className={'ac-tabs ' + mode}>
-                <span className="ac-pill" aria-hidden="true" />
-                <button type="button" className="ac-tab" onClick={() => switchAuthMode('login')} style={{color: mode === 'login' ? 'var(--ink)' : 'var(--mute)'}}>Login</button>
-                <button type="button" className="ac-tab" onClick={() => switchAuthMode('signup')} style={{color: mode === 'signup' ? 'var(--ink)' : 'var(--mute)'}}>Sign Up</button>
-              </div>
-            )}
-
             <form className="ac-form" onSubmit={handleSubmit} noValidate>
-              {/* Name (signup only) */}
-              <div className={'ac-collapse' + (nameOpen ? ' open' : '')}>
-                <div>
-                  <div key={mode} className="ac-rise" style={{animationDelay: '.05s'}}>
-                    <AuthField label="Full name" icon={Icon.user} error={showErr('name')}>
-                      <input className="ac-input" type="text" autoComplete="name" placeholder="Your name" maxLength={40}
-                        value={vals.name} onChange={setV('name')} onBlur={blur('name')} tabIndex={nameOpen ? 0 : -1} />
-                    </AuthField>
+              {mode !== 'login' && isVerified ? (
+                <div className="ac-rise" style={{animationDelay: '.05s'}}>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '12px 18px',
+                    borderRadius: '16px',
+                    background: '#f0fdf4',
+                    border: '1.5px solid #bbf7d0',
+                    marginBottom: '4px'
+                  }}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: '12px'}}>
+                      <div style={{
+                        width: '34px',
+                        height: '34px',
+                        borderRadius: '50%',
+                        background: '#10b981',
+                        color: '#fff',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontWeight: 800,
+                        fontSize: '0.85rem',
+                        flexShrink: 0
+                      }}>
+                        ✓
+                      </div>
+                      <div>
+                        <div style={{fontSize: '0.86rem', fontWeight: 800, color: '#15803d'}}>
+                          {vals.name ? `${vals.name} · Verified` : 'Email Verified'}
+                        </div>
+                        <div style={{fontSize: '0.78rem', color: '#166534', opacity: 0.9}}>
+                          {vals.email}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setIsVerified(false); setVerificationCodeSent(false); setEnteredCode(''); }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#15803d',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4
+                      }}
+                      title="Edit"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                      Edit
+                    </button>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  {/* Name (signup only) */}
+                  <div className={'ac-collapse' + (nameOpen ? ' open' : '')}>
+                    <div>
+                      <div key={mode} className="ac-rise" style={{animationDelay: '.05s'}}>
+                        <AuthField label="Full name" icon={Icon.user} error={showErr('name')}>
+                          <input className="ac-input" type="text" autoComplete="name" placeholder="Your name" maxLength={40}
+                            value={vals.name} onChange={setV('name')} onBlur={blur('name')} tabIndex={nameOpen ? 0 : -1} />
+                        </AuthField>
+                      </div>
+                    </div>
+                  </div>
 
-              {/* Email */}
-              <div key={'e' + mode} className="ac-rise" style={{animationDelay: '.1s'}}>
-                <AuthField
-                  label="Email"
-                  icon={Icon.mail}
-                  error={showErr('email')}
-                  extra={
-                    mode !== 'login' && (
-                      isVerified ? (
-                        <span style={{position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', fontSize: '0.8rem', fontWeight: 700, color: '#10b981', background: '#ecfdf5', padding: '4px 10px', borderRadius: 99, zIndex: 2}}>
-                          Verified ✓
-                        </span>
-                      ) : verificationCodeSent ? (
-                        <div style={{position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 4, alignItems: 'center', zIndex: 2}}>
-                          <button
-                            type="button"
-                            onClick={handleVerifyCode}
-                            style={{padding: '6px 10px', borderRadius: 99, border: 'none', background: '#10b981', color: '#fff', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap'}}
-                          >
-                            Verify
-                          </button>
-                          <button
-                            type="button"
-                            onClick={handleGetCode}
-                            style={{padding: '6px 8px', borderRadius: 99, border: '1px solid #dfe5ea', background: '#fff', color: 'var(--ink)', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap'}}
-                          >
-                            Resend
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => { setVerificationCodeSent(false); setEnteredCode(''); }}
-                            title="Change Email"
-                            style={{width: 28, height: 28, borderRadius: '50%', border: '1px solid #dfe5ea', background: '#fff', color: 'var(--mute)', display: 'grid', placeItems: 'center', cursor: 'pointer', padding: 0}}
-                          >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleGetCode}
-                          style={{
-                            position: 'absolute',
-                            right: 8,
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            padding: '6px 14px',
-                            borderRadius: 99,
-                            border: 'none',
-                            background: 'var(--blue)',
-                            color: '#fff',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            zIndex: 2
+                  {/* Email field */}
+                  <div key={'e' + mode} className="ac-rise" style={{animationDelay: '.1s'}}>
+                    <AuthField label="Email" icon={Icon.mail} error={showErr('email')}>
+                      <input className="ac-input" type="email" autoComplete="email" placeholder="name@example.com" maxLength={80}
+                        value={vals.email} onChange={setV('email')} onBlur={blur('email')} />
+                    </AuthField>
+                  </div>
+
+                  {/* Separate Verification Code Field */}
+                  {mode !== 'login' && verificationCodeSent && !isVerified && (
+                    <div key="vcode" className="ac-rise" style={{animationDelay: '.12s'}}>
+                      <AuthField
+                        label={
+                          <span style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%'}}>
+                            <span>Verification Code</span>
+                            <button
+                              type="button"
+                              onClick={handleGetCode}
+                              style={{background: 'none', border: 'none', padding: 0, color: 'var(--blue)', fontWeight: 700, cursor: 'pointer', fontSize: '0.78rem'}}
+                            >
+                              Resend Code
+                            </button>
+                          </span>
+                        }
+                        icon={Icon.lock}
+                        error={showErr('code')}
+                      >
+                        <input className="ac-input" type="text" placeholder="Enter 6-digit code" maxLength={6}
+                          value={enteredCode}
+                          onChange={e => setEnteredCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          onPaste={e => {
+                            e.preventDefault();
+                            const paste = (e.clipboardData || window.clipboardData).getData('text');
+                            setEnteredCode(paste.replace(/\D/g, '').slice(0, 6));
                           }}
-                        >
-                          Get Code
-                        </button>
-                      )
-                    )
-                  }
-                >
-                  {verificationCodeSent && !isVerified && mode !== 'login' ? (
-                    <input className="ac-input" type="text" placeholder="Enter 4-digit code" maxLength={10}
-                      value={enteredCode} onChange={e => setEnteredCode(e.target.value)} />
-                  ) : (
-                    <input className="ac-input" type="email" autoComplete="email" placeholder="name@example.com" maxLength={80}
-                      value={vals.email} onChange={setV('email')} onBlur={blur('email')} disabled={verificationCodeSent} />
+                        />
+                      </AuthField>
+                    </div>
                   )}
-                </AuthField>
-              </div>
+                </>
+              )}
 
               {/* Password */}
               <div className={'ac-collapse' + (passOpen ? ' open' : '')}>
                 <div>
                   <div key={'p' + mode} className="ac-rise" style={{animationDelay: '.16s'}}>
                     <AuthField
-                      label={<span className="ac-lrow">Password<em>{vals.password.length}/13</em></span>}
+                      label={mode === 'signup' ? 'Create Password' : mode === 'forgot' ? 'New Password' : 'Password'}
                       icon={Icon.lock}
                       error={showErr('password')}
                       extra={
@@ -931,7 +1106,7 @@ export default function Account() {
                       }
                     >
                       <input className="ac-input" type={showPw ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        placeholder="6 to 13 characters" maxLength={13}
+                        placeholder="At least 8 characters (letters & numbers)" maxLength={128}
                         value={vals.password} onChange={setV('password')} onBlur={blur('password')} tabIndex={passOpen ? 0 : -1} />
                     </AuthField>
                   </div>
@@ -941,38 +1116,102 @@ export default function Account() {
               {/* forgot link row */}
               <div className="ac-forgot-row">
                 {mode === 'login' && (
-                  <button type="button" className="ac-link-btn" onClick={() => switchAuthMode('forgot')}>Forgot password?</button>
+                  <button type="button" className="ac-link-btn" onClick={() => {
+                    const curEmail = vals.email.trim();
+                    if (!curEmail) {
+                      setMsg('Please enter your email address first.');
+                      return;
+                    }
+                    switchAuthMode('forgot');
+                  }}>Forgot password?</button>
                 )}
               </div>
+
+              {/* Terms & Privacy Policy Checkbox (signup only) */}
+              {mode === 'signup' && (
+                <div key="terms" className="ac-rise" style={{ animationDelay: '.18s', margin: '6px 0 4px' }}>
+                  <label
+                    htmlFor="ac-terms-check"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'flex-start',
+                      gap: '10px',
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                      fontSize: '0.84rem',
+                      color: 'var(--mute, #64748b)',
+                      lineHeight: '1.45',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      id="ac-terms-check"
+                      checked={termsAccepted}
+                      onChange={(e) => {
+                        setTermsAccepted(e.target.checked);
+                        if (e.target.checked && msg === 'Please accept the Terms & Conditions and Privacy Policy to continue.') {
+                          setMsg('');
+                        }
+                      }}
+                      style={{
+                        marginTop: '2px',
+                        width: '18px',
+                        height: '18px',
+                        accentColor: 'var(--blue, #243c8f)',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span>
+                      I agree to the{' '}
+                      <a
+                        href="/policy/terms"
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ color: 'var(--blue, #243c8f)', fontWeight: 700, textDecoration: 'underline' }}
+                      >
+                        Terms &amp; Conditions
+                      </a>{' '}
+                      and acknowledge the{' '}
+                      <a
+                        href="/policy/privacy"
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ color: 'var(--blue, #243c8f)', fontWeight: 700, textDecoration: 'underline' }}
+                      >
+                        Privacy Policy
+                      </a>.
+                    </span>
+                  </label>
+                </div>
+              )}
 
               {/* message + button pinned to bottom */}
               <div key={'f' + mode} className="ac-foot ac-rise" style={{animationDelay: '.22s'}}>
                 {msg ? (
-                  <div className="ac-msg" style={{
-                    backgroundColor: isOk ? '#F0FDF4' : '#FEF2F2',
-                    color: isOk ? '#166534' : '#991B1B',
-                    borderColor: isOk ? '#BBF7D0' : '#FECACA',
-                    borderWidth: '1px',
-                    borderStyle: 'solid'
-                  }}>
+                  <div className="ac-msg" style={{color: isOk ? '#166534' : '#dc2626', display: 'flex', alignItems: 'center', gap: 8}}>
                     {isOk ? (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}>
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                      </svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     ) : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}>
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <line x1="12" y1="8" x2="12" y2="12"></line>
-                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                      </svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                     )}
                     <span>{msg}</span>
                   </div>
                 ) : null}
-                <button type="submit" disabled={submitting} className="ac-submit">
-                  {submitting ? 'Please wait...' : (mode === 'login' ? 'Sign In' : mode === 'signup' ? 'Create Account' : 'Reset Password')}
+                <button type="submit" disabled={isSubmitDisabled} className="ac-submit">
+                  {submitButtonText}
                 </button>
+                <div className="ac-switch-text">
+                  {mode === 'login' ? (
+                    <>Don&apos;t have an account? <button type="button" className="ac-switch-btn" onClick={() => switchAuthMode('signup')}>Sign Up</button></>
+                  ) : mode === 'signup' ? (
+                    <>Already have an account? <button type="button" className="ac-switch-btn" onClick={() => switchAuthMode('login')}>Sign In</button></>
+                  ) : (
+                    <>Remembered your password? <button type="button" className="ac-switch-btn" onClick={() => switchAuthMode('login')}>Sign In</button></>
+                  )}
+                </div>
               </div>
             </form>
           </div>
@@ -1180,7 +1419,7 @@ export default function Account() {
                         <div key={iIdx} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14}}>
                           <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
                             <img
-                              src={item.image || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=100'}
+                              src={item.image || item.design_url || item.cover_img || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=100'}
                               alt={item.name}
                               style={{width: 48, height: 48, objectFit: 'cover', borderRadius: 8, background: '#eee'}}
                             />
@@ -1320,16 +1559,29 @@ export default function Account() {
             <div style={{display: 'grid', gap: 20}}>
               {(user.customOrders || []).map((co, idx) => {
                 const dateStr = co.created_at ? new Date(co.created_at).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'}) : 'Recent';
+                const status = co.status || 'pending_review';
+                const statusMap = {
+                  pending_review: { bg: '#fef3c7', col: '#d97706', text: '⏳ Pending Review' },
+                  proof_sent: { bg: '#ede9fe', col: '#7c3aed', text: '🎨 Proof Ready - Review & Approve' },
+                  order_placed: { bg: '#dcfce7', col: '#16a34a', text: '🎉 Order Placed' },
+                  approved: { bg: '#dcfce7', col: '#16a34a', text: '✓ Design Approved' },
+                  changes_requested: { bg: '#fee2e2', col: '#dc2626', text: '🔄 Changes Requested' }
+                };
+                const stInfo = statusMap[status] || statusMap.pending_review;
+                const isFeedbackOpen = feedbackInputOpen[co._id];
+
                 return (
                   <div key={co._id || idx} className="box" style={{padding: 24, borderRadius: 24, border: '1px solid var(--line)'}}>
                     <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
                       <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
                         {co.design_img_url ? (
-                          <img
-                            src={co.design_img_url}
-                            alt="Custom Design"
-                            style={{width: 56, height: 56, objectFit: 'cover', borderRadius: 12, background: '#eee', border: '1px solid var(--line)'}}
-                          />
+                          <a href={co.design_img_url} target="_blank" rel="noopener noreferrer" title="View full design">
+                            <img
+                              src={co.design_img_url}
+                              alt="Custom Design"
+                              style={{width: 56, height: 56, objectFit: 'cover', borderRadius: 12, background: '#eee', border: '1px solid var(--line)'}}
+                            />
+                          </a>
                         ) : (
                           <div style={{width: 56, height: 56, background: 'var(--bg)', borderRadius: 12, display: 'grid', placeItems: 'center', color: 'var(--mute)'}}>
                             <IconSparkles size={22} />
@@ -1354,9 +1606,224 @@ export default function Account() {
                         {co.msg_note}
                       </div>
                     )}
+
+                    {co.user_feedback && (
+                      <div style={{marginTop: 12, padding: '10px 14px', borderRadius: 12, background: '#fef2f2', fontSize: '0.9rem', color: '#991b1b'}}>
+                        <b>Your Revision Feedback:</b> {co.user_feedback}
+                      </div>
+                    )}
+
+                    {status === 'processing' ? (
+                      <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
+                          <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dbeafe', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                            <IconPackage size={18} color="#1e40af" />
+                          </div>
+                          <div style={{flex: 1}}>
+                            <b>Order Processing &amp; Printing!</b> {co.qikink_order_id ? `Linked Qikink ID: ${co.qikink_order_id}. ` : ''}Your order is currently being printed and prepared for dispatch.
+                          </div>
+                        </div>
+                        {co.order_id ? (
+                          <Link href={`/order/${co.order_id}`} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                            Track Order ↗
+                          </Link>
+                        ) : (
+                          <button type="button" onClick={() => setActiveTab('orders')} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                            Track Order ↗
+                          </button>
+                        )}
+                      </div>
+                    ) : (status === 'order_placed' || Boolean(co.order_id)) ? (
+                      <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
+                          <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dcfce7', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                            <IconPackage size={18} color="#166534" />
+                          </div>
+                          <div style={{flex: 1}}>
+                            <b>Order Confirmed!</b> We&apos;re carefully preparing your Sipware and getting it ready for dispatch.
+                          </div>
+                        </div>
+                        {co.order_id ? (
+                          <Link href={`/order/${co.order_id}`} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                            Track Order ↗
+                          </Link>
+                        ) : (
+                          <button type="button" onClick={() => setActiveTab('orders')} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                            Track Order ↗
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                        {status === 'pending_review' && (
+                          <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#fef9c3', border: '1px solid #fef08a', color: '#854d0e', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#fef08a', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                              <IconClock size={18} color="#854d0e" />
+                            </div>
+                            <div style={{flex: 1}}>
+                              <b>Waiting for Admin Proofs:</b> Our design team is preparing your preview proofs (Center, Left, Right angles). Once sent to your email, action buttons will be enabled.
+                            </div>
+                          </div>
+                        )}
+
+                        <div style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
+                          <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
+                            <button
+                              type="button"
+                              disabled={status === 'pending_review'}
+                              title={status === 'pending_review' ? 'Waiting for admin proofs confirmation' : ''}
+                              onClick={() => {
+                                if (status === 'pending_review') return;
+                                setApprovalModalOrder(co);
+                                setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
+                              }}
+                              className="btn"
+                              style={{
+                                padding: '10px 20px',
+                                borderRadius: 99,
+                                fontSize: '0.86rem',
+                                background: status === 'pending_review' ? '#94a3b8' : '#16a34a',
+                                color: '#fff',
+                                border: 0,
+                                fontWeight: 700,
+                                cursor: status === 'pending_review' ? 'not-allowed' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                opacity: status === 'pending_review' ? 0.65 : 1
+                              }}
+                            >
+                              <IconCheck size={16} color="#fff" /> Approve Design &amp; Place Order
+                            </button>
+                            <button
+                              type="button"
+                              disabled={status === 'pending_review'}
+                              title={status === 'pending_review' ? 'Waiting for admin proofs confirmation' : ''}
+                              onClick={() => {
+                                if (status === 'pending_review') return;
+                                setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
+                              }}
+                              style={{
+                                padding: '10px 20px',
+                                borderRadius: 99,
+                                fontSize: '0.86rem',
+                                background: '#f1f5f9',
+                                color: status === 'pending_review' ? '#94a3b8' : '#334155',
+                                border: '1px solid var(--line)',
+                                fontWeight: 700,
+                                cursor: status === 'pending_review' ? 'not-allowed' : 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 8,
+                                opacity: status === 'pending_review' ? 0.65 : 1
+                              }}
+                            >
+                              <IconRefresh size={16} color={status === 'pending_review' ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
+                            </button>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {isFeedbackOpen && (
+                      <div style={{marginTop: 14, padding: 14, borderRadius: 14, background: '#f8fafc', border: '1px solid var(--line)', display: 'grid', gap: 10}}>
+                        <label style={{fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink)'}}>What changes would you like in your design?</label>
+                        <textarea
+                          rows={2}
+                          value={orderFeedback[co._id] || ''}
+                          onChange={e => setOrderFeedback({ ...orderFeedback, [co._id]: e.target.value })}
+                          placeholder="E.g. Please make the text slightly larger or center the logo..."
+                          style={{width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: '0.9rem'}}
+                        />
+                        <div style={{textAlign: 'right'}}>
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateCustomOrderStatus(co._id, 'changes_requested', orderFeedback[co._id] || '')}
+                            className="btn"
+                            style={{padding: '8px 20px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700}}
+                          >
+                            Submit Change Request
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {approvalModalOrder && (
+            <div style={{position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 20}}>
+              <div className="box" style={{maxWidth: 500, width: '100%', padding: 28, borderRadius: 24, background: '#fff', display: 'grid', gap: 16, boxSizing: 'border-box'}}>
+                {modalSuccessMessage ? (
+                  <div style={{textAlign: 'center', padding: '12px 0', display: 'grid', gap: 14, justifyItems: 'center'}}>
+                    <div style={{width: 60, height: 60, borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'grid', placeItems: 'center'}}>
+                      <IconPackage size={30} />
+                    </div>
+                    <h3 style={{margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--ink)'}}>Order Placed Successfully!</h3>
+                    <p style={{color: 'var(--mute)', fontSize: '0.94rem', lineHeight: 1.55, margin: 0, maxWidth: 420}}>
+                      {modalSuccessMessage}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setApprovalModalOrder(null);
+                        setModalSuccessMessage('');
+                      }}
+                      className="btn"
+                      style={{padding: '10px 32px', borderRadius: 99, fontWeight: 700, marginTop: 6}}
+                    >
+                      Done / View Custom Orders
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+                      <h3 style={{margin: 0, fontSize: '1.2rem', fontWeight: 800}}>Select Preferred Design Preview &amp; Approve</h3>
+                      <button type="button" onClick={() => setApprovalModalOrder(null)} style={{background: '#f1f5f9', border: 0, width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontWeight: 700}}>✕</button>
+                    </div>
+                    <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
+                      Choose your preferred preview angle/image for <b>{approvalModalOrder.product_type}</b> before confirming your order:
+                    </p>
+
+                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 12}}>
+                      {(approvalModalOrder.proof_images && approvalModalOrder.proof_images.length > 0 ? approvalModalOrder.proof_images : [approvalModalOrder.design_img_url]).map((imgUrl, i) => (
+                        <div
+                          key={i}
+                          onClick={() => setSelectedPreviewImg(imgUrl)}
+                          style={{
+                            border: selectedPreviewImg === imgUrl ? '2px solid var(--blue)' : '2px solid var(--line)',
+                            borderRadius: 12,
+                            overflow: 'hidden',
+                            cursor: 'pointer',
+                            background: '#f8fafc',
+                            padding: 4,
+                            textAlign: 'center'
+                          }}
+                        >
+                          <img src={imgUrl} alt={`Preview ${i+1}`} style={{width: '100%', height: 85, objectFit: 'cover', borderRadius: 8}} />
+                          <span style={{fontSize: '0.74rem', fontWeight: 700, color: 'var(--ink)'}}>Option {i+1}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10}}>
+                      <button type="button" onClick={() => setApprovalModalOrder(null)} style={{padding: '10px 20px', borderRadius: 99, background: '#f1f5f9', border: 0, fontWeight: 700, cursor: 'pointer'}}>Cancel</button>
+                      <button
+                        type="button"
+                        disabled={isSubmittingStatus}
+                        onClick={handleConfirmAndCheckout}
+                        className="btn"
+                        style={{padding: '10px 24px', borderRadius: 99, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8, opacity: isSubmittingStatus ? 0.7 : 1}}
+                      >
+                        <span>{isSubmittingStatus ? 'Proceeding...' : 'Confirm & Proceed to Checkout'}</span>
+                        <IconArrowRight size={16} color="#fff" />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </div>

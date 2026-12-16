@@ -3,7 +3,7 @@
 import {useState, useEffect} from 'react';
 import Link from 'next/link';
 import {useCart} from '@/components/CartProvider';
-import {inr, calcDeliveryFee, calcGiftFee, GIFT_PACKAGING_PER_UNIT} from '@/lib/format';
+import {inr, calcDeliveryFee, calcGiftFee, GIFT_PACKAGING_PER_UNIT, DELIVERY_FEE_PER_UNIT, HANDLING_FEE_PER_UNIT} from '@/lib/format';
 import {Img} from '@/components/ProductCard';
 import Loading from '@/app/loading';
 
@@ -336,7 +336,7 @@ function CartStyles() {
       .wrap.ct-wrap .cart-grid {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 40px;
+        gap: 32px;
         align-items: start;
       }
 
@@ -537,7 +537,7 @@ function CartStyles() {
       .ct-summary {
         position: relative;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 340px;
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
         background: #fff;
         border-radius: 32px;
         overflow: hidden;
@@ -546,17 +546,23 @@ function CartStyles() {
           0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
       }
 
+      .ct-sum-left {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
       .ct-sum-main {
         position: relative;
-        padding: 34px 32px 28px;
+        padding: 28px 28px 20px;
       }
 
       .ct-sum-main::before {
         content: '';
         position: absolute;
         top: 0;
-        left: 32px;
-        right: 32px;
+        left: 28px;
+        right: 28px;
         height: 5px;
         border-radius: 0 0 8px 8px;
         background: linear-gradient(90deg, var(--blue), var(--ct-mint));
@@ -568,8 +574,8 @@ function CartStyles() {
         display: flex;
         flex-direction: column;
         justify-content: center;
-        gap: 24px;
-        padding: 34px 30px 34px 36px;
+        gap: 20px;
+        padding: 28px;
         color: #fff;
         background:
           radial-gradient(420px 240px at 0% 100%, rgba(191, 243, 212, 0.2), transparent 65%),
@@ -595,9 +601,10 @@ function CartStyles() {
       .ct-stub::after {
         content: '';
         position: absolute;
-        left: 14px;
         top: 24px;
         bottom: 24px;
+        left: 0;
+        width: 0;
         border-left: 2px dashed rgba(255, 255, 255, 0.32);
         pointer-events: none;
       }
@@ -683,14 +690,15 @@ function CartStyles() {
       .ct-trust {
         grid-column: 1 / -1;
         margin: 0;
-        padding: 16px 32px;
+        padding: 16px 28px;
         border-radius: 0;
         background: var(--ct-soft);
         display: flex;
         flex-wrap: wrap;
-        gap: 14px 40px;
+        gap: 14px 30px;
         font-size: 0.8rem;
         color: var(--mute);
+        border-top: 1px solid color-mix(in srgb, var(--blue) 10%, var(--line));
       }
 
       .ct-trust-row {
@@ -717,16 +725,17 @@ function CartStyles() {
 
       @media (max-width: 900px) {
         .ct-summary {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .ct-stub {
-          padding: 36px 28px 30px;
+          padding: 28px 24px;
         }
         .ct-stub::after {
+          top: 0;
+          bottom: auto;
           left: 24px;
           right: 24px;
-          top: 12px;
-          bottom: auto;
+          width: auto;
           border-left: 0;
           border-top: 2px dashed rgba(255, 255, 255, 0.32);
         }
@@ -802,11 +811,18 @@ export default function Cart() {
     selectedItems,
     selectedCount,
     selectedSubtotal,
+    originalSubtotal,
+    everydaySavingsTotal,
+    saleSavingsTotal,
+    bulkDiscountTotal,
+    totalSavings,
+    config,
     toggleSelect,
     selectAll
   } = useCart();
   const [mounted, setMounted] = useState(false);
   const [checkingCartCustomAuth, setCheckingCartCustomAuth] = useState(false);
+  const originalCartTotal = originalSubtotal + (selectedCount * DELIVERY_FEE_PER_UNIT) + (selectedCount * HANDLING_FEE_PER_UNIT);
 
   const handleOrderCustomPrint = async (e) => {
     e.preventDefault();
@@ -987,44 +1003,96 @@ export default function Cart() {
 
         {/* Order Summary: wide ticket under the items */}
         <aside className="ct-summary">
-          <div className="ct-sum-main">
-            <div className="ct-sec-head" style={{marginBottom: 16}}>
-              <div className="ct-ico">
-                <IconClipboard size={18} color="var(--blue)" />
+          <div className="ct-sum-left">
+            <div className="ct-sum-main">
+              <div className="ct-sec-head" style={{marginBottom: 14}}>
+                <div className="ct-ico">
+                  <IconClipboard size={18} color="var(--blue)" />
+                </div>
+                <h2 className="ct-sec-title">Order Summary ({selectedCount})</h2>
               </div>
-              <h2 className="ct-sec-title">Order Summary ({selectedCount})</h2>
-            </div>
 
-            {/* Selected Products Breakdown List with small thumbnails */}
-            <div style={{display: 'grid', gap: 10}}>
               {selectedItems.length === 0 ? (
                 <div style={{padding: '14px 16px', background: 'var(--bg)', borderRadius: 12, color: 'var(--mute)', fontSize: '0.88rem'}}>
                   Select at least one item from your cart to proceed to checkout.
                 </div>
               ) : (
-                selectedItems.map(i => (
-                  <div key={i.cartKey || i.id} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 12px', background: 'var(--bg)', borderRadius: 12, border: '1px solid var(--line)'}}>
-                    <div style={{display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1}}>
-                      {i.image && (
-                        <Img src={i.image} alt={i.name} style={{width: 36, height: 36, objectFit: 'cover', borderRadius: 8, flexShrink: 0}} />
-                      )}
-                      <div style={{minWidth: 0, flex: 1}}>
-                        <div style={{fontWeight: 700, fontSize: '0.85rem', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap'}}>{i.name}</div>
-                        <div style={{fontSize: '0.78rem', color: 'var(--mute)'}}>Qty: {i.qty}</div>
-                      </div>
-                    </div>
-                    <div style={{fontWeight: 800, fontSize: '0.88rem', flexShrink: 0, marginLeft: 4}}>{inr(i.price * i.qty)}</div>
+                <div style={{display: 'grid', gap: 8, fontSize: '0.9rem', color: 'var(--ink)'}}>
+                  <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                    <span style={{color: 'var(--mute)'}}>Selected Items ({selectedCount}):</span>
+                    <span style={{fontWeight: 700}}>{inr(selectedSubtotal)}</span>
                   </div>
-                ))
+                </div>
               )}
             </div>
+
+            {/* Your Savings Breakdown */}
+            {selectedItems.length > 0 && totalSavings > 0 && (
+              <div style={{margin: '0 24px 20px', padding: '14px 16px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 16, border: '1px solid rgba(16, 185, 129, 0.22)'}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, color: '#059669', marginBottom: 8, borderBottom: '1px dashed rgba(16, 185, 129, 0.25)', paddingBottom: 6}}>
+                  <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+                    🎉 Your Order Savings
+                  </span>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                    <a
+                      href="/deals"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Click to view all active deals in a new tab"
+                      style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: '#059669', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.15)', padding: '3px 10px', borderRadius: 99}}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                      View All Deals
+                    </a>
+                    <span style={{fontSize: '0.9rem', fontWeight: 900}}>Total Savings: {inr(totalSavings)}</span>
+                  </div>
+                </div>
+                <div style={{fontSize: '0.8rem', color: '#334155', display: 'grid', gap: 6}}>
+                  <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                    <span>Original Retail Price:</span>
+                    <s style={{color: 'var(--mute)'}}>{inr(originalSubtotal)}</s>
+                  </div>
+                  {everydaySavingsTotal > 0 && (
+                    <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                      <span>🏷️ Extra Savings on Every Order:</span>
+                      <span>- {inr(everydaySavingsTotal)}</span>
+                    </div>
+                  )}
+                  {saleSavingsTotal > 0 && (
+                    <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                      <span>🎄 {config?.sale_title || 'Christmas Special'}:</span>
+                      <span>- {inr(saleSavingsTotal)}</span>
+                    </div>
+                  )}
+                  {bulkDiscountTotal > 0 && (
+                    <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669', fontWeight: 700}}>
+                      <span>📦 Bulk Order Savings (2+ units):</span>
+                      <span>- {inr(bulkDiscountTotal)}</span>
+                    </div>
+                  )}
+                  {/* Review Cashback Reward Callout */}
+                  <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700}}>
+                    <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                      Review &amp; Earn Cashback (After Delivery):
+                    </span>
+                    <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem'}}>+ {inr(config?.review_cashback || 50)} UPI Back</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Dark stub: total + checkout */}
           <div className="ct-stub">
             <div className="ct-total">
               <span>Estimated Total</span>
-              <span>{inr(selectedSubtotal)}</span>
+              <span>
+                {selectedCount > 0 && originalSubtotal > selectedSubtotal && (
+                  <s style={{color: 'rgba(255,255,255,0.65)', fontSize: '0.95rem', fontWeight: 600, marginRight: 8}}>{inr(originalSubtotal)}</s>
+                )}
+                {inr(selectedSubtotal)}
+              </span>
             </div>
 
             {/* Checkout Button */}

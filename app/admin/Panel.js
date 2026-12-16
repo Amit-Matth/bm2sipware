@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { inr } from '@/lib/format';
 
@@ -120,6 +120,38 @@ function CountUp({ value, duration = 900 }) {
   return <>{shown}</>;
 }
 
+const KEY = 'adm_live_users_history_v1';
+const KEEP = 14 * 864e5;                 // keep 14 days
+const H = 260, PT = 16, PB = 48, YW = 42, PAD = 14, PPM = 5, GAP = 3 * 60000;
+
+const fT  = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const fTs = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fD  = t => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' });
+const fDL = t => new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dayStart = (off = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d.getTime(); };
+
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const merge = (a, b) => {
+  const m = new Map();
+  [...a, ...b].forEach(p => m.set(p.t, p));
+  const cut = Date.now() - KEEP;
+  return [...m.values()].filter(p => p.t >= cut).sort((x, y) => x.t - y.t);
+};
+
+const CSS = `
+@keyframes lgDraw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+@keyframes lgFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lgRing { 0% { r: 5; opacity: .7 } 100% { r: 18; opacity: 0 } }
+.lg-line { stroke-dasharray: 1; animation: lgDraw 1.2s cubic-bezier(.4,0,.2,1) both }
+.lg-area { animation: lgFade 1.4s ease .3s both }
+.lg-ring { animation: lgRing 1.8s ease-out infinite }
+.lg-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #a7f3d0 transparent }
+.lg-chip { border: 1px solid #e2e8f0; background: #fff; color: #64748b; border-radius: 99px;
+           padding: 4px 12px; font-size: .74rem; font-weight: 700; cursor: pointer; transition: all .2s }
+.lg-chip:hover { border-color: #10b981; color: #059669 }
+.lg-chip.on { background: #10b981; border-color: #10b981; color: #fff }
+`;
+
 function RingStat({ percent, color, size = 74, stroke = 8 }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -141,69 +173,247 @@ function RingStat({ percent, color, size = 74, stroke = 8 }) {
   );
 }
 
-function LiveUsersGraph({ value }) {
-  const MAX_POINTS = 30;
-  const latest = useRef(value);
-  const [points, setPoints] = useState(() => Array(MAX_POINTS).fill(value));
+function LiveUsersGraph({ value, peakValue, history, onRecord }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  useEffect(() => { latest.current = value; }, [value]);
+  const [pts, setPts] = useState(() => merge(load(), history || []));
+  const [now, setNow] = useState(Date.now());
+  const [hover, setHover] = useState(null);
+  const [viewT, setViewT] = useState(Date.now());
+  const [isLive, setIsLive] = useState(true);
+  const [wrapW, setWrapW] = useState(600);
+  const scroller = useRef(null);
+  const stick = useRef(true);
+  const latest = useRef(value);
+  const recRef = useRef();
+
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(pts)); } catch {} }, [pts]);
+  useEffect(() => { if (history && history.length) setPts(p => merge(p, history)); }, [history]);
+
+  const record = useCallback(v => {
+    const pt = { t: Date.now(), v };
+    setPts(p => merge(p, [pt]));
+    onRecord && onRecord(pt);
+  }, [onRecord]);
+  recRef.current = record;
+
+  useEffect(() => { latest.current = value; recRef.current(value); }, [value]);
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setPoints(prev => [...prev.slice(1), latest.current]);
-    }, 4000);
-    return () => clearInterval(id);
+    const a = setInterval(() => setNow(Date.now()), 4000);
+    const b = setInterval(() => recRef.current(latest.current), 30000);
+    return () => { clearInterval(a); clearInterval(b); };
   }, []);
 
   useEffect(() => {
-    setPoints(prev => [...prev.slice(1), value]);
-  }, [value]);
+    if (!scroller.current) return;
+    const ro = new ResizeObserver(([e]) => setWrapW(Math.max(260, e.contentRect.width)));
+    ro.observe(scroller.current);
+    return () => ro.disconnect();
+  }, []);
 
-  const W = 640, H = 170, padY = 18;
-  const max = Math.max(5, ...points);
-  const step = W / (MAX_POINTS - 1);
-  const xy = points.map((v, i) => [i * step, H - padY - (v / max) * (H - padY * 2)]);
+  const data = useMemo(() => [...pts, { t: now, v: value, live: true }], [pts, now, value]);
+  const t0 = Math.min(data[0] ? data[0].t : now, now - 15 * 60000);
+  const tEnd = now + 60000;
+  const spanMin = (tEnd - t0) / 60000;
+  const ppm = Math.max(PPM, (wrapW - PAD * 2) / spanMin);
+  const cw = Math.max(wrapW, spanMin * ppm + PAD * 2);
 
-  let d = `M ${xy[0][0]} ${xy[0][1]}`;
-  for (let i = 1; i < xy.length; i++) {
-    const [x0, y0] = xy[i - 1], [x1, y1] = xy[i];
-    const cx = (x0 + x1) / 2;
-    d += ` C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`;
+  const peak = Math.max(peakValue || 0, ...data.map(p => p.v));
+  const step = Math.max(1, Math.ceil(Math.max(4, peak + Math.ceil(peak * 0.25)) / 4));
+  const yMax = step * 4;
+  const ih = H - PT - PB;
+  const X = t => PAD + ((t - t0) / 60000) * ppm;
+  const Y = v => PT + ih - (v / yMax) * ih;
+  const yTicks = [0, 1, 2, 3, 4].map(i => i * step);
+
+  const segs = useMemo(() => {
+    const out = []; let cur = [];
+    data.forEach((p, i) => {
+      if (i && p.t - data[i - 1].t > GAP) { out.push(cur); cur = []; }
+      cur.push([X(p.t), Y(p.v)]);
+    });
+    out.push(cur);
+    return out.map(s => {
+      if (s.length < 2) return { s, d: '', a: '' };
+      let d = `M ${s[0][0]} ${s[0][1]}`;
+      for (let i = 1; i < s.length; i++) {
+        const [x0, y0] = s[i - 1], [x1, y1] = s[i], cx = (x0 + x1) / 2;
+        d += ` C ${cx} ${y0}, ${cx} ${y1}, ${x1} ${y1}`;
+      }
+      return { s, d, a: `${d} L ${s[s.length - 1][0]} ${PT + ih} L ${s[0][0]} ${PT + ih} Z` };
+    });
+  }, [data, ppm, yMax, t0]); // eslint-disable-line
+
+  const xTicks = useMemo(() => {
+    const m = [5, 10, 15, 30, 60, 180, 360, 720].find(m => ppm * m >= 78) || 720;
+    const ms = m * 60000, out = [];
+    for (let t = Math.ceil(t0 / ms) * ms; t <= tEnd; t += ms) out.push(t);
+    return out;
+  }, [ppm, t0, tEnd]);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current) el.scrollLeft = el.scrollWidth;
+  }, [cw, now]);
+
+  if (!mounted) {
+    return (
+      <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s', minHeight: 320 }}>
+        <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#64748b' }}>Users Online</div>
+        <div style={{ fontSize: '2.6rem', fontWeight: 900, color: '#059669', marginTop: 8 }}>{value}</div>
+      </div>
+    );
   }
-  const area = `${d} L ${W} ${H} L 0 ${H} Z`;
-  const last = xy[xy.length - 1];
+
+  const onScroll = e => {
+    const el = e.currentTarget;
+    stick.current = el.scrollLeft + el.clientWidth >= el.scrollWidth - 30;
+    setIsLive(stick.current);
+    setViewT(t0 + ((el.scrollLeft + el.clientWidth / 2 - PAD) / ppm) * 60000);
+  };
+
+  const jump = t => {
+    stick.current = false; setIsLive(false);
+    scroller.current.scrollTo({ left: Math.max(0, X(t) - 30), behavior: 'smooth' });
+  };
+  const goLive = () => {
+    stick.current = true; setIsLive(true);
+    scroller.current.scrollTo({ left: scroller.current.scrollWidth, behavior: 'smooth' });
+  };
+
+  const onMove = e => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    let best = 0, bd = Infinity;
+    data.forEach((p, i) => { const dd = Math.abs(X(p.t) - cx); if (dd < bd) { bd = dd; best = i; } });
+    setHover(best);
+  };
+
+  const hp = hover != null && data[hover] ? { p: data[hover], x: X(data[hover].t), y: Y(data[hover].v) } : null;
+  const avg = pts.length ? Math.round(pts.reduce((s, p) => s + p.v, 0) / pts.length) : value;
+  const last = data[data.length - 1];
 
   return (
     <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 6 }}>
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
         <div>
           <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#64748b', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#10b981', animation: 'ovPulse 1.8s infinite' }} />
             Users Online
+            {peak > 0 && <span style={{ marginLeft: 8, fontSize: '0.75rem', color: '#059669', background: '#d1fae5', padding: '2px 8px', borderRadius: 99 }}>Peak: {peak}</span>}
           </div>
           <div style={{ fontSize: '2.6rem', fontWeight: 900, color: '#059669', letterSpacing: '-0.04em', lineHeight: 1.1 }}>
             <CountUp value={value} />
           </div>
         </div>
-        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#059669', background: '#d1fae5', padding: '4px 12px', borderRadius: 9999 }}>
-          LIVE
+        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: isLive ? '#059669' : '#64748b', background: isLive ? '#d1fae5' : '#f1f5f9', padding: '4px 12px', borderRadius: 9999 }}>
+          {isLive ? 'LIVE' : fDL(viewT)}
         </span>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="ovArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {[0.25, 0.5, 0.75].map(g => (
-          <line key={g} x1="0" x2={W} y1={H * g} y2={H * g} stroke="#e2e8f0" strokeDasharray="4 6" />
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
+        <button className={`lg-chip ${isLive ? 'on' : ''}`} onClick={goLive}>Live</button>
+        <button className="lg-chip" onClick={() => jump(dayStart(0))}>Today</button>
+        <button className="lg-chip" onClick={() => jump(dayStart(-1))}>Yesterday</button>
+        <input
+          type="date"
+          onChange={e => { if (e.target.value) { const [y, m, d] = e.target.value.split('-').map(Number); jump(new Date(y, m - 1, d).getTime()); } }}
+          style={{ border: '1px solid #e2e8f0', borderRadius: 99, padding: '3px 10px', fontSize: '.74rem', fontWeight: 700, color: '#64748b' }}
+        />
+        <span style={{ fontSize: '.7rem', color: '#94a3b8', fontWeight: 600 }}>← scroll the graph to see history</span>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        <svg width={YW} height={H} style={{ flexShrink: 0 }}>
+          {yTicks.filter(v => v !== peak).map(v => (
+            <text key={v} x={YW - 8} y={Y(v) + 4} textAnchor="end" fontSize="10" fontWeight="700" fill="#94a3b8">{v}</text>
+          ))}
+          {peak > 0 && (
+            <g>
+              <rect x={2} y={Y(peak) - 9} width={YW - 6} height={18} rx={9} fill="#fef3c7" />
+              <text x={YW / 2 - 1} y={Y(peak) + 4} textAnchor="middle" fontSize="10" fontWeight="800" fill="#d97706">{peak}</text>
+            </g>
+          )}
+        </svg>
+
+        <div ref={scroller} className="lg-scroll" onScroll={onScroll} style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+          <div style={{ width: cw, position: 'relative' }}>
+            <svg
+              width={cw} height={H} style={{ display: 'block', touchAction: 'pan-x' }}
+              onMouseMove={onMove} onTouchMove={onMove}
+              onMouseLeave={() => setHover(null)} onTouchEnd={() => setHover(null)}
+            >
+              <defs>
+                <linearGradient id="ovArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
+              {yTicks.map(v => <line key={v} x1={0} x2={cw} y1={Y(v)} y2={Y(v)} stroke="#e2e8f0" strokeDasharray="4 6" />)}
+
+              {xTicks.map(t => {
+                const mid = new Date(t).getHours() === 0 && new Date(t).getMinutes() === 0;
+                return (
+                  <g key={t}>
+                    <line x1={X(t)} x2={X(t)} y1={PT} y2={PT + ih} stroke={mid ? '#cbd5e1' : '#f1f5f9'} strokeWidth={mid ? 1.5 : 1} />
+                    <text x={X(t)} y={H - 24} textAnchor="middle" fontSize="10" fontWeight="700" fill="#64748b">{fT(t)}</text>
+                    <text x={X(t)} y={H - 10} textAnchor="middle" fontSize="9" fontWeight={mid ? 800 : 600} fill={mid ? '#059669' : '#94a3b8'}>{fD(t)}</text>
+                  </g>
+                );
+              })}
+
+              {peak > 0 && <line x1={0} x2={cw} y1={Y(peak)} y2={Y(peak)} stroke="#f59e0b" strokeWidth="1.5" strokeDasharray="6 5" />}
+
+              {segs.map((g, i) => g.d ? (
+                <g key={i}>
+                  <path className="lg-area" d={g.a} fill="url(#ovArea)" />
+                  <path className="lg-line" d={g.d} pathLength="1" fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+              ) : <circle key={i} cx={g.s[0][0]} cy={g.s[0][1]} r="3" fill="#10b981" />)}
+
+              <g>
+                <circle className="lg-ring" cx={X(last.t)} cy={Y(last.v)} r="5" fill="none" stroke="#10b981" strokeWidth="2" />
+                <circle cx={X(last.t)} cy={Y(last.v)} r="5" fill="#fff" stroke="#10b981" strokeWidth="3" />
+              </g>
+
+              {hp && (
+                <g>
+                  <line x1={hp.x} x2={hp.x} y1={PT} y2={PT + ih} stroke="#10b981" strokeOpacity=".5" strokeDasharray="3 4" />
+                  <circle cx={hp.x} cy={hp.y} r="6" fill="#10b981" stroke="#fff" strokeWidth="3" />
+                </g>
+              )}
+            </svg>
+
+            {hp && (
+              <div style={{
+                position: 'absolute', pointerEvents: 'none',
+                left: Math.min(Math.max(hp.x, 70), cw - 70), top: Math.max(hp.y - 12, 0),
+                transform: 'translate(-50%, -100%)', background: '#0f172a', color: '#fff',
+                padding: '8px 12px', borderRadius: 10, fontSize: '.74rem', whiteSpace: 'nowrap',
+                boxShadow: '0 10px 25px rgba(15,23,42,.25)', animation: 'lgFade .15s ease',
+              }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: '#34d399' }}>{hp.p.v} users</div>
+                <div style={{ fontWeight: 700 }}>{fTs(hp.p.t)}</div>
+                <div style={{ color: '#94a3b8' }}>{fDL(hp.p.t)}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 24, marginTop: 14, flexWrap: 'wrap' }}>
+        {[['Max active', peak, '#d97706'], ['Average', avg, '#059669'], ['Samples saved', pts.length, '#64748b'], ['Recording since', fD(data[0].t) + ' ' + fT(data[0].t), '#64748b']].map(([l, v, c]) => (
+          <div key={l}>
+            <div style={{ fontSize: '.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>{l}</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 900, color: c }}>{v}</div>
+          </div>
         ))}
-        <path d={area} fill="url(#ovArea)" />
-        <path d={d} fill="none" stroke="#10b981" strokeWidth="3" strokeLinecap="round" />
-        <circle cx={last[0] - 4} cy={last[1]} r="5" fill="#fff" stroke="#10b981" strokeWidth="3" />
-      </svg>
+      </div>
     </div>
   );
 }
@@ -239,6 +449,31 @@ export default function Panel() {
   const [querySubTab, setQuerySubTab] = useState('contacts');
   const [querySearch, setQuerySearch] = useState('');
   const [activeInspectorItem, setActiveInspectorItem] = useState(null);
+  const [adminProofs, setAdminProofs] = useState(['', '', '', '']);
+  const [manualQikinkId, setManualQikinkId] = useState('');
+  const [adminReplySubject, setAdminReplySubject] = useState('Update regarding your request - BM2 Sipware');
+  const [adminReplyMsg, setAdminReplyMsg] = useState('');
+  const [adminReplyImg, setAdminReplyImg] = useState('');
+  const [adminNotice, setAdminNotice] = useState({ text: '', type: 'success' });
+
+  useEffect(() => {
+    if (!adminNotice.text) return;
+    const t = setTimeout(() => setAdminNotice({ text: '', type: 'success' }), 4000);
+    return () => clearTimeout(t);
+  }, [adminNotice]);
+
+  const notify = (text, type = 'success') => setAdminNotice({ text, type });
+
+  useEffect(() => {
+    if (activeInspectorItem) {
+      if (querySubTab === 'custom') {
+        setAdminProofs(activeInspectorItem.proof_images || ['', '', '', '']);
+        setManualQikinkId(activeInspectorItem.qikink_order_id || '');
+      }
+      setAdminReplyMsg('');
+      setAdminReplyImg('');
+    }
+  }, [activeInspectorItem, querySubTab]);
 
   const [productPage, setProductPage] = useState(1);
   const PRODUCTS_PER_PAGE = 8;
@@ -361,7 +596,7 @@ export default function Panel() {
     try {
       const r = await api('/api/admin/products', 'POST', new FormData(e.target));
       if (r.error) {
-        alert(r.error);
+        notify(r.error, 'error');
       } else {
         setE(null);
         load();
@@ -521,6 +756,26 @@ export default function Panel() {
         }
       `}</style>
 
+      {adminNotice.text && (
+        <div style={{
+          position: 'fixed',
+          top: 24,
+          right: 24,
+          zIndex: 99999,
+          padding: '12px 20px',
+          borderRadius: 14,
+          background: adminNotice.type === 'error' ? '#fee2e2' : '#f0fdf4',
+          border: `1px solid ${adminNotice.type === 'error' ? '#fca5a5' : '#bbf7d0'}`,
+          color: adminNotice.type === 'error' ? '#991b1b' : '#166534',
+          fontWeight: 700,
+          fontSize: '0.9rem',
+          boxShadow: '0 10px 25px -5px rgba(0,0,0,0.15)',
+          animation: 'ovFadeUp 0.3s ease both'
+        }}>
+          {adminNotice.text}
+        </div>
+      )}
+
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 26, flexWrap: 'wrap', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -568,7 +823,7 @@ export default function Panel() {
       {/* OVERVIEW TAB */}
       {tab === 'overview' && (
         <div style={{ display: 'grid', gap: 24 }}>
-          <style>{OV_CSS}</style>
+          <style dangerouslySetInnerHTML={{ __html: OV_CSS }} />
 
           {/* 1. Financial Overview Banner */}
           <div
@@ -609,7 +864,7 @@ export default function Panel() {
           </div>
 
           {/* 2. Users Online + live graph */}
-          <LiveUsersGraph value={globalConfig.active_count || 0} />
+          <LiveUsersGraph value={globalConfig.active_count || 0} peakValue={globalConfig.peak_active_count || 0} />
 
           {/* 3. Niche Breakdown (ring charts) */}
           <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.2s' }}>
@@ -805,7 +1060,7 @@ export default function Panel() {
                       </td>
                       <td>
                         <div style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: o.qikink_status?.startsWith('failed') ? '#dc2626' : '#16a34a', fontWeight: 700, fontSize: '0.84rem' }} title={o.qikink_status}>
-                          {o.qikink_status || '-'}
+                          {o.qikink_status?.startsWith('failed') ? 'Pending Manual Creation' : (o.qikink_status || '-')}
                         </div>
                         {o.tracking_url && (
                           <a href={o.tracking_url} target="_blank" rel="noreferrer" style={{ display: 'block', fontSize: '0.78rem', color: '#2563eb', marginTop: 2, textDecoration: 'none' }}>
@@ -1387,30 +1642,285 @@ export default function Panel() {
                     </div>
                   )}
 
+                  {querySubTab === 'custom' && (
+                    <div style={{display: 'grid', gap: 14, background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0'}}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <label style={{fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', margin: 0}}>
+                          Design Proof Previews (Center, Left, Right, Mockup)
+                        </label>
+                        <label className="adm-tab-pill active" style={{ cursor: 'pointer', margin: 0, padding: '6px 12px', fontSize: '0.78rem', fontWeight: 800 }}>
+                          📁 Upload Multiple Images
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            style={{ display: 'none' }}
+                            onChange={async (e) => {
+                              const files = Array.from(e.target.files || []);
+                              if (!files.length) return;
+                              const next = [...adminProofs];
+                              let slot = next.findIndex(p => !p);
+                              if (slot === -1) slot = 0;
+
+                              for (const file of files) {
+                                if (slot > 3) break;
+                                const fd = new FormData();
+                                fd.append('file', file);
+                                fd.append('folder', '/admin-proofs');
+                                try {
+                                  const res = await fetch('/api/imagekit/upload', { method: 'POST', body: fd });
+                                  const data = await res.json();
+                                  if (data.success && data.url) {
+                                    next[slot] = data.url;
+                                    slot++;
+                                  }
+                                } catch (err) {
+                                  console.error('Multi-upload error:', err);
+                                }
+                              }
+                              setAdminProofs(next);
+                              notify('Successfully uploaded and populated proof images!');
+                            }}
+                          />
+                        </label>
+                      </div>
+                      {[0, 1, 2, 3].map(i => (
+                        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <input
+                            className="adm-input-modern"
+                            value={adminProofs[i] || ''}
+                            onChange={e => {
+                              const next = [...adminProofs];
+                              next[i] = e.target.value;
+                              setAdminProofs(next);
+                            }}
+                            placeholder={`Proof Image URL #${i + 1} (or upload)`}
+                            style={{ fontSize: '0.84rem', flex: 1 }}
+                          />
+                          <label className="adm-tab-pill" style={{ cursor: 'pointer', whiteSpace: 'nowrap', background: '#e2e8f0', color: '#0f172a', margin: 0, padding: '7px 10px', fontSize: '0.76rem', fontWeight: 700 }}>
+                            📁 Upload
+                            <input
+                              type="file"
+                              accept="image/*"
+                              style={{ display: 'none' }}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const fd = new FormData();
+                                fd.append('file', file);
+                                fd.append('folder', '/admin-proofs');
+                                try {
+                                  const res = await fetch('/api/imagekit/upload', { method: 'POST', body: fd });
+                                  const data = await res.json();
+                                  if (data.success && data.url) {
+                                    const next = [...adminProofs];
+                                    next[i] = data.url;
+                                    setAdminProofs(next);
+                                  } else {
+                                    notify(data.error || 'Upload failed', 'error');
+                                  }
+                                } catch (err) {
+                                  notify('Upload error: ' + err.message, 'error');
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const validProofs = adminProofs.filter(Boolean);
+                          const res = await api('/api/custom-orders', 'PATCH', {
+                            orderId: activeInspectorItem._id || activeInspectorItem.id,
+                            status: 'proof_sent',
+                            proof_images: validProofs
+                          });
+                          if (res.success) {
+                            notify('Design proofs sent to customer email successfully!');
+                            setActiveInspectorItem({ ...activeInspectorItem, status: 'proof_sent', proof_images: validProofs });
+                            load();
+                          } else {
+                            notify(res.error || 'Failed to send proofs', 'error');
+                          }
+                        }}
+                        className="adm-tab-pill active"
+                        style={{textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800}}
+                      >
+                        ✉️ Send Design Proof &amp; Previews to Customer
+                      </button>
+
+                      <div style={{ display: 'grid', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1px solid #e2e8f0' }}>
+                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>Fulfillment &amp; Qikink Reference</span>
+                          {activeInspectorItem.qikink_order_id && (
+                            <span style={{ fontSize: '0.74rem', color: '#16a34a', background: '#f0fdf4', padding: '2px 8px', borderRadius: 6, border: '1px solid #bbf7d0' }}>
+                              Ref: {activeInspectorItem.qikink_order_id}
+                            </span>
+                          )}
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await api('/api/admin/forward-qikink', 'POST', {
+                              orderId: activeInspectorItem._id || activeInspectorItem.id
+                            });
+                            if (res.success) {
+                              notify('Order successfully pushed to Qikink API!');
+                              setActiveInspectorItem({ ...activeInspectorItem, status: 'processing', qikink_status: 'sent' });
+                              load();
+                            } else {
+                              notify(res.error || 'Failed to push to Qikink', 'error');
+                            }
+                          }}
+                          style={{ textAlign: 'center', justifyContent: 'center', padding: '10px', background: '#2563eb', color: '#fff', border: 0, borderRadius: 10, fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          🚀 Push to Qikink Automatically via API
+                        </button>
+
+                        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                          <input
+                            className="adm-input-modern"
+                            value={manualQikinkId}
+                            onChange={e => setManualQikinkId(e.target.value)}
+                            placeholder="Enter or update Qikink Order ID / Ref..."
+                            style={{ fontSize: '0.84rem', flex: 1 }}
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!manualQikinkId.trim()) {
+                                notify('Please enter a Qikink Order ID', 'error');
+                                return;
+                              }
+                              const res = await api('/api/custom-orders', 'PATCH', {
+                                orderId: activeInspectorItem._id || activeInspectorItem.id,
+                                status: 'processing',
+                                qikink_order_id: manualQikinkId.trim()
+                              });
+                              if (res.success) {
+                                notify('Qikink Order ID / Reference saved & marked as Processing!');
+                                setActiveInspectorItem({ ...activeInspectorItem, status: 'processing', qikink_order_id: manualQikinkId.trim(), qikink_status: 'sent' });
+                                load();
+                              } else {
+                                notify(res.error || 'Failed to save Qikink Order ID', 'error');
+                              }
+                            }}
+                            style={{ padding: '8px 14px', background: '#16a34a', color: '#fff', border: 0, borderRadius: 10, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.8rem' }}
+                          >
+                            Save ID &amp; Mark Processing
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{querySubTab === 'reviews' ? 'Review Message' : 'Detailed Message'}</label>
                     <div style={{ marginTop: 6, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0', lineHeight: 1.6, fontSize: '0.92rem', color: '#334155' }}>
                       {activeInspectorItem.message || activeInspectorItem.notes || activeInspectorItem.comment || activeInspectorItem.details || 'No additional note provided.'}
                     </div>
                   </div>
+
+                  {activeInspectorItem.email && (
+                    <div style={{ background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0', display: 'grid', gap: 10 }}>
+                      <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
+                        Direct Email Reply
+                      </label>
+                      <input
+                        className="adm-input-modern"
+                        value={adminReplySubject}
+                        onChange={e => setAdminReplySubject(e.target.value)}
+                        placeholder="Email Subject"
+                        style={{ fontSize: '0.84rem' }}
+                      />
+                      <textarea
+                        rows={3}
+                        className="adm-input-modern"
+                        value={adminReplyMsg}
+                        onChange={e => setAdminReplyMsg(e.target.value)}
+                        placeholder="Type your response to the customer here..."
+                        style={{ fontSize: '0.86rem', resize: 'vertical' }}
+                      />
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <input
+                          className="adm-input-modern"
+                          value={adminReplyImg}
+                          onChange={e => setAdminReplyImg(e.target.value)}
+                          placeholder="Preview Image URL (optional, or upload)"
+                          style={{ fontSize: '0.84rem', flex: 1 }}
+                        />
+                        <label className="adm-tab-pill" style={{ cursor: 'pointer', whiteSpace: 'nowrap', background: '#e2e8f0', color: '#0f172a', margin: 0, padding: '7px 10px', fontSize: '0.76rem', fontWeight: 700 }}>
+                          📁 Upload
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              const fd = new FormData();
+                              fd.append('file', file);
+                              fd.append('folder', '/admin-replies');
+                              try {
+                                const res = await fetch('/api/imagekit/upload', { method: 'POST', body: fd });
+                                const data = await res.json();
+                                if (data.success && data.url) {
+                                  setAdminReplyImg(data.url);
+                                } else {
+                                  notify(data.error || 'Upload failed', 'error');
+                                }
+                              } catch (err) {
+                                notify('Upload error: ' + err.message, 'error');
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!activeInspectorItem.email) {
+                            notify('No customer email available.', 'error');
+                            return;
+                          }
+                          if (!adminReplyMsg.trim()) {
+                            notify('Please enter a reply message.', 'error');
+                            return;
+                          }
+                          const res = await api('/api/admin/reply', 'POST', {
+                            email: activeInspectorItem.email,
+                            name: activeInspectorItem.name || activeInspectorItem.user || 'Valued Customer',
+                            subject: adminReplySubject,
+                            message: adminReplyMsg,
+                            imageUrl: adminReplyImg
+                          });
+                          if (res.success) {
+                            notify('Email reply sent successfully to customer!');
+                            setAdminReplyMsg('');
+                            setAdminReplyImg('');
+                          } else {
+                            notify(res.error || 'Failed to send email reply', 'error');
+                          }
+                        }}
+                        className="adm-tab-pill active"
+                        style={{ textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        Send Email to Customer
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ marginTop: 'auto', display: 'flex', gap: 10, paddingTop: 16, borderTop: '1px solid #e2e8f0' }}>
-                  {activeInspectorItem.email && (
-                    <a
-                      href={`mailto:${activeInspectorItem.email}?subject=Your request with us`}
-                      style={{ flex: 1, textDecoration: 'none', textAlign: 'center' }}
-                      className="adm-tab-pill active"
-                    >
-                      Reply to Customer ↗
-                    </a>
-                  )}
                   <button
                     type="button"
                     className="adm-tab-pill"
                     onClick={() => {
                       navigator.clipboard.writeText(JSON.stringify(activeInspectorItem, null, 2));
-                      alert('Details copied to clipboard!');
+                      notify('Details copied to clipboard!');
                     }}
                   >
                     Copy JSON
@@ -1467,7 +1977,7 @@ export default function Panel() {
                     setSavedGlobalConfig(r.config || globalConfig);
                     setEditingGlobal(false);
                   } else {
-                    alert(r?.error || 'Failed to update Global Settings');
+                    notify(r?.error || 'Failed to update Global Settings', 'error');
                   }
                 } finally {
                   setSaving(false);
@@ -1647,7 +2157,7 @@ export default function Panel() {
               <div style={{ background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b' }}>Qikink Fulfillment Status</div>
                 <div style={{ fontSize: '0.92rem', fontWeight: 700, marginTop: 4, color: selectedOrder.qikink_status === 'sent' ? '#16a34a' : '#dc2626' }}>
-                  {selectedOrder.qikink_status || 'Not Sent'}
+                  {selectedOrder.qikink_status?.startsWith('failed') ? 'Pending Manual Creation' : (selectedOrder.qikink_status || 'Not Sent')}
                 </div>
                 {selectedOrder.tracking_url && (
                   <a href={selectedOrder.tracking_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: '0.85rem', fontWeight: 700, color: '#2563eb', textDecoration: 'none' }}>

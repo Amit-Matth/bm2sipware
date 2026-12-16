@@ -32,7 +32,7 @@ export default function DealsPage() {
   const OFFERS = [
     {
       id: 'store',
-      title: 'Everyday Savings',
+      title: 'Extra Savings on Every Order',
       emoji: '🏷️',
       value: `₹${config.gen_discount} OFF`,
       gradient: 'linear-gradient(135deg, #243c8f, #3b5bdb)',
@@ -46,11 +46,11 @@ export default function DealsPage() {
       value: `₹${config.sale_discount} OFF`,
       gradient: 'linear-gradient(135deg, #f97316, #ef4444)',
       glow: 'rgba(249, 115, 22, 0.2)',
-      detail: 'Celebrate the season with extra savings across the store.',
+      detail: 'Enjoy festive savings on your favourite products with every order.',
     },
     {
       id: 'review',
-      title: 'Verified Review Reward',
+      title: 'Review & Earn Cashback',
       emoji: '⭐',
       value: '₹50 Cashback',
       gradient: 'linear-gradient(135deg, #eab308, #ca8a04)',

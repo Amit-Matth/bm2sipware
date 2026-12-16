@@ -200,30 +200,30 @@ export default function Contact() {
       />
 
       <div className="wrap" style={{ maxWidth: 1100, padding: '48px 20px 96px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
-        <div style={{ textAlign: 'center', marginBottom: 20 }}>
-          <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.2rem)', fontWeight: 800, marginBottom: 12 }}>
-            Get in{' '}
-            <span className="grad">
-              Touch
-              <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
-                <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
-              </svg>
-            </span>
-          </h1>
-        </div>
-
         {/* Top Section: one ticket, support details + send message */}
         <div className="ct-ticket">
           {/* Left Support Panel */}
           <div className="ct-left">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                <div className="ct-chip">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, minHeight: 64, marginBottom: 8 }}>
+                <div className="ct-chip" style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0 }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                   </svg>
                 </div>
-                <h3>Support, Feedback &amp; Enquiries</h3>
+                <h1 style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.3rem)', fontWeight: 800, color: '#fff', margin: 0, lineHeight: 1.15 }}>
+                  Get in{' '}
+                  <span style={{ position: 'relative', display: 'inline-block' }}>
+                    Touch
+                    <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none" style={{ position: 'absolute', left: 0, bottom: -4, width: '100%', height: '8px' }}>
+                      <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
+                    </svg>
+                  </span>
+                </h1>
+              </div>
+
+              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--sage)', textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 18, paddingLeft: 58 }}>
+                SUPPORT, FEEDBACK &amp; ENQUIRIES
               </div>
 
               <p className="ct-lead">

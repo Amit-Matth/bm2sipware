@@ -53,7 +53,8 @@ export async function POST(req) {
       }
     }
 
-    const code = String(crypto.randomInt(1000, 10000));
+    const code = String(crypto.randomInt(100000, 1000000));
+    console.log(`[BM2 Sipware Debug] Verification Code for ${cleanEmail} (${safePurpose}): ${code}`);
     const windowStartMs =
       existingCode && existingCode.window_start_ms && nowMs - existingCode.window_start_ms < WINDOW_MS
         ? existingCode.window_start_ms

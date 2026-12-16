@@ -119,7 +119,7 @@ export default function Shop() {
     subtitle: 'Direct 10% OFF applied automatically on all products!'
   });
   const [shareTag, setShareTag] = useState('');
-  const [saleTitle, setSaleTitle] = useState('');
+  const [saleTitle, setSaleTitle] = useState('!! Christmas Sale Live !!');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
 
@@ -142,7 +142,9 @@ export default function Shop() {
       .then(data => {
         if (data) {
           if (data.shareTag) setShareTag(data.shareTag);
-          if (data.sale_title) setSaleTitle(data.sale_title);
+          if (data.sale_title && usableLabel(data.sale_title)) {
+            setSaleTitle(data.sale_title);
+          }
         }
       })
       .catch(() => {});
@@ -261,173 +263,151 @@ export default function Shop() {
       <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
 
         {/* Left Title + Subtitle Section */}
-        {loading ? (
-          <div>
-            <div className="shimmer-box" style={{height: 38, width: 220, borderRadius: 8, marginBottom: 8}} />
-            <div className="shimmer-box" style={{height: 18, width: 280, borderRadius: 6}} />
-          </div>
-        ) : (
-          <div>
-            <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 4}}>
-              Find Your Vibe.
-            </h1>
-            <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
-              Bring your personality to the little things.
+        <div>
+          <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 4}}>
+            Find Your Vibe.
+          </h1>
+          <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
+            Bring your personality to the little things.
+          </p>
+          {usableLabel(shareTag) && (
+            <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
+              {usableLabel(shareTag)}
             </p>
-            {usableLabel(shareTag) && (
-              <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
-                {usableLabel(shareTag)}
-              </p>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Promo Banner Section: Static Informative Badge (Left) + Clickable Offers CTA Button (Right) */}
-        {loading ? (
-          <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
-            <div className="shimmer-box" style={{height: 38, width: 140, borderRadius: 99}} />
-            <div className="shimmer-box" style={{height: 38, width: 190, borderRadius: 99}} />
+        <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center'}}>
+          {/* Non-Clickable Informative Badge (Guaranteed never empty) */}
+          <div
+            style={{
+              background: 'rgba(36, 60, 143, 0.06)',
+              color: 'var(--blue)',
+              padding: '8px 18px',
+              borderRadius: 99,
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              border: '1px solid rgba(36, 60, 143, 0.14)',
+              cursor: 'default',
+              userSelect: 'none',
+              letterSpacing: '-.01em',
+            }}
+          >
+            <span>{usableLabel(saleTitle, '!! Christmas Sale Live !!')}</span>
           </div>
-        ) : (
-          <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center'}}>
-            {/* Non-Clickable Informative Badge (Displays DB text only, NO dot) */}
-            {usableLabel(saleTitle) && (
-              <div
-                style={{
-                  background: 'rgba(36, 60, 143, 0.06)',
-                  color: 'var(--blue)',
-                  padding: '8px 18px',
-                  borderRadius: 99,
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  border: '1px solid rgba(36, 60, 143, 0.14)',
-                  cursor: 'default',
-                  userSelect: 'none',
-                  letterSpacing: '-.01em',
-                }}
-              >
-                <span>{usableLabel(saleTitle)}</span>
-              </div>
-            )}
 
-            {/* Clickable Offers & Savings Guide CTA Button */}
-            <Link
-              href="/deals"
-              style={{
-                background: 'linear-gradient(135deg, var(--blue) 0%, #16202b 100%)',
-                color: '#fff',
-                padding: '9px 20px',
-                borderRadius: 99,
-                fontSize: '0.85rem',
-                fontWeight: 800,
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                boxShadow: '0 4px 16px rgba(36, 60, 143, 0.28)',
-                transition: 'all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)',
-                whiteSpace: 'nowrap',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                cursor: 'pointer',
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
-                e.currentTarget.style.boxShadow = '0 8px 22px rgba(36, 60, 143, 0.4)';
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                e.currentTarget.style.boxShadow = '0 4px 16px rgba(36, 60, 143, 0.28)';
-              }}
-            >
-              <span>Offers &amp; Savings Guide</span>
-              <span style={{fontSize: '0.95rem'}}>→</span>
-            </Link>
-          </div>
-        )}
+          {/* Clickable Offers & Savings Guide CTA Button */}
+          <Link
+            href="/deals"
+            style={{
+              background: 'linear-gradient(135deg, var(--blue) 0%, #16202b 100%)',
+              color: '#fff',
+              padding: '9px 20px',
+              borderRadius: 99,
+              fontSize: '0.85rem',
+              fontWeight: 800,
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              boxShadow: '0 4px 16px rgba(36, 60, 143, 0.28)',
+              transition: 'all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)',
+              whiteSpace: 'nowrap',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              cursor: 'pointer',
+            }}
+            onMouseEnter={e => {
+              e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
+              e.currentTarget.style.boxShadow = '0 8px 22px rgba(36, 60, 143, 0.4)';
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.transform = 'translateY(0) scale(1)';
+              e.currentTarget.style.boxShadow = '0 4px 16px rgba(36, 60, 143, 0.28)';
+            }}
+          >
+            <span>Offers &amp; Savings Guide</span>
+            <span style={{fontSize: '0.95rem'}}>→</span>
+          </Link>
+        </div>
 
         {/* Right Controls: Search + View Switcher & Mobile Filter Button */}
-        {loading ? (
-          <div className="shop-controls-bar" style={{display: 'flex', alignItems: 'center', gap: 10}}>
-            <div className="shimmer-box" style={{height: 42, width: 140, borderRadius: 12}} />
-            <div className="shimmer-box" style={{height: 42, width: 42, borderRadius: 12}} />
+        <div className="shop-controls-bar" style={{display: 'flex', alignItems: 'center', gap: 10}}>
+
+          {/* Grid / List pill — fades out when search opens */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            background: '#fff',
+            border: '1px solid var(--line)',
+            borderRadius: 12,
+            padding: 3,
+            overflow: 'hidden',
+            maxWidth: searchOpen ? 0 : 160,
+            opacity: searchOpen ? 0 : 1,
+            transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease',
+            pointerEvents: searchOpen ? 'none' : 'auto',
+            flexShrink: 0,
+          }}>
+            <button
+              onClick={() => setViewMode('grid')}
+              style={{
+                padding: '8px 14px',
+                background: viewMode === 'grid' ? 'var(--blue)' : 'transparent',
+                color: viewMode === 'grid' ? '#fff' : 'var(--ink)',
+                border: 0, borderRadius: 9, cursor: 'pointer',
+                fontWeight: 700, fontSize: '0.88rem',
+                transition: 'all 0.2s ease',
+                display: 'flex', alignItems: 'center', gap: 6,
+                whiteSpace: 'nowrap',
+              }}
+              title="Grid View"
+            >⊞ Grid</button>
+            <button
+              onClick={() => setViewMode('list')}
+              style={{
+                padding: '8px 14px',
+                background: viewMode === 'list' ? 'var(--blue)' : 'transparent',
+                color: viewMode === 'list' ? '#fff' : 'var(--ink)',
+                border: 0, borderRadius: 9, cursor: 'pointer',
+                fontWeight: 700, fontSize: '0.88rem',
+                transition: 'all 0.2s ease',
+                display: 'flex', alignItems: 'center', gap: 6,
+                whiteSpace: 'nowrap',
+              }}
+              title="List View"
+            >☰ List</button>
           </div>
-        ) : (
-          <div className="shop-controls-bar" style={{display: 'flex', alignItems: 'center', gap: 10}}>
 
-            {/* Grid / List pill — fades out when search opens */}
+          {/* Search pill — icon always visible, expands leftward when open */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            background: '#fff',
+            border: `1px solid ${searchOpen ? 'var(--blue)' : 'var(--line)'}`,
+            borderRadius: 12,
+            padding: 3,
+            overflow: 'hidden',
+            transition: 'border-color 0.25s ease, box-shadow 0.3s ease',
+            boxShadow: searchOpen ? '0 4px 24px rgba(36,60,143,0.13)' : 'none',
+            flexShrink: 0,
+          }}>
+            {/* Input — grows in from the left */}
             <div style={{
               display: 'flex',
               alignItems: 'center',
-              background: '#fff',
-              border: '1px solid var(--line)',
-              borderRadius: 12,
-              padding: 3,
+              maxWidth: searchOpen ? 300 : 0,
+              opacity: searchOpen ? 1 : 0,
               overflow: 'hidden',
-              maxWidth: searchOpen ? 0 : 160,
-              opacity: searchOpen ? 0 : 1,
-              transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease',
-              pointerEvents: searchOpen ? 'none' : 'auto',
-              flexShrink: 0,
+              transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease 0.1s',
+              pointerEvents: searchOpen ? 'auto' : 'none',
             }}>
-              <button
-                onClick={() => setViewMode('grid')}
-                style={{
-                  padding: '8px 14px',
-                  background: viewMode === 'grid' ? 'var(--blue)' : 'transparent',
-                  color: viewMode === 'grid' ? '#fff' : 'var(--ink)',
-                  border: 0, borderRadius: 9, cursor: 'pointer',
-                  fontWeight: 700, fontSize: '0.88rem',
-                  transition: 'all 0.2s ease',
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  whiteSpace: 'nowrap',
-                }}
-                title="Grid View"
-              >⊞ Grid</button>
-              <button
-                onClick={() => setViewMode('list')}
-                style={{
-                  padding: '8px 14px',
-                  background: viewMode === 'list' ? 'var(--blue)' : 'transparent',
-                  color: viewMode === 'list' ? '#fff' : 'var(--ink)',
-                  border: 0, borderRadius: 9, cursor: 'pointer',
-                  fontWeight: 700, fontSize: '0.88rem',
-                  transition: 'all 0.2s ease',
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  whiteSpace: 'nowrap',
-                }}
-                title="List View"
-              >☰ List</button>
-            </div>
-
-            {/* Search pill — icon always visible, expands leftward when open */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              background: '#fff',
-              border: `1px solid ${searchOpen ? 'var(--blue)' : 'var(--line)'}`,
-              borderRadius: 12,
-              padding: 3,
-              overflow: 'hidden',
-              transition: 'border-color 0.25s ease, box-shadow 0.3s ease',
-              boxShadow: searchOpen ? '0 4px 24px rgba(36,60,143,0.13)' : 'none',
-              flexShrink: 0,
-            }}>
-              {/* Input — grows in from the left */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                maxWidth: searchOpen ? 300 : 0,
-                opacity: searchOpen ? 1 : 0,
-                overflow: 'hidden',
-                transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease 0.1s',
-                pointerEvents: searchOpen ? 'auto' : 'none',
-              }}>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={e => {
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => {
                     const text = e.target.value.slice(0, 30);
                     setSearchQuery(text);
                   }}
@@ -479,7 +459,6 @@ export default function Shop() {
               Filters ☰
             </button>
           </div>
-        )}
       </div>
 
       {/* Mobile Backdrop Overlay for Filter Drawer */}

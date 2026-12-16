@@ -71,15 +71,15 @@ export default function CartProvider({ children }) {
   }, [items, selectedKeys, mounted]);
 
   const add = (p, qty = 1) => {
-    const cartKey = p.name;
+    const cartKey = p.cartKey || `${p.slug || p.id || p.name}-${p.name}`;
     const imgUrl = p.cover_img || p.images?.[0] || p.image || '';
     const newId = p.slug || p._id || p.id;
     const newKey = cartKey || newId;
 
     set(s => {
-      const existing = s.find(i => i.cartKey === cartKey || i.id === p.id);
+      const existing = s.find(i => i.cartKey === cartKey);
       if (existing && existing.price === p.price) {
-        return s.map(i => (i.cartKey === cartKey || i.id === p.id) ? { ...i, qty: i.qty + qty } : i);
+        return s.map(i => i.cartKey === cartKey ? { ...i, qty: i.qty + qty } : i);
       }
       return [...s, { id: newId, cartKey, slug: p.slug, name: p.name, price: p.price, image: imgUrl, qty }];
     });
@@ -103,7 +103,7 @@ export default function CartProvider({ children }) {
   };
 
   const buyNow = (p, qty = 1) => {
-    const cartKey = p.name;
+    const cartKey = p.cartKey || `${p.slug || p.id || p.name}-${p.name}`;
     const imgUrl = p.cover_img || p.images?.[0] || p.image || '';
     const newItem = {
       id: p.slug || p._id || p.id,
@@ -179,12 +179,52 @@ export default function CartProvider({ children }) {
     setSelectedKeys([]);
   };
 
+  const [config, setConfig] = useState({
+    gen_discount: 30,
+    sale_discount: 70,
+    bulk_discount: 10,
+    review_cashback: 50,
+    sale_title: 'Christmas Special'
+  });
+
+  useEffect(() => {
+    fetch('/api/globalConfigs')
+      .then(r => r.json())
+      .then(d => {
+        if (d) {
+          setConfig({
+            gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
+            sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+            bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
+            review_cashback: d.review_cashback !== undefined ? Number(d.review_cashback) : 50,
+            sale_title: d.sale_title || 'Christmas Special'
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const count = mounted ? items.reduce((a, i) => a + i.qty, 0) : 0;
   const subtotal = mounted ? items.reduce((a, i) => a + i.qty * i.price, 0) : 0;
 
   const selectedItems = mounted ? items.filter(i => selectedKeys.includes(itemKey(i))) : [];
   const selectedCount = selectedItems.reduce((a, i) => a + i.qty, 0);
-  const selectedSubtotal = selectedItems.reduce((a, i) => a + i.qty * i.price, 0);
+  const rawSubtotal = selectedItems.reduce((a, i) => a + i.qty * i.price, 0);
+
+  const bulkDiscountTotal = selectedItems.reduce((acc, i) => {
+    if (i.qty >= 2) {
+      return acc + (i.qty - 1) * config.bulk_discount;
+    }
+    return acc;
+  }, 0);
+
+  const selectedSubtotal = Math.max(0, rawSubtotal - bulkDiscountTotal);
+
+  const everydaySavingsTotal = selectedCount * config.gen_discount;
+  const saleSavingsTotal = selectedCount * config.sale_discount;
+
+  const originalSubtotal = selectedSubtotal + everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
+  const totalSavings = everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
 
   return (
     <C.Provider
@@ -194,6 +234,12 @@ export default function CartProvider({ children }) {
         selectedItems,
         selectedCount,
         selectedSubtotal,
+        originalSubtotal,
+        everydaySavingsTotal,
+        saleSavingsTotal,
+        bulkDiscountTotal,
+        totalSavings,
+        config,
         buyNowItem,
         add,
         buyNow,

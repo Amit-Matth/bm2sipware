@@ -195,6 +195,7 @@ export default function CustomPrint() {
     return false;
   });
   const [added, setAdded] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [submitError, setSubmitError] = useState('');
@@ -378,54 +379,66 @@ export default function CustomPrint() {
 
   const handleAddToCart = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setSubmitError('');
+    setSubmitting(true);
 
-    const authRes = await fetch('/api/users/me');
-    const authData = await authRes.json();
-    if (!authData.user) {
-      saveDraftAndLogin();
-      return;
+    try {
+      const authRes = await fetch('/api/users/me');
+      const authData = await authRes.json();
+      if (!authData.user) {
+        saveDraftAndLogin();
+        setSubmitting(false);
+        return;
+      }
+
+      if (!customerName.trim() || !customerEmail.trim()) {
+        setSubmitError('Please enter your name and email address.');
+        setSubmitting(false);
+        return;
+      }
+
+      if (!imagePreview) {
+        setSubmitError('Please upload your design before submitting.');
+        setSubmitting(false);
+        return;
+      }
+
+      const res = await fetch('/api/custom-orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          product_type: `${selectedProduct.name} (${size})`,
+          design_img_url: activeDesignUrl,
+          name: customerName,
+          email: customerEmail,
+          msg_note: customText,
+          quantity: qty,
+          gift_packaging: giftPackaging,
+          gift_packing_charge: giftPackingCharge,
+          quoted_price: totalPrice,
+        })
+      });
+
+      if (res.status === 401) {
+        saveDraftAndLogin();
+        setSubmitting(false);
+        return;
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not submit your request. Please try again.');
+        setSubmitting(false);
+        return;
+      }
+
+      setAdded(true);
+      try { localStorage.removeItem('customPrintDraft'); } catch {}
+    } catch (err) {
+      setSubmitError('An unexpected error occurred. Please try again.');
+      setSubmitting(false);
     }
-
-    if (!customerName.trim() || !customerEmail.trim()) {
-      setSubmitError('Please enter your name and email address.');
-      return;
-    }
-
-    if (!imagePreview) {
-      setSubmitError('Please upload your design before submitting.');
-      return;
-    }
-
-    const res = await fetch('/api/custom-orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        product_type: `${selectedProduct.name} (${size})`,
-        design_img_url: activeDesignUrl,
-        name: customerName,
-        email: customerEmail,
-        msg_note: customText,
-        quantity: qty,
-        gift_packaging: giftPackaging,
-        gift_packing_charge: giftPackingCharge,
-        quoted_price: totalPrice,
-      })
-    });
-
-    if (res.status === 401) {
-      saveDraftAndLogin();
-      return;
-    }
-
-    const data = await res.json();
-    if (!res.ok) {
-      setSubmitError(data.error || 'Could not submit your request. Please try again.');
-      return;
-    }
-
-    setAdded(true);
-    try { localStorage.removeItem('customPrintDraft'); } catch {}
   };
 
   if (authLoading) {
@@ -485,13 +498,9 @@ export default function CustomPrint() {
             {uploading && (
               <div className="cs-stage-overlay">
                 <div style={{ textAlign: 'center' }}>
-                  Processing on ImageKit.io...
+                  Uploading design...
                 </div>
               </div>
-            )}
-
-            {imagePreview && !uploading && (
-              <span className="cs-loaded">✓ Your design is loaded</span>
             )}
           </div>
 
@@ -599,68 +608,7 @@ export default function CustomPrint() {
               </span>
             </label>
 
-            {imagePreview && (
-              <div className="cs-adjust">
-                <div className="cs-adjust-head">
-                  <strong>Adjust your design</strong>
-                  <span>Updates in the preview instantly</span>
-                </div>
 
-                <div className="cs-adjust-grid">
-                  <div>
-                    <span className="cs-sub-label">Rotate</span>
-                    <div className="cs-seg">
-                      {[0, 90, 180, 270].map(r => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setRotation(r)}
-                          className={`cs-seg-btn ${rotation === r ? 'is-active' : ''}`}
-                        >
-                          {r}°
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="cs-sub-label">Fit</span>
-                    <div className="cs-seg">
-                      <button
-                        type="button"
-                        onClick={() => setFitMode('pad_resize')}
-                        className={`cs-seg-btn ${fitMode === 'pad_resize' ? 'is-active' : ''}`}
-                      >
-                        Fit &amp; pad
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFitMode('crop')}
-                        className={`cs-seg-btn ${fitMode === 'crop' ? 'is-active' : ''}`}
-                      >
-                        Fill / crop
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="cs-span-2">
-                    <label className="cs-sub-label" htmlFor="cs-filter">Filter</label>
-                    <select
-                      id="cs-filter"
-                      value={filterEffect}
-                      onChange={e => setFilterEffect(e.target.value)}
-                      className="cs-input"
-                    >
-                      <option value="normal">Normal (original colors)</option>
-                      <option value="grayscale">Black &amp; white</option>
-                      <option value="sepia">Vintage sepia</option>
-                      <option value="contrast">High contrast</option>
-                      <option value="sharpen">HD sharpen</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="cs-sec">
@@ -728,10 +676,11 @@ export default function CustomPrint() {
           ) : (
             <>
               <button
+                type="submit"
                 className="btn cs-submit"
-                disabled={uploading || authLoading}
+                disabled={submitting || uploading || authLoading}
               >
-                Submit request
+                {submitting ? 'Submitting...' : 'Submit request'}
               </button>
               <p className="cs-fineprint">
                 Nothing is charged yet. We'll contact you with a preview first.
@@ -1566,7 +1515,6 @@ export default function CustomPrint() {
           user-select: none;
           box-shadow: none;
           caret-color: transparent;
-          pointer-events: none;
         }
 
         .cs-input:disabled:focus,

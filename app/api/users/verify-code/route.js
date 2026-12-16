@@ -18,6 +18,7 @@ export async function POST(req) {
 
     const codesCol = await col('verificationCodes');
     const record = await codesCol.findOne({ email: cleanEmail, purpose: safePurpose });
+    console.log(`[BM2 Sipware Debug] Verifying code for ${cleanEmail} (${safePurpose}). Entered: "${cleanCode}", Stored: "${record?.code}"`);
 
     if (!record) {
       return NextResponse.json({ error: 'No active verification code found. Please request a new code.' }, { status: 400 });
@@ -25,7 +26,7 @@ export async function POST(req) {
 
     if (!record.expires_at_ms || Date.now() > record.expires_at_ms) {
       await codesCol.deleteOne({ _id: record._id });
-      return NextResponse.json({ error: 'Verification code has expired. Please request a new code.' }, { status: 400 });
+      return NextResponse.json({ error: 'Your verification code has expired. Please request a new one.' }, { status: 400 });
     }
 
     if ((record.attempts || 0) >= MAX_ATTEMPTS) {
@@ -44,7 +45,7 @@ export async function POST(req) {
       }
       await codesCol.updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
       return NextResponse.json(
-        { error: `Invalid verification code. ${MAX_ATTEMPTS - nextAttempts} attempt(s) remaining.` },
+        { error: 'Invalid verification code. Please try again.' },
         { status: 400 }
       );
     }

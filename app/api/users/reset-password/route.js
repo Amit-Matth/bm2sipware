@@ -20,8 +20,8 @@ export async function POST(req) {
     if (!cleanEmail || !newPassword || !verificationToken) {
       return NextResponse.json({ error: 'Email, verification token, and new password are required.' }, { status: 400 });
     }
-    if (String(newPassword).length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters long.' }, { status: 400 });
+    if (String(newPassword).length < 8) {
+      return NextResponse.json({ error: 'Password must be at least 8 characters long.' }, { status: 400 });
     }
 
     const proof = verifyVerificationProof(verificationToken, cleanEmail, 'reset');

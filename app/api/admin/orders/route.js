@@ -39,7 +39,18 @@ export async function PATCH(req) {
 
   const updated = { ...existing, ...patch };
 
-  if (status === 'shipped') {
+  if (status === 'processing' && existing.status !== 'processing') {
+    const processingHtml = `
+      <div style="font-family:sans-serif;padding:24px;color:#111;max-width:600px;margin:0 auto;background:#f8fafc;border-radius:16px;">
+        <h2 style="color:#2563eb;">Your Order is Now Processing &amp; Printing! 🎨</h2>
+        <p>Hi ${updated.customer?.name || 'Customer'},</p>
+        <p>Great news! Your order <b>#${updated.id || updated.number}</b> is now confirmed and actively processing in production.</p>
+        <p>Your item is being prepared with care and will be dispatched shortly.</p>
+        <a href="${siteUrl()}/order/${updated.id}" style="display:inline-block;padding:12px 24px;background:#2563eb;color:#fff;border-radius:99px;text-decoration:none;font-weight:bold;margin-top:12px;">Track Your Order Status</a>
+      </div>
+    `;
+    sendMail(updated.email, `Your Order #${updated.id} is Now Processing - BM2 Sipware`, processingHtml).catch(() => {});
+  } else if (status === 'shipped') {
     const mail = shippingUpdateMail(updated);
     const mailRes = await sendMail(updated.email, mail.subject, mail.html, { text: mail.text });
     await orders.updateOne(
