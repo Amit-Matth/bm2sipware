@@ -79,7 +79,7 @@ function pick(text) {
 }
 
 export default function ProductHighlights({items = [], title = 'Product Highlights'}) {
-  const list = items.filter(Boolean);
+  const list = items.filter(Boolean).filter(s => String(s).trim().toLowerCase() !== 'durable');
   if (!list.length) return null;
 
   return (

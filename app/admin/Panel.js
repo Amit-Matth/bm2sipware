@@ -35,8 +35,8 @@ const PRODUCT_HIGHLIGHTS_MAP = {
   'Black Ceramic Mug': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality',
   'White Enamel Mug': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print',
   'Aluminium Sipper Bottle': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly',
-  'Steel Bottle': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable',
-  'Stainless Steel Bottle': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable'
+  'Steel Bottle': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel',
+  'Stainless Steel Bottle': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel'
 };
 
 const NICHE_METRICS = [
@@ -616,7 +616,7 @@ export default function Panel() {
     }
     if (querySubTab === 'custom') {
       return customOrders.filter(co =>
-        !s || (co.name || '').toLowerCase().includes(s) || (co.email || '').toLowerCase().includes(s) || (co.notes || co.details || '').toLowerCase().includes(s)
+        !s || (co.name || '').toLowerCase().includes(s) || (co.email || '').toLowerCase().includes(s) || (co.notes || co.details || co.msg_note || '').toLowerCase().includes(s)
       );
     }
     return ratingReviews.filter(rr =>
@@ -1436,7 +1436,7 @@ export default function Panel() {
                 {currentQueryData().map((item, idx) => {
                   const name = item.name || item.user || item.customer_name || 'Anonymous';
                   const email = item.email || 'No email';
-                  const snippet = item.message || item.query || item.notes || item.comment || item.review || 'No content message provided';
+                  const snippet = item.msg_note || item.message || item.query || item.notes || item.comment || item.review || 'No content message provided';
                   const date = item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Recent';
 
                   return (
@@ -1749,77 +1749,15 @@ export default function Panel() {
                       >
                         ✉️ Send Design Proof &amp; Previews to Customer
                       </button>
-
-                      <div style={{ display: 'grid', gap: 10, marginTop: 10, paddingTop: 10, borderTop: '1px solid #e2e8f0' }}>
-                        <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <span>Fulfillment &amp; Qikink Reference</span>
-                          {activeInspectorItem.qikink_order_id && (
-                            <span style={{ fontSize: '0.74rem', color: '#16a34a', background: '#f0fdf4', padding: '2px 8px', borderRadius: 6, border: '1px solid #bbf7d0' }}>
-                              Ref: {activeInspectorItem.qikink_order_id}
-                            </span>
-                          )}
-                        </label>
-
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await api('/api/admin/forward-qikink', 'POST', {
-                              orderId: activeInspectorItem._id || activeInspectorItem.id
-                            });
-                            if (res.success) {
-                              notify('Order successfully pushed to Qikink API!');
-                              setActiveInspectorItem({ ...activeInspectorItem, status: 'processing', qikink_status: 'sent' });
-                              load();
-                            } else {
-                              notify(res.error || 'Failed to push to Qikink', 'error');
-                            }
-                          }}
-                          style={{ textAlign: 'center', justifyContent: 'center', padding: '10px', background: '#2563eb', color: '#fff', border: 0, borderRadius: 10, fontWeight: 800, cursor: 'pointer' }}
-                        >
-                          🚀 Push to Qikink Automatically via API
-                        </button>
-
-                        <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                          <input
-                            className="adm-input-modern"
-                            value={manualQikinkId}
-                            onChange={e => setManualQikinkId(e.target.value)}
-                            placeholder="Enter or update Qikink Order ID / Ref..."
-                            style={{ fontSize: '0.84rem', flex: 1 }}
-                          />
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              if (!manualQikinkId.trim()) {
-                                notify('Please enter a Qikink Order ID', 'error');
-                                return;
-                              }
-                              const res = await api('/api/custom-orders', 'PATCH', {
-                                orderId: activeInspectorItem._id || activeInspectorItem.id,
-                                status: 'processing',
-                                qikink_order_id: manualQikinkId.trim()
-                              });
-                              if (res.success) {
-                                notify('Qikink Order ID / Reference saved & marked as Processing!');
-                                setActiveInspectorItem({ ...activeInspectorItem, status: 'processing', qikink_order_id: manualQikinkId.trim(), qikink_status: 'sent' });
-                                load();
-                              } else {
-                                notify(res.error || 'Failed to save Qikink Order ID', 'error');
-                              }
-                            }}
-                            style={{ padding: '8px 14px', background: '#16a34a', color: '#fff', border: 0, borderRadius: 10, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', fontSize: '0.8rem' }}
-                          >
-                            Save ID &amp; Mark Processing
-                          </button>
-                        </div>
-                      </div>
                     </div>
                   )}
 
                   <div>
-                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{querySubTab === 'reviews' ? 'Review Message' : 'Detailed Message'}</label>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+                      {querySubTab === 'custom' ? 'Customer Note / Instructions' : querySubTab === 'reviews' ? 'Review Message' : 'Detailed Message'}
+                    </label>
                     <div style={{ marginTop: 6, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0', lineHeight: 1.6, fontSize: '0.92rem', color: '#334155' }}>
-                      {activeInspectorItem.message || activeInspectorItem.notes || activeInspectorItem.comment || activeInspectorItem.details || 'No additional note provided.'}
+                      {activeInspectorItem.msg_note || activeInspectorItem.message || activeInspectorItem.notes || activeInspectorItem.comment || activeInspectorItem.details || 'No additional note provided.'}
                     </div>
                   </div>
 
@@ -2142,6 +2080,9 @@ export default function Panel() {
                         <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>{item.title || item.name || 'Product'}</div>
                           <div style={{ fontSize: '0.82rem', color: '#64748b' }}>Qty: {item.quantity || 1} · {inr(item.price || selectedOrder.total)}</div>
+                          <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 3 }}>
+                            SKU: <code style={{ background: '#e2e8f0', padding: '1px 6px', borderRadius: 4, fontWeight: 700, color: '#0f172a' }}>{item.qikink_sku || item.sku || 'N/A'}</code>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -2157,7 +2098,13 @@ export default function Panel() {
               <div style={{ background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0' }}>
                 <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b' }}>Qikink Fulfillment Status</div>
                 <div style={{ fontSize: '0.92rem', fontWeight: 700, marginTop: 4, color: selectedOrder.qikink_status === 'sent' ? '#16a34a' : '#dc2626' }}>
-                  {selectedOrder.qikink_status?.startsWith('failed') ? 'Pending Manual Creation' : (selectedOrder.qikink_status || 'Not Sent')}
+                  {selectedOrder.qikink_status?.startsWith('failed') ? (
+                    <span style={{ color: '#dc2626', wordBreak: 'break-all', fontSize: '0.85rem', fontWeight: 700 }}>
+                      {selectedOrder.qikink_status}
+                    </span>
+                  ) : (
+                    selectedOrder.qikink_status || 'Not Sent'
+                  )}
                 </div>
                 {selectedOrder.tracking_url && (
                   <a href={selectedOrder.tracking_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 8, fontSize: '0.85rem', fontWeight: 700, color: '#2563eb', textDecoration: 'none' }}>

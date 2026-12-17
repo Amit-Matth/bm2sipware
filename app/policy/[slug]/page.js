@@ -173,8 +173,7 @@ export default function Policy({params}){
 .rp-hero::after{content:"";position:absolute;right:-90px;bottom:-110px;width:380px;height:380px;border-radius:50%;border:2px solid rgba(255,255,255,.18);box-shadow:0 0 0 38px rgba(255,255,255,.05),0 0 0 80px rgba(255,255,255,.03)}
 .rp-mark{position:absolute;right:48px;top:36px;opacity:.12;transform:rotate(8deg);pointer-events:none}
 .rp-hero h1{position:relative;z-index:1;font-size:clamp(2.6rem,6vw,4.8rem);font-weight:800;letter-spacing:-.045em;line-height:1.02;color:#fff;margin:0 0 24px}
-.rp-date{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
-.rp-date b{color:#fff;font-size:.9rem;font-weight:700;line-height:1}
+.rp-date{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;margin-top:16px;padding:8px 22px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);color:#fff;font-size:.88rem;font-weight:700;white-space:nowrap;width:fit-content;max-width:100%;box-sizing:border-box}
 
 /* ---------- main layout ---------- */
 .rp-main{display:grid;gap:26px;margin-top:32px;min-width:0}
@@ -298,7 +297,7 @@ export default function Policy({params}){
         <div className="rp-hero rp-in">
           <div className="rp-mark" aria-hidden="true"><IconPackage size={300} color="#fff" /></div>
           <h1>Refund &amp; Return <span className="grad">Policy<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
-          <p className="rp-date"><b>Last Updated: November 11, 2026</b></p>
+          <div className="rp-date">Last Updated: November 11, 2026</div>
         </div>
 
         <div className="rp-main">
@@ -1315,7 +1314,7 @@ export default function Policy({params}){
           <div className="pv-side">
             <div className="pv-top">
               <h1>Privacy <span className="grad">Policy<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
-              <p className="pv-date"><b>Last Updated: November 11, 2026</b></p>
+              <div className="pv-date">Last Updated: November 11, 2026</div>
               <div className="pv-shield" aria-hidden="true">
                 <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="#fff"></path>
@@ -1466,8 +1465,7 @@ export default function Policy({params}){
 .tm-hero::after{content:"";position:absolute;right:-90px;bottom:-110px;width:380px;height:380px;border-radius:50%;border:2px solid rgba(255,255,255,.18);box-shadow:0 0 0 38px rgba(255,255,255,.05),0 0 0 80px rgba(255,255,255,.03)}
 .tm-mark{position:absolute;right:48px;top:36px;opacity:.12;transform:rotate(8deg);pointer-events:none}
 .tm-hero h1{position:relative;z-index:1;font-size:clamp(2.6rem,6vw,4.8rem);font-weight:800;letter-spacing:-.045em;line-height:1.02;color:#fff;margin:0 0 24px}
-.tm-date{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:8px 18px;border-radius:99px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(6px)}
-.tm-date b{color:#fff;font-size:.9rem;font-weight:700;line-height:1}
+.tm-date{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;margin-top:16px;padding:8px 22px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);color:#fff;font-size:.88rem;font-weight:700;white-space:nowrap;width:fit-content;max-width:100%;box-sizing:border-box}
 @keyframes tmIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 
 /* clause rows */
@@ -1518,7 +1516,7 @@ export default function Policy({params}){
         <div className="tm-hero">
           <div className="tm-mark" aria-hidden="true"><IconClipboard size={300} color="#fff" /></div>
           <h1>Terms of <span className="grad">Service<svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none"><path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/></svg></span></h1>
-          <p className="tm-date"><b>Last Updated: November 11, 2026</b></p>
+          <div className="tm-date">Last Updated: November 11, 2026</div>
         </div>
 
         <Row icon={<IconClipboard size={24} color="var(--blue)" />} num="1." title="Introduction & Acceptance">

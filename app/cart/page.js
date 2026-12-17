@@ -807,9 +807,11 @@ export default function Cart() {
     items,
     setQty,
     count,
+    itemCount,
     selectedKeys,
     selectedItems,
     selectedCount,
+    selectedItemCount,
     selectedSubtotal,
     originalSubtotal,
     everydaySavingsTotal,
@@ -921,7 +923,7 @@ export default function Cart() {
           <p className="ct-subtitle">Review your items before proceeding to checkout</p>
         </div>
         <span className="ct-count">
-          {count} {count === 1 ? 'ITEM' : 'ITEMS'}
+          {itemCount} {itemCount === 1 ? 'ITEM' : 'ITEMS'}
         </span>
       </div>
 
@@ -1009,7 +1011,7 @@ export default function Cart() {
                 <div className="ct-ico">
                   <IconClipboard size={18} color="var(--blue)" />
                 </div>
-                <h2 className="ct-sec-title">Order Summary ({selectedCount})</h2>
+                <h2 className="ct-sec-title">Order Summary ({selectedItemCount})</h2>
               </div>
 
               {selectedItems.length === 0 ? (
@@ -1019,7 +1021,7 @@ export default function Cart() {
               ) : (
                 <div style={{display: 'grid', gap: 8, fontSize: '0.9rem', color: 'var(--ink)'}}>
                   <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                    <span style={{color: 'var(--mute)'}}>Selected Items ({selectedCount}):</span>
+                    <span style={{color: 'var(--mute)'}}>Selected Items ({selectedItemCount} item{selectedItemCount === 1 ? '' : 's'}, {selectedCount} units):</span>
                     <span style={{fontWeight: 700}}>{inr(selectedSubtotal)}</span>
                   </div>
                 </div>

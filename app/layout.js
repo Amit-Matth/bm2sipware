@@ -3,8 +3,8 @@ import CartProvider from '@/components/CartProvider';
 import ClientLayout from '@/components/ClientLayout';
 
 export const metadata = {
-  title: 'BM2 Sipware | Original art mugs',
-  description: 'Original mug designs, printed on demand and delivered across India.',
+  title: 'BM2 Sipware | A New Era of Gifting',
+  description: 'A New Era of Gifting — Premium original art mugs, insulated bottles, and custom print drinkware delivered across India.',
   icons: {
     icon: [
       { url: '/favicon.png', sizes: 'any', type: 'image/png' },

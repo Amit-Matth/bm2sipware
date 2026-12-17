@@ -94,7 +94,7 @@ function IconSparkles({ size = 18, color = 'currentColor' }) {
 
 export default function Header() {
   const pathname = usePathname();
-  const { count, cartBump } = useCart();
+  const { count, itemCount, cartBump } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Close mobile drawer when route changes
@@ -138,9 +138,12 @@ export default function Header() {
           background: 'rgba(246, 246, 243, 0.95)',
           backdropFilter: 'blur(12px)',
           borderBottom: '1px solid var(--line)',
-          position: 'sticky',
+          position: 'fixed',
           top: 0,
-          zIndex: 50
+          left: 0,
+          right: 0,
+          width: '100%',
+          zIndex: 9999
         }}
       >
         <div className="wrap hdr-in" style={{ height: 68, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
@@ -250,7 +253,7 @@ export default function Header() {
                 transition: 'transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)',
                 minWidth: 'auto'
               }}>
-                {count}
+                {itemCount}
               </b>
             </Link>
 
@@ -415,7 +418,7 @@ export default function Header() {
             }}
           >
             <IconShoppingCart size={18} color="#fff" />
-            <span>View Shopping Cart ({count})</span>
+            <span>View Shopping Cart ({itemCount})</span>
           </Link>
           <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--mute)', marginTop: 4 }}>
             Original art mugs &amp; bottles shipped across India

@@ -45,9 +45,67 @@ export const Img = ({src, alt, fallback, ...p}) => {
   );
 };
 
+function buildCircleBackground(img, inset = 0.04) {
+  try {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+
+    const strip = Math.max(3, Math.round(w * 0.012));
+    const margin = Math.max(1, Math.round(w * 0.006));
+    const left = ctx.getImageData(margin, 0, strip, h).data;
+    const right = ctx.getImageData(w - margin - strip, 0, strip, h).data;
+
+    const rowColor = (data, y) => {
+      const win = Math.max(2, Math.round(h * 0.01));
+      let r = 0, g = 0, b = 0, a = 0, n = 0;
+      for (let yy = Math.max(0, y - win); yy <= Math.min(h - 1, y + win); yy++) {
+        for (let x = 0; x < strip; x++) {
+          const i = (yy * strip + x) * 4;
+          r += data[i]; g += data[i + 1]; b += data[i + 2]; a += data[i + 3];
+          n++;
+        }
+      }
+      return { r: r / n, g: g / n, b: b / n, a: a / n };
+    };
+
+    const rows = 96;
+    const out = document.createElement('canvas');
+    out.width = 32;
+    out.height = rows;
+    const octx = out.getContext('2d');
+
+    for (let row = 0; row < rows; row++) {
+      const cy = (row + 0.5) / rows;
+      const t = Math.min(1, Math.max(0, (cy - inset) / (1 - inset * 2)));
+      const sy = Math.round(t * (h - 1));
+      const l = rowColor(left, sy);
+      const r = rowColor(right, sy);
+      if (l.a < 200 || r.a < 200) return null;
+
+      const grad = octx.createLinearGradient(0, 0, out.width, 0);
+      grad.addColorStop(0, `rgb(${Math.round(l.r)}, ${Math.round(l.g)}, ${Math.round(l.b)})`);
+      grad.addColorStop(1, `rgb(${Math.round(r.r)}, ${Math.round(r.g)}, ${Math.round(r.b)})`);
+      octx.fillStyle = grad;
+      octx.fillRect(0, row, out.width, 1);
+    }
+
+    return `url(${out.toDataURL('image/png')}) center / 100% 100% no-repeat`;
+  } catch (error) {
+    return null;
+  }
+}
+
 export default function ProductCard({p}){
   if(!p)return null;
   const [hovered, setHovered] = useState(false);
+  const [dynamicBg, setDynamicBg] = useState(null);
 
   const title = p.title || p.name || 'Mug';
   const originalPrice = p.original_price || p.price || 0;
@@ -67,8 +125,13 @@ export default function ProductCard({p}){
     ? (dimensionsImg || designImg || defaultImg)
     : (designImg || defaultImg);
 
+  const currentImg = (hovered && hoverImg) ? hoverImg : defaultImg;
+  const isDimensionActive = hovered && hoverImg === dimensionsImg;
+
   const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
   const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
+
+  const bgStyle = dynamicBg || (isDimensionActive ? '#dcdcdc' : '#fff');
 
   return (
     <article
@@ -97,19 +160,34 @@ export default function ProductCard({p}){
     >
       <div style={{display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between'}}>
         {/* Edge-to-edge Top Image */}
-        <div className="cimg" style={{position: 'relative', width: '100%', aspectRatio: '1', background: '#fff', overflow: 'hidden'}}>
+        <div
+          className="cimg"
+          style={{
+            position: 'relative',
+            width: '100%',
+            aspectRatio: '1',
+            background: bgStyle,
+            overflow: 'hidden'
+          }}
+        >
           <Link
             href={`/product/${p.slug||'#'}`}
             style={{display: 'block', width: '100%', height: '100%', position: 'relative'}}
           >
             <Img
-              src={(hovered && hoverImg) ? hoverImg : defaultImg}
+              src={currentImg}
               alt={title}
+              crossOrigin="anonymous"
+              onLoad={(e) => {
+                const bg = buildCircleBackground(e.currentTarget);
+                if (bg) setDynamicBg(bg);
+              }}
               style={{
                 width: '100%',
                 height: '100%',
-                objectFit: 'cover',
-                background: '#fff',
+                objectFit: isDimensionActive ? 'contain' : 'cover',
+                padding: isDimensionActive ? '4px' : '0px',
+                background: bgStyle,
                 transition: 'opacity 0.2s ease, transform 0.4s ease'
               }}
             />

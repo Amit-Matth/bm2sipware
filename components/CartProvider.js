@@ -188,27 +188,49 @@ export default function CartProvider({ children }) {
   });
 
   useEffect(() => {
-    fetch('/api/globalConfigs')
-      .then(r => r.json())
-      .then(d => {
-        if (d) {
-          setConfig({
-            gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
-            sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
-            bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
-            review_cashback: d.review_cashback !== undefined ? Number(d.review_cashback) : 50,
-            sale_title: d.sale_title || 'Christmas Special'
-          });
-        }
-      })
-      .catch(() => {});
+    const fetchConfig = () => {
+      fetch('/api/globalConfigs', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(d => {
+          if (d) {
+            const newGen = d.gen_discount !== undefined ? Number(d.gen_discount) : 30;
+            const newSale = d.sale_discount !== undefined ? Number(d.sale_discount) : 70;
+            const newBulk = d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10;
+            const newTitle = d.sale_title || 'Christmas Special';
+
+            setConfig(prev => {
+              if (prev.gen_discount !== newGen || prev.sale_discount !== newSale || prev.bulk_discount !== newBulk || prev.sale_title !== newTitle) {
+                window.dispatchEvent(new CustomEvent('bm2-show-syncing'));
+              }
+              return {
+                gen_discount: newGen,
+                sale_discount: newSale,
+                bulk_discount: newBulk,
+                review_cashback: d.review_cashback !== undefined ? Number(d.review_cashback) : 50,
+                sale_title: newTitle
+              };
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchConfig();
+    const interval = setInterval(fetchConfig, 8000);
+    window.addEventListener('bm2-sync-refresh', fetchConfig);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('bm2-sync-refresh', fetchConfig);
+    };
   }, []);
 
   const count = mounted ? items.reduce((a, i) => a + i.qty, 0) : 0;
+  const itemCount = mounted ? items.length : 0;
   const subtotal = mounted ? items.reduce((a, i) => a + i.qty * i.price, 0) : 0;
 
   const selectedItems = mounted ? items.filter(i => selectedKeys.includes(itemKey(i))) : [];
   const selectedCount = selectedItems.reduce((a, i) => a + i.qty, 0);
+  const selectedItemCount = selectedItems.length;
   const rawSubtotal = selectedItems.reduce((a, i) => a + i.qty * i.price, 0);
 
   const bulkDiscountTotal = selectedItems.reduce((acc, i) => {
@@ -251,6 +273,8 @@ export default function CartProvider({ children }) {
         removeItemsByKey,
         clear,
         count,
+        itemCount,
+        selectedItemCount,
         subtotal,
         cartBump
       }}

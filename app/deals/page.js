@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Loading from '@/app/loading';
 
 export default function DealsPage() {
   const [config, setConfig] = useState({
@@ -13,21 +14,35 @@ export default function DealsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/globalConfigs')
-      .then(r => r.json())
-      .then(data => {
-        if (data) {
-          setConfig({
-            gen_discount: data.gen_discount ?? 30,
-            sale_discount: data.sale_discount ?? 70,
-            bulk_discount: data.bulk_discount ?? 10,
-            sale_title: data.sale_title || 'Christmas Special'
-          });
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    const fetchConfig = () => {
+      fetch('/api/globalConfigs', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(data => {
+          if (data) {
+            setConfig({
+              gen_discount: data.gen_discount ?? 30,
+              sale_discount: data.sale_discount ?? 70,
+              bulk_discount: data.bulk_discount ?? 10,
+              sale_title: data.sale_title || 'Christmas Special'
+            });
+          }
+          setLoading(false);
+        })
+        .catch(() => setLoading(false));
+    };
+
+    fetchConfig();
+    const interval = setInterval(fetchConfig, 8000);
+    window.addEventListener('bm2-sync-refresh', fetchConfig);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('bm2-sync-refresh', fetchConfig);
+    };
   }, []);
+
+  if (loading) {
+    return <Loading />;
+  }
 
   const OFFERS = [
     {

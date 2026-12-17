@@ -2,11 +2,33 @@ import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/admin';
 import { col, list, one, now } from '@/lib/db';
 import { fulfil } from '@/lib/fulfil';
-import { sendMail, shippingUpdateMail, deliveryMail, refundMail } from '@/lib/mail';
+import { sendMail, shippingUpdateMail, deliveryMail, refundMail, processingMail, orderStatusUpdateMail } from '@/lib/mail';
 
 export async function GET() {
   if (!isAdmin()) return NextResponse.json({}, { status: 401 });
-  return NextResponse.json(await list('orders', {}, { created_at: -1 }, 200));
+  const ordersList = await list('orders', {}, { created_at: -1 }, 200);
+  try {
+    const productsCol = await col('products');
+    const allProducts = await productsCol.find({}).toArray();
+    const syncedOrders = ordersList.map(o => {
+      if (!Array.isArray(o.items)) return o;
+      const items = o.items.map(i => {
+        const p = allProducts.find(x =>
+          (i.id && (String(x._id) === String(i.id) || String(x.id) === String(i.id))) ||
+          (i.slug && x.slug === i.slug) ||
+          (i.name && (x.title === i.name || x.name === i.name))
+        );
+        if (p && p.qikink_sku) {
+          return { ...i, qikink_sku: p.qikink_sku };
+        }
+        return i;
+      });
+      return { ...o, items };
+    });
+    return NextResponse.json(syncedOrders);
+  } catch {
+    return NextResponse.json(ordersList);
+  }
 }
 
 export async function PATCH(req) {
@@ -38,47 +60,49 @@ export async function PATCH(req) {
   }
 
   const updated = { ...existing, ...patch };
+  const latestOrder = await one('orders', { id }) || updated;
 
-  if (status === 'processing' && existing.status !== 'processing') {
-    const processingHtml = `
-      <div style="font-family:sans-serif;padding:24px;color:#111;max-width:600px;margin:0 auto;background:#f8fafc;border-radius:16px;">
-        <h2 style="color:#2563eb;">Your Order is Now Processing &amp; Printing! 🎨</h2>
-        <p>Hi ${updated.customer?.name || 'Customer'},</p>
-        <p>Great news! Your order <b>#${updated.id || updated.number}</b> is now confirmed and actively processing in production.</p>
-        <p>Your item is being prepared with care and will be dispatched shortly.</p>
-        <a href="${siteUrl()}/order/${updated.id}" style="display:inline-block;padding:12px 24px;background:#2563eb;color:#fff;border-radius:99px;text-decoration:none;font-weight:bold;margin-top:12px;">Track Your Order Status</a>
-      </div>
-    `;
-    sendMail(updated.email, `Your Order #${updated.id} is Now Processing - BM2 Sipware`, processingHtml).catch(() => {});
-  } else if (status === 'shipped') {
-    const mail = shippingUpdateMail(updated);
-    const mailRes = await sendMail(updated.email, mail.subject, mail.html, { text: mail.text });
-    await orders.updateOne(
-      { id },
-      {
-        $set: {
-          shipping_email_sent: mailRes.ok,
-          email_status: mailRes.ok ? (mailRes.fallbackUsed ? 'sent_fallback' : 'sent') : 'failed',
-        },
+  if (status && status !== existing.status && latestOrder.email) {
+    if (status === 'processing' && !latestOrder.processing_email_sent) {
+      const pMail = processingMail(latestOrder, latestOrder.qikink_order_id);
+      const mailRes = await sendMail(latestOrder.email, pMail.subject, pMail.html, { text: pMail.text });
+      if (mailRes.ok) {
+        await orders.updateOne({ id }, { $set: { processing_email_sent: true } });
       }
-    );
-  } else if (status === 'delivered' && !existing.delivery_email_sent) {
-    const mail = deliveryMail(updated);
-    const mailRes = await sendMail(updated.email, mail.subject, mail.html, { text: mail.text });
-    await orders.updateOne(
-      { id },
-      {
-        $set: {
-          delivery_email_sent: mailRes.ok,
-          email_status: mailRes.ok ? (mailRes.fallbackUsed ? 'sent_fallback' : 'sent') : 'failed',
-        },
-      }
-    );
+    } else if (status === 'shipped') {
+      const mail = shippingUpdateMail(latestOrder);
+      const mailRes = await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });
+      await orders.updateOne(
+        { id },
+        {
+          $set: {
+            shipping_email_sent: mailRes.ok,
+            email_status: mailRes.ok ? (mailRes.fallbackUsed ? 'sent_fallback' : 'sent') : 'failed',
+          },
+        }
+      );
+    } else if (status === 'delivered' && !latestOrder.delivery_email_sent) {
+      const mail = deliveryMail(latestOrder);
+      const mailRes = await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });
+      await orders.updateOne(
+        { id },
+        {
+          $set: {
+            delivery_email_sent: mailRes.ok,
+            email_status: mailRes.ok ? (mailRes.fallbackUsed ? 'sent_fallback' : 'sent') : 'failed',
+          },
+        }
+      );
+    } else {
+      // Any other status change (e.g. 'placed', 'cancelled', etc.) sends status update email
+      const mail = orderStatusUpdateMail(latestOrder, status);
+      await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });
+    }
   }
 
   if (refunded && !existing.refund_email_sent) {
-    const mail = refundMail(updated, updated.total);
-    const mailRes = await sendMail(updated.email, mail.subject, mail.html, { text: mail.text });
+    const mail = refundMail(latestOrder, latestOrder.total);
+    const mailRes = await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });
     await orders.updateOne(
       { id },
       {

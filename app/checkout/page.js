@@ -28,17 +28,79 @@ const INDIAN_STATES = [
   'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry'
 ];
 
-// Predefined list of popular Indian Cities
-const POPULAR_CITIES = [
-  'Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Ahmedabad', 'Chennai', 'Kolkata',
-  'Surat', 'Pune', 'Jaipur', 'Lucknow', 'Kanpur', 'Nagpur', 'Indore', 'Thane',
-  'Bhopal', 'Visakhapatnam', 'Patna', 'Vadodara', 'Ghaziabad', 'Ludhiana', 'Agra',
-  'Nashik', 'Faridabad', 'Meerut', 'Rajkot', 'Varanasi', 'Srinagar', 'Aurangabad',
-  'Dhanbad', 'Amritsar', 'Navi Mumbai', 'Allahabad (Prayagraj)', 'Ranchi', 'Howrah',
-  'Coimbatore', 'Jabalpur', 'Gwalior', 'Vijayawada', 'Jodhpur', 'Madurai', 'Raipur',
-  'Kota', 'Guwahati', 'Chandigarh', 'Solapur', 'Hubballi-Dharwad', 'Bareilly',
-  'Moradabad', 'Mysuru', 'Gurugram', 'Noida', 'Dehradun', 'Shimla', 'Kochi'
-];
+// Predefined list of popular Indian Cities (including Bhiwani and major cities/districts across all Indian States & UTs)
+const POPULAR_CITIES = Array.from(new Set([
+  // Major Metros & Tier 1
+  'Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Ahmedabad', 'Chennai', 'Kolkata', 'Surat', 'Pune',
+  // Haryana (including Bhiwani and all major cities/districts)
+  'Bhiwani', 'Gurugram', 'Faridabad', 'Panipat', 'Ambala', 'Yamunanagar', 'Rohtak', 'Hisar', 'Karnal',
+  'Sonipat', 'Panchkula', 'Sirsa', 'Bahadurgarh', 'Jind', 'Thanesar', 'Kaithal', 'Rewari', 'Palwal',
+  'Narnaul', 'Fatehabad', 'Ganaur', 'Tosham', 'Loharu', 'Charkhi Dadri', 'Nuh', 'Hodal', 'Tohana',
+  // Delhi NCR & Surrounding
+  'Noida', 'Greater Noida', 'Ghaziabad', 'Meerut', 'Agra', 'Aligarh', 'Mathura',
+  'Saharanpur', 'Moradabad', 'Muzaffarnagar', 'Bulandshahr', 'Hapur', 'Bijnor', 'Rampur', 'Shahjahanpur',
+  // Rajasthan
+  'Jaipur', 'Jodhpur', 'Udaipur', 'Kota', 'Ajmer', 'Bikaner', 'Alwar', 'Bhilwara', 'Sikar', 'Pali',
+  'Bharatpur', 'Ganganagar', 'Kishangarh', 'Baran', 'Dhaulpur', 'Tonk', 'Beawar', 'Hanumangarh',
+  // Uttar Pradesh
+  'Lucknow', 'Kanpur', 'Varanasi', 'Prayagraj (Allahabad)', 'Bareilly', 'Gorakhpur', 'Ayodhya (Faizabad)',
+  'Jhansi', 'Firozabad', 'Loni', 'Etawah', 'Mirzapur', 'Sambhal', 'Amroha', 'Hardoi', 'Fatehpur',
+  'Raebareli', 'Orai', 'Sitapur', 'Bahraich',
+  // Maharashtra
+  'Nagpur', 'Nashik', 'Aurangabad (Chhatrapati Sambhajinagar)', 'Thane', 'Solapur',
+  'Kolhapur', 'Amravati', 'Nanded', 'Sangli', 'Jalgaon', 'Akola', 'Latur', 'Dhule', 'Ahmednagar',
+  'Chandrapur', 'Parbhani', 'Jalna', 'Bhusawal', 'Navi Mumbai', 'Panvel', 'Satara', 'Beed', 'Yavatmal',
+  // Karnataka
+  'Mysuru', 'Hubballi-Dharwad', 'Mangalore (Mangaluru)', 'Belgaum (Belagavi)', 'Gulbarga (Kalaburagi)',
+  'Davanagere', 'Bellary (Ballari)', 'Shimoga (Shivamogga)', 'Tumkur', 'Raichur', 'Bidar', 'Udupi', 'Hassan',
+  // Tamil Nadu
+  'Coimbatore', 'Madurai', 'Tiruchirappalli (Trichy)', 'Salem', 'Tirunelveli', 'Erode',
+  'Vellore', 'Dindigul', 'Thanjavur', 'Thoothukudi (Tuticorin)', 'Ranipet', 'Sivakasi', 'Karur', 'Nagercoil',
+  // Gujarat
+  'Vadodara', 'Rajkot', 'Bhavnagar', 'Jamnagar', 'Junagadh', 'Gandhinagar',
+  'Anand', 'Navsari', 'Morbi', 'Nadiad', 'Mehsana', 'Bhuj', 'Porbandar', 'Valsad', 'Vapi',
+  // West Bengal
+  'Howrah', 'Durgapur', 'Asansol', 'Siliguri', 'Bardhaman', 'Malda', 'Baharampur',
+  'Kharagpur', 'Haldia', 'Raiganj', 'Krishnanagar', 'Darjeeling', 'Purulia', 'Jalpaiguri',
+  // Madhya Pradesh
+  'Indore', 'Gwalior', 'Jabalpur', 'Ujjain', 'Sagar', 'Dewas', 'Satna', 'Ratlam',
+  'Rewa', 'Murwara (Katni)', 'Singrauli', 'Burhanpur', 'Khandwa', 'Bhind', 'Chhindwara', 'Guna',
+  // Bihar
+  'Gaya', 'Bhagalpur', 'Muzaffarpur', 'Purnia', 'Darbhanga', 'Bihar Sharif', 'Arrah',
+  'Begusarai', 'Katihar', 'Munger', 'Chhapra', 'Bettiah', 'Saharsa', 'Sasaram', 'Hajipur', 'Siwan',
+  // Andhra Pradesh
+  'Visakhapatnam', 'Vijayawada', 'Guntur', 'Nellore', 'Kurnool', 'Kakinada', 'Rajamahendravaram',
+  'Tirupati', 'Anantapur', 'Vizianagaram', 'Eluru', 'Ongole', 'Nandyal', 'Machilipatnam', 'Adoni',
+  // Telangana
+  'Warangal', 'Nizamabad', 'Karimnagar', 'Ramagundam', 'Khammam', 'Mahbubnagar', 'Nalgonda',
+  // Kerala
+  'Thiruvananthapuram', 'Kochi (Cochin)', 'Kozhikode (Calicut)', 'Kollam', 'Thrissur', 'Kannur',
+  'Alappuzha', 'Kottayam', 'Palakkad', 'Manjeri', 'Thalassery', 'Ponnani', 'Vatakara',
+  // Odisha
+  'Bhubaneswar', 'Cuttack', 'Rourkela', 'Brahmapur (Berhampur)', 'Sambalpur', 'Puri', 'Balasore',
+  'Bhadrak', 'Baripada', 'Jharsuguda', 'Jeypore',
+  // Jharkhand
+  'Ranchi', 'Jamshedpur', 'Dhanbad', 'Bokaro Steel City', 'Deoghar', 'Hazaribagh', 'Giridih',
+  'Ramgarh', 'Medininagar (Daltonganj)', 'Phusro',
+  // Assam
+  'Guwahati', 'Silchar', 'Dibrugarh', 'Jorhat', 'Nagaon', 'Tinsukia', 'Tezpur', 'Bongaigaon',
+  // Chhattisgarh
+  'Raipur', 'Bhilai', 'Bilaspur', 'Korba', 'Durg', 'Rajnandgaon', 'Raigarh', 'Jagdalpur', 'Ambikapur',
+  // Uttarakhand
+  'Dehradun', 'Haridwar', 'Roorkee', 'Haldwani', 'Rudrapur', 'Kashipur', 'Rishikesh', 'Pithoragarh',
+  // Himachal Pradesh
+  'Shimla', 'Dharamshala', 'Solan', 'Mandi', 'Palampur', 'Baddi', 'Nahan', 'Kullu', 'Chamba', 'Una',
+  // Punjab
+  'Ludhiana', 'Amritsar', 'Jalandhar', 'Patiala', 'Bathinda', 'Hoshiarpur', 'Mohali (SAS Nagar)',
+  'Batala', 'Pathankot', 'Moga', 'Abohar', 'Malerkotla', 'Khanna', 'Phagwara', 'Muktsar', 'Barnala',
+  // Jammu and Kashmir & Ladakh
+  'Srinagar', 'Jammu', 'Anantnag', 'Baramulla', 'Sopore', 'Kathua', 'Udhampur', 'Leh', 'Kargil',
+  // Goa & North East States
+  'Panaji', 'Margao', 'Vasco da Gama', 'Mapusa', 'Agartala', 'Shillong', 'Aizawl', 'Imphal',
+  'Kohima', 'Dimapur', 'Gangtok', 'Itanagar', 'Naharlagun',
+  // UTs
+  'Chandigarh', 'Puducherry', 'Port Blair', 'Silvassa', 'Daman', 'Diu', 'Kavaratti'
+]));
 
 // Clean SVG Icons
 function IconGift({size = 20, color = 'var(--blue)'}) {
@@ -1720,22 +1782,28 @@ export default function Checkout() {
       }
     } catch {}
 
-    fetch('/api/globalConfigs')
-      .then(res => res.json())
-      .then(d => {
-        if (d) {
-          if (d.gift_packing_charge !== undefined) {
-            setGiftPackingCharge(Number(d.gift_packing_charge) || GIFT_PACKAGING_PER_UNIT);
+    const fetchConfig = () => {
+      fetch('/api/globalConfigs', { cache: 'no-store' })
+        .then(res => res.json())
+        .then(d => {
+          if (d) {
+            if (d.gift_packing_charge !== undefined) {
+              setGiftPackingCharge(Number(d.gift_packing_charge) || GIFT_PACKAGING_PER_UNIT);
+            }
+            setConfig({
+              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
+              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+              bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
+              sale_title: d.sale_title || 'Christmas Special'
+            });
           }
-          setConfig({
-            gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
-            sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
-            bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
-            sale_title: d.sale_title || 'Christmas Special'
-          });
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    };
+
+    fetchConfig();
+    const configInterval = setInterval(fetchConfig, 8000);
+    window.addEventListener('bm2-sync-refresh', fetchConfig);
 
     // Check authentication & prefill checkout fields from logged-in account
     fetch('/api/users/me', { cache: 'no-store' })
@@ -1781,6 +1849,11 @@ export default function Checkout() {
         const returnTarget = isBuyNow ? '/checkout?mode=buynow' : '/checkout';
         r.replace(`/account?return=${encodeURIComponent(returnTarget)}`);
       });
+
+    return () => {
+      clearInterval(configInterval);
+      window.removeEventListener('bm2-sync-refresh', fetchConfig);
+    };
   }, []);
 
   const checkoutItems = isBuyNowMode && (buyNowItem || buyNowProduct) ? [buyNowItem || buyNowProduct] : selectedItems;
@@ -1918,7 +1991,7 @@ export default function Checkout() {
       const done = () => {
         setIsCodOrder(mode === 'cod');
         setRedirecting(true);
-        if (isBuyNowMode && buyNowItem) {
+        if (isBuyNowMode) {
           clearBuyNow();
         } else {
           removeItemsByKey(checkoutItems.map(i => i.cartKey || i.id));

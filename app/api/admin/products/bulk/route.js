@@ -10,8 +10,8 @@ const PRODUCT_SPECS_MAP = {
   'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Features': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality' },
   'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Features': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print' },
   'Aluminium Sipper Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Features': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly' },
-  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' },
-  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' }
+  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' },
+  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Features': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' }
 };
 
 const PRODUCT_DESCRIPTIONS_MAP = {
@@ -53,7 +53,15 @@ export async function POST(req) {
 
     const productType = String(f.get('product_type') || 'White Ceramic Mug');
     const niche = String(f.get('niche') || 'Base Products');
-    const sku = String(f.get('qikink_sku') || f.get('sku') || 'UMCM-Wh-11oz');
+    const defaultSku = {
+      'White Ceramic Mug': 'UMCM-Wh-11oz',
+      'Black Ceramic Mug': 'BMCM-Bk-11oz',
+      'White Enamel Mug': 'WEM-Wh-11oz',
+      'Aluminium Sipper Bottle': 'ALSB-750',
+      'Stainless Steel Bottle': 'STSB-750',
+      'Steel Bottle': 'STSB-750'
+    }[productType] || 'UMCM-Wh-11oz';
+    const sku = String(f.get('qikink_sku') || f.get('sku') || defaultSku);
     const productFolder = `/products/${slug}`;
 
     let coverUrl = f.get('cover_image_url') || '';

@@ -5,6 +5,7 @@ import { Img } from '@/components/ProductCard';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser, verifyOrderToken } from '@/lib/auth';
 import RetryPaymentButton from '@/components/RetryPaymentButton';
+import OrderPoller from '@/components/OrderPoller';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,14 +83,14 @@ const ghostBtn = {
 
 /* ---------- Copy per status ---------- */
 const HEADLINE = {
-  placed: 'Order Confirmed!',
+  placed: 'Order Placed Successfully!',
   processing: "We're Getting Your Order Ready!",
   shipped: 'Order Has Shipped!',
   delivered: 'Order Delivered',
 };
 
 const SUBLINE = {
-  placed: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch.",
+  placed: 'We have received your order and lined it up for preparation.',
   processing: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch.",
   shipped: 'Your package is with our courier partner and on its way to you.',
   delivered: 'Your order has reached you. Enjoy your sipware!',
@@ -416,6 +417,7 @@ export default async function Order({ params, searchParams }) {
 
   return (
     <div className="wrap" style={{ padding: '24px 16px 64px', maxWidth: 1100 }}>
+      <OrderPoller />
       <style dangerouslySetInnerHTML={{ __html: ANIM_CSS }} />
 
       {/* Header Banner */}

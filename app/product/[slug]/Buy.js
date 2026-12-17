@@ -16,8 +16,8 @@ const PRODUCT_SPECS_MAP = {
   'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality' },
   'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Highlights': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print' },
   'Aluminium Sipper Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Highlights': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly' },
-  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' },
-  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel, Durable' }
+  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' },
+  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' }
 };
 
 export default function Buy({p}) {
@@ -37,19 +37,29 @@ export default function Buy({p}) {
   });
 
   useEffect(() => {
-    fetch('/api/globalConfigs')
-      .then(res => res.json())
-      .then(d => {
-        if (d) {
-          setConfig({
-            gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
-            sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
-            bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
-            sale_title: d.sale_title || 'Christmas Special'
-          });
-        }
-      })
-      .catch(() => {});
+    const fetchConfig = () => {
+      fetch('/api/globalConfigs', { cache: 'no-store' })
+        .then(res => res.json())
+        .then(d => {
+          if (d) {
+            setConfig({
+              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
+              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+              bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
+              sale_title: d.sale_title || 'Christmas Special'
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    fetchConfig();
+    const interval = setInterval(fetchConfig, 8000);
+    window.addEventListener('bm2-sync-refresh', fetchConfig);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('bm2-sync-refresh', fetchConfig);
+    };
   }, []);
 
   const name = p.name || p.title || 'Mug';
@@ -148,7 +158,7 @@ export default function Buy({p}) {
 
   const specsTableEntries = Object.entries(displaySpecs).filter(([k]) => k !== 'Highlights' && k !== 'Features' && k !== 'Print');
   const highlightsStr = displaySpecs.Highlights || displaySpecs.Features || 'Full White, OEKO-TEX Certified, Box Packing, No Minimums';
-  const highlightsList = highlightsStr.split(',').map(s => s.trim()).filter(Boolean);
+  const highlightsList = highlightsStr.split(',').map(s => s.trim()).filter(s => Boolean(s) && s.toLowerCase() !== 'durable');
 
   const animateProductToCart = () => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
@@ -348,7 +358,7 @@ export default function Buy({p}) {
       {/* Product Details & Actions Column */}
       <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%'}}>
         {p.niche && (
-          <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--blue)', background: 'rgba(36, 60, 143, 0.08)', padding: '4px 12px', borderRadius: 99, letterSpacing: '.04em', textTransform: 'uppercase', display: 'inline-block', marginBottom: 8}}>
+          <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--blue)', background: 'rgba(36, 60, 143, 0.08)', padding: '4px 12px', borderRadius: 99, letterSpacing: '.04em', textTransform: 'uppercase', display: 'inline-flex', alignSelf: 'flex-start', width: 'fit-content', marginBottom: 8}}>
             {p.niche}
           </span>
         )}
@@ -415,6 +425,8 @@ export default function Buy({p}) {
               disabled={buyingNow}
               onClick={async () => {
                 setBuyingNow(true);
+                // Save item to buy-now state and sessionStorage BEFORE auth check & redirect
+                buyNow({...p, name: itemCartName, cartKey, price: currentPrice}, q);
                 try {
                   const res = await fetch('/api/users/me');
                   const data = await res.json();
@@ -428,7 +440,6 @@ export default function Buy({p}) {
                 } finally {
                   setBuyingNow(false);
                 }
-                buyNow({...p, name: itemCartName, cartKey, price: currentPrice}, q);
                 r.push('/checkout?mode=buynow');
               }}
               style={{

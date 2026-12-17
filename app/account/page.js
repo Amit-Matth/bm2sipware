@@ -194,7 +194,7 @@ function IconClock({size = 16, color = 'currentColor'}) {
 }
 
 const loginCss = `
-.ac-page{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow-y:auto;display:flex;align-items:center;justify-content:center;padding:32px var(--page-gutter,20px);box-sizing:border-box;background:#F6F6F3;z-index:40}
+.ac-page{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px var(--page-gutter,16px);box-sizing:border-box;background:#F6F6F3;z-index:40}
 .ac-orb{display:none}
 
 /* ===== animated page background ===== */
@@ -223,13 +223,13 @@ const loginCss = `
 @media(prefers-reduced-motion:reduce){.ac-bg *{animation:none!important}}
 
 /* ===== one clean split shell ===== */
-.ac-stage{position:relative;z-index:1;width:100%;max-width:1000px;height:600px;min-height:600px;max-height:600px;margin:auto;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);border-radius:32px;background:#fff;border:1px solid #e8ebe6;box-shadow:0 18px 50px rgba(22,32,43,.08),0 2px 6px rgba(22,32,43,.04);overflow:hidden;animation:acRise .7s cubic-bezier(.22,1,.36,1) both}
+.ac-stage{position:relative;z-index:1;width:100%;max-width:1000px;min-height:580px;height:auto;margin:auto 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:32px;background:#fff;border:1px solid #e8ebe6;box-shadow:0 18px 50px rgba(22,32,43,.08),0 2px 6px rgba(22,32,43,.04);overflow:hidden;animation:acRise .7s cubic-bezier(.22,1,.36,1) both}
 @keyframes acRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 
 /* ---- art side ---- */
-.ac-art-wrap{position:relative;height:600px;min-height:600px;max-height:600px;padding:0;overflow:hidden}
-.ac-art{position:absolute;inset:0;height:600px;border-radius:0;overflow:hidden;background:#cfdad0}
-.ac-pan{position:absolute;inset:0;width:100%}
+.ac-art-wrap{position:relative;height:100%;min-height:580px;padding:0;overflow:hidden;background:#cfdad0}
+.ac-art{position:absolute;inset:0;height:100%;border-radius:0;overflow:hidden;background:#cfdad0}
+.ac-pan{position:absolute;inset:0;width:100%;height:100%}
 .ac-pan img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;animation:acZoom 18s ease-in-out infinite alternate}
 @keyframes acZoom{from{transform:scale(1.02)}to{transform:scale(1.07)}}
 .ac-art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,23,42,.4) 0%,transparent 30%,rgba(15,23,42,.14) 100%);pointer-events:none}
@@ -249,14 +249,14 @@ const loginCss = `
 @keyframes acTwinkle{0%,100%{transform:scale(0.6);opacity:0.4}50%{transform:scale(1.2);opacity:0.9}}
 
 /* ---- form side ---- */
-.ac-card{position:relative;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:24px 36px;height:600px;min-height:600px;max-height:600px;background:radial-gradient(circle at 100% 0%,rgba(207,218,208,.4) 0,transparent 38%),#fff;overflow:hidden}
-.ac-head{min-height:unset;margin-bottom:6px}
+.ac-card{position:relative;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;padding:28px 36px;min-height:580px;height:auto;max-height:90vh;overflow-y:auto;background:radial-gradient(circle at 100% 0%,rgba(207,218,208,.4) 0,transparent 38%),#fff}
+.ac-head{min-height:unset;margin-bottom:12px}
 
 /* heading: same style as the homepage hero */
-.ac-card h1{font-size:clamp(1.6rem,2.5vw,2.2rem);font-weight:800;line-height:1.08;letter-spacing:-.035em;margin:0 0 4px;color:var(--ink)}
+.ac-card h1{font-size:clamp(1.5rem,2.3vw,2rem);font-weight:800;line-height:1.1;letter-spacing:-.035em;margin:0 0 2px;color:var(--ink);white-space:nowrap}
 .ac-card h1 .grad{display:inline-block;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:acShine 5s linear infinite}
 @keyframes acShine{to{background-position:220% center}}
-.ac-card .ac-sub-text{color:var(--mute);font-size:0.85rem;margin:0;line-height:1.4}
+.ac-card .ac-sub-text{color:var(--mute);font-size:.9rem;margin:0;line-height:1.45}
 .ac-swap{animation:acSwap .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes acSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .ac-link-btn{background:none;border:0;padding:0;color:var(--blue);font-size:.82rem;font-weight:700;cursor:pointer;transition:opacity .2s ease}
@@ -270,58 +270,16 @@ const loginCss = `
 .ac-back{height:44px;display:flex;align-items:center;margin:2px 0 8px}
 
 /* form */
-.ac-form{display:flex;flex-direction:column;gap:8px;min-height:0}
-.ac-collapse{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
-.ac-collapse.open{grid-template-rows:1fr;opacity:1}
-.ac-collapse > div{overflow:hidden;min-height:0}
-.ac-label{display:block;font-size:0.8rem;font-weight:700;margin-bottom:3px;color:var(--ink)}
-.ac-lrow{display:flex;align-items:center;justify-content:space-between}
-.ac-lrow em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mute)}
-.ac-field{position:relative}
-.ac-field .ac-ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mute);display:flex;pointer-events:none;transition:color .25s ease;z-index:2}
-.ac-card input.ac-input{width:100%!important;box-sizing:border-box!important;height:44px!important;padding:0 42px!important;border-radius:99px!important;border:1.5px solid #dfe5ea!important;background:#fff!important;font-size:0.9rem!important;color:var(--ink)!important;outline:none!important;transition:border-color .25s ease,box-shadow .25s ease!important}
-.ac-card input.ac-input::placeholder{color:var(--mute);opacity:.8}
-.ac-card input.ac-input:focus{border-color:#3b5bdb!important;box-shadow:0 0 0 4px rgba(59,91,219,.12)!important}
-.ac-field:focus-within .ac-ic{color:#3b5bdb}
-.ac-field.has-err .ac-ic{color:#dc2626}
-.ac-card .ac-field.has-err input.ac-input{border-color:#dfe5ea!important;box-shadow:none!important}
-.ac-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--mute);cursor:pointer;z-index:2}
-.ac-eye:hover{background:rgba(36,60,143,.08);color:var(--ink)}
-.ac-err{min-height:16px;padding:2px 0 0 16px;font-size:0.72rem;font-weight:600;color:#dc2626;line-height:1.2}
-.ac-forgot-row{display:flex;justify-content:flex-end;margin:-2px 0 2px}
-.ac-msg{display:flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:600;margin-bottom:8px;line-height:1.35;animation:acRise .3s ease both}
-.ac-foot{margin-top:10px}
-.ac-card .ac-submit{position:relative;overflow:hidden;width:100%;height:46px;border-radius:99px;font-size:0.95rem;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#4c6ef5 0%,#243c8f 55%,#172a6b 100%);box-shadow:0 10px 22px rgba(36,60,143,.24);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
-.ac-head{min-height:unset;margin-bottom:14px}
-
-/* heading: same style as the homepage hero */
-.ac-card h1{font-size:clamp(1.5rem,2.3vw,2rem);font-weight:800;line-height:1.08;letter-spacing:-.035em;margin:0 0 2px;color:var(--ink);white-space:nowrap}
-.ac-card h1 .grad{display:inline-block;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:acShine 5s linear infinite}
-@keyframes acShine{to{background-position:220% center}}
-.ac-card .ac-sub-text{color:var(--mute);font-size:.9rem;margin:0;line-height:1.45}
-.ac-swap{animation:acSwap .35s cubic-bezier(.2,.8,.2,1) both}
-@keyframes acSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.ac-link-btn{background:none;border:0;padding:0;color:var(--blue);font-size:.82rem;font-weight:700;cursor:pointer;transition:opacity .2s ease}
-.ac-link-btn:hover{opacity:.78;text-decoration:underline}
-
-/* tabs */
-.ac-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;background:rgba(36,60,143,.06);padding:5px;border-radius:99px;margin:2px 0 8px;border:1px solid rgba(36,60,143,.1);height:44px;box-sizing:border-box}
-.ac-pill{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:99px;background:#fff;box-shadow:0 3px 10px rgba(36,60,143,.14);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.ac-tabs.signup .ac-pill{transform:translateX(100%)}
-.ac-tab{position:relative;z-index:1;border:0;background:transparent;border-radius:99px;font-weight:700;cursor:pointer;transition:color .25s ease}
-.ac-back{height:44px;display:flex;align-items:center;margin:2px 0 8px}
-
-/* form */
 .ac-form{display:flex;flex-direction:column;gap:6px;min-height:0}
 .ac-collapse{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
 .ac-collapse.open{grid-template-rows:1fr;opacity:1}
 .ac-collapse > div{overflow:hidden;min-height:0}
-.ac-label{display:block;font-size:.84rem;font-weight:700;margin-bottom:3px;color:var(--ink)}
+.ac-label{display:block;font-size:.82rem;font-weight:700;margin-bottom:3px;color:var(--ink)}
 .ac-lrow{display:flex;align-items:center;justify-content:space-between}
 .ac-lrow em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--mute)}
 .ac-field{position:relative}
 .ac-field .ac-ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mute);display:flex;pointer-events:none;transition:color .25s ease;z-index:2}
-.ac-card input.ac-input{width:100%!important;box-sizing:border-box!important;height:48px!important;padding:0 46px!important;border-radius:99px!important;border:1.5px solid #dfe5ea!important;background:#fff!important;font-size:.95rem!important;color:var(--ink)!important;outline:none!important;transition:border-color .25s ease,box-shadow .25s ease!important}
+.ac-card input.ac-input{width:100%!important;box-sizing:border-box!important;height:46px!important;padding:0 44px!important;border-radius:99px!important;border:1.5px solid #dfe5ea!important;background:#fff!important;font-size:.92rem!important;color:var(--ink)!important;outline:none!important;transition:border-color .25s ease,box-shadow .25s ease!important}
 .ac-card input.ac-input::placeholder{color:var(--mute);opacity:.8}
 .ac-card input.ac-input:focus{border-color:#3b5bdb!important;box-shadow:0 0 0 4px rgba(59,91,219,.12)!important}
 .ac-field:focus-within .ac-ic{color:#3b5bdb}
@@ -329,11 +287,11 @@ const loginCss = `
 .ac-card .ac-field.has-err input.ac-input{border-color:#dfe5ea!important;box-shadow:none!important}
 .ac-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--mute);cursor:pointer;z-index:2}
 .ac-eye:hover{background:rgba(36,60,143,.08);color:var(--ink)}
-.ac-err{min-height:12px;padding:1px 0 0 16px;font-size:.74rem;font-weight:600;color:#dc2626;line-height:1.2}
+.ac-err{min-height:14px;padding:2px 0 0 14px;font-size:.74rem;font-weight:600;color:#dc2626;line-height:1.2}
 .ac-forgot-row{display:flex;justify-content:flex-end;margin:-2px 0 2px}
-.ac-msg{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;margin-bottom:6px;line-height:1.35;animation:acRise .3s ease both}
-.ac-foot{margin-top:8px}
-.ac-card .ac-submit{position:relative;overflow:hidden;width:100%;height:52px;border-radius:99px;font-size:1rem;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#4c6ef5 0%,#243c8f 55%,#172a6b 100%);box-shadow:0 10px 22px rgba(36,60,143,.24);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
+.ac-msg{display:flex;align-items:flex-start;gap:8px;font-size:.82rem;font-weight:600;margin:4px 0 10px 0;padding:9px 12px;border-radius:12px;line-height:1.4;word-break:break-word;box-sizing:border-box;animation:acRise .3s cubic-bezier(.22,1,.36,1) both}
+.ac-foot{margin-top:10px}
+.ac-card .ac-submit{position:relative;overflow:hidden;width:100%;height:48px;border-radius:99px;font-size:.95rem;font-weight:700;color:#fff;border:0;cursor:pointer;background:linear-gradient(135deg,#4c6ef5 0%,#243c8f 55%,#172a6b 100%);box-shadow:0 10px 22px rgba(36,60,143,.24);transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
 .ac-card .ac-submit::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);transition:left .6s ease}
 .ac-card .ac-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 26px rgba(36,60,143,.3)}
 .ac-card .ac-submit:hover:not(:disabled)::after{left:130%}
@@ -353,16 +311,19 @@ const loginCss = `
 
 /* ===== mobile ===== */
 @media (max-width:900px){
-  .ac-page{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:12px!important;box-sizing:border-box!important;background:#F6F6F3!important;overflow-y:auto!important;z-index:40!important}
-  .ac-stage{height:auto!important;min-height:auto!important;border-radius:24px!important;grid-template-columns:1fr!important;width:100%!important;max-width:400px!important;margin:auto!important;background:#cfdad0!important}
-  .ac-art-wrap{height:240px!important;min-height:240px!important;position:relative!important;overflow:hidden!important;background:#cfdad0!important}
+  .ac-page{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;padding:16px 12px 28px!important;box-sizing:border-box!important;background:#F6F6F3!important;overflow-y:auto!important;z-index:40!important}
+  .ac-stage{height:auto!important;min-height:auto!important;max-height:none!important;border-radius:24px!important;grid-template-columns:1fr!important;width:100%!important;max-width:420px!important;margin:auto 0!important;background:#fff!important;overflow:hidden!important;box-shadow:0 14px 40px rgba(22,32,43,.1)!important}
+  .ac-art-wrap{height:auto!important;min-height:190px!important;max-height:240px!important;aspect-ratio:16 / 9!important;position:relative!important;overflow:hidden!important;background:#cfdad0!important}
   .ac-art{position:absolute!important;inset:0!important;background:#cfdad0!important}
   .ac-pan{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
-  .ac-pan img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center center!important}
-  .ac-card{padding:22px 20px 20px!important;min-height:auto!important;height:auto!important;justify-content:center!important}
-  .ac-head{margin-bottom:12px!important}
-  .ac-card h1{font-size:1.65rem!important}
-  .ac-foot{margin-top:12px!important}
+  .ac-pan img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:#cfdad0!important}
+  .ac-card{padding:20px 18px 24px!important;min-height:auto!important;height:auto!important;max-height:none!important;justify-content:flex-start!important;overflow:visible!important;background:#fff!important}
+  .ac-head{margin-bottom:8px!important}
+  .ac-card h1{font-size:1.55rem!important;white-space:normal!important}
+  .ac-foot{margin-top:10px!important}
+  .ac-card input.ac-input{height:44px!important;font-size:0.9rem!important}
+  .ac-card .ac-submit{height:46px!important;font-size:0.95rem!important}
+  .ac-switch-text{margin-top:12px!important;font-size:0.84rem!important}
 }
 @media (prefers-reduced-motion:reduce){.ac-stage *,.ac-stage{animation:none!important}}
 `;
@@ -572,6 +533,7 @@ export default function Account() {
   const [editPhone, setEditPhone] = useState('');
   const [savingPersonal, setSavingPersonal] = useState(false);
   const [personalMsg, setPersonalMsg] = useState('');
+  const [isEditingPersonal, setIsEditingPersonal] = useState(false);
 
   // Address State
   const [addresses, setAddresses] = useState([]);
@@ -838,6 +800,8 @@ export default function Account() {
         setEditName(d.user.name || '');
         setEditPhone(d.user.phone || '');
         setPersonalMsg('Personal information updated successfully!');
+        setIsEditingPersonal(false);
+        setTimeout(() => setPersonalMsg(''), 4000);
       } else {
         setPersonalMsg(d.error || 'Failed to update personal info.');
       }
@@ -957,9 +921,10 @@ export default function Account() {
           {/* LEFT: art */}
           <div className="ac-art-wrap">
             <div className="ac-art">
-              <div className="ac-pan">
-                <img src="/login-art.png" alt="BM2 Sipware Login Art" />
-              </div>
+              <picture className="ac-pan">
+                <source media="(max-width: 900px)" srcSet="https://ik.imagekit.io/bm2sipware/login-art-phones.png" />
+                <img src="https://ik.imagekit.io/bm2sipware/login-art.png" alt="BM2 Sipware Login Art" />
+              </picture>
             </div>
           </div>
 
@@ -1191,13 +1156,20 @@ export default function Account() {
               {/* message + button pinned to bottom */}
               <div key={'f' + mode} className="ac-foot ac-rise" style={{animationDelay: '.22s'}}>
                 {msg ? (
-                  <div className="ac-msg" style={{color: isOk ? '#166534' : '#dc2626', display: 'flex', alignItems: 'center', gap: 8}}>
+                  <div
+                    className="ac-msg"
+                    style={{
+                      color: isOk ? '#15803d' : '#b91c1c',
+                      background: isOk ? '#f0fdf4' : '#fef2f2',
+                      border: isOk ? '1px solid #bbf7d0' : '1px solid #fecaca',
+                    }}
+                  >
                     {isOk ? (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803d" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0, marginTop: '2px'}}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     ) : (
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0, marginTop: '2px'}}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
                     )}
-                    <span>{msg}</span>
+                    <span style={{flex: 1}}>{msg}</span>
                   </div>
                 ) : null}
                 <button type="submit" disabled={isSubmitDisabled} className="ac-submit">
@@ -1602,7 +1574,7 @@ export default function Account() {
 
                     {co.msg_note && (
                       <div style={{paddingTop: 16, fontSize: '0.94rem', color: 'var(--ink)'}}>
-                        <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 4}}>Custom Note / Instructions:</b>
+                        <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 4}}>Additional Note Provided:</b>
                         {co.msg_note}
                       </div>
                     )}
@@ -1832,12 +1804,26 @@ export default function Account() {
       {/* Tab 4: Personal Information */}
       {activeTab === 'personal' && (
         <div className="box" style={{padding: '32px 36px', borderRadius: 24, width: '100%'}}>
-          <h2 style={{fontSize: '1.35rem', fontWeight: 800, marginBottom: 6, color: 'var(--ink)'}}>
-            Personal Information
-          </h2>
-          <p style={{color: 'var(--mute)', fontSize: '0.92rem', marginBottom: 24}}>
-            Update your account details and contact information.
-          </p>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap', gap: 12}}>
+            <div>
+              <h2 style={{fontSize: '1.35rem', fontWeight: 800, marginBottom: 6, color: 'var(--ink)'}}>
+                Personal Information
+              </h2>
+              <p style={{color: 'var(--mute)', fontSize: '0.92rem', margin: 0}}>
+                Update your account details and contact information.
+              </p>
+            </div>
+            {!isEditingPersonal && (
+              <button
+                type="button"
+                onClick={() => setIsEditingPersonal(true)}
+                className="btn"
+                style={{display: 'inline-flex', alignItems: 'center', gap: 8, padding: '11px 22px', borderRadius: 99, fontWeight: 700, fontSize: '0.9rem'}}
+              >
+                <IconEdit size={16} color="#fff" /> Edit Details
+              </button>
+            )}
+          </div>
 
           <form onSubmit={savePersonalInfo} style={{display: 'grid', gap: 18}}>
             <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18}}>
@@ -1848,9 +1834,20 @@ export default function Account() {
                 <input
                   value={editName}
                   onChange={e => setEditName(e.target.value)}
+                  disabled={!isEditingPersonal}
                   required
                   placeholder="Your Full Name"
-                  style={{width: '100%', boxSizing: 'border-box', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.96rem'}}
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '13px 16px',
+                    borderRadius: 12,
+                    border: '1px solid var(--line)',
+                    fontSize: '0.96rem',
+                    background: isEditingPersonal ? '#fff' : 'var(--bg)',
+                    color: isEditingPersonal ? 'var(--ink)' : 'var(--mute)',
+                    cursor: isEditingPersonal ? 'text' : 'not-allowed'
+                  }}
                 />
               </div>
 
@@ -1861,8 +1858,19 @@ export default function Account() {
                 <input
                   value={editPhone}
                   onChange={e => setEditPhone(e.target.value)}
+                  disabled={!isEditingPersonal}
                   placeholder="+91 98765 43210"
-                  style={{width: '100%', boxSizing: 'border-box', padding: '13px 16px', borderRadius: 12, border: '1px solid var(--line)', fontSize: '0.96rem'}}
+                  style={{
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '13px 16px',
+                    borderRadius: 12,
+                    border: '1px solid var(--line)',
+                    fontSize: '0.96rem',
+                    background: isEditingPersonal ? '#fff' : 'var(--bg)',
+                    color: isEditingPersonal ? 'var(--ink)' : 'var(--mute)',
+                    cursor: isEditingPersonal ? 'text' : 'not-allowed'
+                  }}
                 />
               </div>
             </div>
@@ -1894,16 +1902,31 @@ export default function Account() {
               </div>
             )}
 
-            <div style={{display: 'flex', justifyContent: 'flex-end'}}>
-              <button
-                type="submit"
-                disabled={savingPersonal}
-                className="btn"
-                style={{padding: '14px 32px', borderRadius: 99, fontWeight: 700, fontSize: '0.96rem'}}
-              >
-                {savingPersonal ? 'Saving...' : 'Save Personal Details'}
-              </button>
-            </div>
+            {isEditingPersonal && (
+              <div style={{display: 'flex', justifyContent: 'flex-end', gap: 12}}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditName(user.name || '');
+                    setEditPhone(user.phone || '');
+                    setIsEditingPersonal(false);
+                    setPersonalMsg('');
+                  }}
+                  className="btn ghost"
+                  style={{padding: '12px 24px', borderRadius: 99, fontWeight: 700, fontSize: '0.9rem'}}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPersonal}
+                  className="btn"
+                  style={{padding: '12px 28px', borderRadius: 99, fontWeight: 700, fontSize: '0.9rem'}}
+                >
+                  {savingPersonal ? 'Saving...' : 'Save Personal Details'}
+                </button>
+              </div>
+            )}
           </form>
         </div>
       )}
@@ -1944,7 +1967,7 @@ export default function Account() {
 
           {/* Add / Edit Address Form */}
           {showAddrForm && (
-            <div className="box" style={{padding: '32px 28px', borderRadius: 24, marginBottom: 28, maxWidth: 640}}>
+            <div className="box" style={{padding: '32px 28px', borderRadius: 24, marginBottom: 28, width: '100%'}}>
               <h3 style={{fontSize: '1.15rem', fontWeight: 800, marginBottom: 18, color: 'var(--ink)'}}>
                 {editingAddrId ? 'Edit Shipping Address' : 'Add Shipping Address'}
               </h3>

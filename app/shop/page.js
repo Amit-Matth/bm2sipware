@@ -105,7 +105,16 @@ function ActiveChip({ label, onRemove, isExiting }) {
 export default function Shop() {
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedNiches, setSelectedNiches] = useState([]);
+  const [selectedNiches, setSelectedNiches] = useState(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const cat = params.get('cat') || params.get('niche');
+      return cat ? [cat] : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [exitingNiches, setExitingNiches] = useState([]);
   const [exitingTypes, setExitingTypes] = useState([]);
@@ -150,8 +159,10 @@ export default function Shop() {
       .catch(() => {});
 
     const params = new URLSearchParams(location.search);
-    if (params.get('cat')) setSelectedNiches([params.get('cat')]);
-    if (params.get('niche')) setSelectedNiches([params.get('niche')]);
+    const cat = params.get('cat') || params.get('niche');
+    if (cat && !selectedNiches.includes(cat)) {
+      setSelectedNiches(prev => prev.includes(cat) ? prev : [...prev, cat]);
+    }
   }, []);
 
   const niches = [
@@ -220,10 +231,18 @@ export default function Shop() {
         if (!matchesType) return false;
       }
       if (searchQuery.trim()) {
-        const q = searchQuery.trim().toLowerCase();
+        const rawQ = searchQuery.trim().toLowerCase().replace(/\s+/g, ' ');
+        const queryWords = rawQ.split(' ');
+
         const title = (p.name || p.title || '').toLowerCase();
-        const niche = (p.niche || p.category || '').toLowerCase();
-        if (!title.includes(q) && !niche.includes(q)) return false;
+        const desc = (p.description || '').toLowerCase();
+        const niche = (p.niche || '').toLowerCase();
+        const category = (p.category || '').toLowerCase();
+        const productType = (p.product_type || '').toLowerCase();
+        const searchableText = `${title} ${desc} ${niche} ${category} ${productType}`;
+
+        const matchesAllWords = queryWords.every(word => searchableText.includes(word));
+        if (!matchesAllWords) return false;
       }
       return true;
     });
@@ -670,9 +689,39 @@ export default function Shop() {
             )
           ) : (
             <div style={{padding: '48px 20px', textAlign: 'center', background: '#fff', borderRadius: 'var(--r)', border: '1px solid var(--line)'}}>
-              <h3 style={{fontSize: '1.2rem', marginBottom: 8}}>No products match your filter</h3>
-              <p style={{color: 'var(--mute)', marginBottom: 16, fontSize: '0.9rem'}}>Try clearing your active filters to explore more designs.</p>
-              <button className="btn" onClick={clearFilters}>Reset filters</button>
+              <h3 style={{fontSize: '1.2rem', marginBottom: 8}}>
+                {Boolean(searchQuery.trim()) && (activeNiches.length > 0 || activeTypes.length > 0)
+                  ? 'No products found'
+                  : Boolean(searchQuery.trim())
+                  ? 'No search results found'
+                  : 'No products match your filter'}
+              </h3>
+              <p style={{color: 'var(--mute)', marginBottom: 16, fontSize: '0.9rem'}}>
+                {Boolean(searchQuery.trim()) && (activeNiches.length > 0 || activeTypes.length > 0)
+                  ? <>No products match your search for <span style={{fontWeight: 700}}>"{searchQuery.trim()}"</span> and active filters.</>
+                  : Boolean(searchQuery.trim())
+                  ? <>No products match your search for <span style={{fontWeight: 700}}>"{searchQuery.trim()}"</span>. Try checking your spelling or trying a different search.</>
+                  : 'Try clearing your active filters to explore more designs.'}
+              </p>
+              <button
+                className="btn"
+                onClick={() => {
+                  if (Boolean(searchQuery.trim()) && (activeNiches.length > 0 || activeTypes.length > 0)) {
+                    setSearchQuery('');
+                    clearFilters();
+                  } else if (Boolean(searchQuery.trim())) {
+                    setSearchQuery('');
+                  } else {
+                    clearFilters();
+                  }
+                }}
+              >
+                {Boolean(searchQuery.trim()) && (activeNiches.length > 0 || activeTypes.length > 0)
+                  ? 'Reset all'
+                  : Boolean(searchQuery.trim())
+                  ? 'Clear search'
+                  : 'Reset filters'}
+              </button>
             </div>
           )}
           {totalPages > 1 && (
