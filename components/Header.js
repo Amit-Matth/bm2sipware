@@ -437,7 +437,7 @@ export default function Header() {
             <span>View Shopping Cart ({itemCount})</span>
           </Link>
           <div style={{ textAlign: 'center', fontSize: '0.75rem', color: 'var(--mute)', marginTop: 4 }}>
-            Original art mugs &amp; bottles shipped across India
+            Made with ❤️ for Everyday Moments
           </div>
         </div>
       </aside>

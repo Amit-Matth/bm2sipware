@@ -189,6 +189,9 @@ export default function WhatWeSellSection() {
           color: #0f172a;
           text-align: left;
         }
+        @media (max-width: 768px) {
+          .base-heading { text-align: center; margin-bottom: 28px; }
+        }
 
         .base-grid {
           display: grid;
@@ -424,12 +427,13 @@ export default function WhatWeSellSection() {
         }
 
         @media (max-width: 768px) {
-          .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
+          .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+          .base-card-circle { max-width: 290px !important; margin: 0 auto; }
         }
 
         @media (max-width: 600px) {
-          .base-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
-          .base-card-circle { max-width: 220px !important; }
+          .base-grid { grid-template-columns: 1fr !important; gap: 28px !important; }
+          .base-card-circle { max-width: 340px !important; margin: 0 auto; }
         }
 
         @media (max-width: 560px) {
@@ -439,8 +443,8 @@ export default function WhatWeSellSection() {
         }
 
         @media (max-width: 480px) {
-          .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .base-card-circle { max-width: 200px; }
+          .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+          .base-card-circle { max-width: 240px !important; margin: 0 auto; }
         }
 
         @media (prefers-reduced-motion: reduce) {

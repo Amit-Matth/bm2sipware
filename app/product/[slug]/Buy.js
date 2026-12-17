@@ -459,7 +459,7 @@ export default function Buy({p}) {
                 justifyContent: 'center'
               }}
             >
-              {buyingNow ? 'Checking...' : 'Buy now \u2192'}
+              {buyingNow ? 'Please wait…' : 'Buy now \u2192'}
             </button>
           </div>
 
@@ -493,7 +493,7 @@ export default function Buy({p}) {
                   <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
                   <line x1="12" y1="22.08" x2="12" y2="12" />
                 </svg>
-                <span>{navigatingPlain ? 'Opening...' : 'Order Plain'}</span>
+                <span>{navigatingPlain ? 'Please wait…' : 'Order Plain'}</span>
               </button>
             )}
 
@@ -522,7 +522,7 @@ export default function Buy({p}) {
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.7-.71 1.7-1.63 0-.44-.18-.85-.46-1.15-.27-.29-.44-.7-.44-1.15 0-.92.78-1.67 1.7-1.67h2.5c2.76 0 5-2.24 5-5 0-5.25-4.5-9.4-10-9.4z" />
               </svg>
-              <span>{checkingCustomizeAuth ? 'Checking...' : 'Customize it'}</span>
+              <span>{checkingCustomizeAuth ? 'Please wait…' : 'Customize it'}</span>
             </button>
 
             <button
@@ -550,7 +550,7 @@ export default function Buy({p}) {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
-              <span>{checkingRateAuth ? 'Checking...' : 'Rate Product'}</span>
+              <span>{checkingRateAuth ? 'Please wait…' : 'Rate Product'}</span>
             </button>
           </div>
         </div>

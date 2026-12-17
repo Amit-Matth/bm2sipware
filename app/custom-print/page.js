@@ -770,7 +770,7 @@ export default function CustomPrint() {
 
           max-width: 1180px;
           margin: 0 auto;
-          padding: 40px 20px 96px;
+          padding: 40px var(--page-gutter) 96px;
           overflow-x: clip;
         }
 
@@ -1635,10 +1635,10 @@ export default function CustomPrint() {
 
         @media (max-width: 560px) {
           .cs-wrap { padding-top: 24px; }
-          .cs-hero { padding: 40px 24px 36px; border-radius: 28px; }
+          .cs-hero { padding: 32px 20px 28px; border-radius: 24px; }
           .cs-fields, .cs-adjust-grid, .cs-next-grid { grid-template-columns: 1fr; }
-          .cs-stage { border-radius: 28px; }
-          .cs-receipt { padding: 22px 18px 18px; }
+          .cs-stage { border-radius: 24px; }
+          .cs-receipt { padding: 20px 16px 16px; }
           .cs-row-thumb { width: 48px; height: 48px; }
           .cs-row-title { font-size: .9rem; }
         }

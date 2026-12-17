@@ -150,6 +150,12 @@ const CSS = `
            padding: 4px 12px; font-size: .74rem; font-weight: 700; cursor: pointer; transition: all .2s }
 .lg-chip:hover { border-color: #10b981; color: #059669 }
 .lg-chip.on { background: #10b981; border-color: #10b981; color: #fff }
+.lg-date { width: auto !important; flex: 0 0 auto; border: 1px solid #e2e8f0; border-radius: 99px;
+           padding: 4px 12px; font-size: .74rem; font-weight: 700; color: #64748b;
+           background: #fff; cursor: pointer; font-family: inherit; outline: none }
+.lg-date:hover { border-color: #10b981 }
+.lg-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 16px }
+.lg-stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; min-width: 0 }
 `;
 
 function RingStat({ percent, color, size = 74, stroke = 8 }) {
@@ -260,7 +266,7 @@ function LiveUsersGraph({ value, peakValue, history, onRecord }) {
 
   if (!mounted) {
     return (
-      <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s', minHeight: 320 }}>
+      <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s', minHeight: 320, minWidth: 0, maxWidth: '100%' }}>
         <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#64748b' }}>Users Online</div>
         <div style={{ fontSize: '2.6rem', fontWeight: 900, color: '#059669', marginTop: 8 }}>{value}</div>
       </div>
@@ -296,7 +302,7 @@ function LiveUsersGraph({ value, peakValue, history, onRecord }) {
   const last = data[data.length - 1];
 
   return (
-    <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s' }}>
+    <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.1s', minWidth: 0, maxWidth: '100%' }}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
@@ -321,15 +327,20 @@ function LiveUsersGraph({ value, peakValue, history, onRecord }) {
         <button className="lg-chip" onClick={() => jump(dayStart(-1))}>Yesterday</button>
         <input
           type="date"
-          onChange={e => { if (e.target.value) { const [y, m, d] = e.target.value.split('-').map(Number); jump(new Date(y, m - 1, d).getTime()); } }}
-          style={{ border: '1px solid #e2e8f0', borderRadius: 99, padding: '3px 10px', fontSize: '.74rem', fontWeight: 700, color: '#64748b' }}
+          className="lg-date"
+          onClick={e => e.currentTarget.showPicker?.()}
+          onChange={e => {
+            if (e.target.value) {
+              const [y, m, d] = e.target.value.split('-').map(Number);
+              jump(new Date(y, m - 1, d).getTime());
+            }
+          }}
         />
-        <span style={{ fontSize: '.7rem', color: '#94a3b8', fontWeight: 600 }}>← scroll the graph to see history</span>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <svg width={YW} height={H} style={{ flexShrink: 0 }}>
-          {yTicks.filter(v => v !== peak).map(v => (
+          {yTicks.filter(v => peak === 0 || Math.abs(Y(v) - Y(peak)) > 16).map(v => (
             <text key={v} x={YW - 8} y={Y(v) + 4} textAnchor="end" fontSize="10" fontWeight="700" fill="#94a3b8">{v}</text>
           ))}
           {peak > 0 && (
@@ -406,11 +417,16 @@ function LiveUsersGraph({ value, peakValue, history, onRecord }) {
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 24, marginTop: 14, flexWrap: 'wrap' }}>
-        {[['Max active', peak, '#d97706'], ['Average', avg, '#059669'], ['Samples saved', pts.length, '#64748b'], ['Recording since', fD(data[0].t) + ' ' + fT(data[0].t), '#64748b']].map(([l, v, c]) => (
-          <div key={l}>
+      <div className="lg-stats">
+        {[
+          ['Max active', peak, '#d97706'],
+          ['Average', avg, '#059669'],
+          ['Samples', pts.length, '#64748b'],
+          ['Since', fD(data[0].t) + ', ' + fT(data[0].t), '#0f172a']
+        ].map(([l, v, c]) => (
+          <div key={l} className="lg-stat">
             <div style={{ fontSize: '.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>{l}</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 900, color: c }}>{v}</div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 900, color: c, marginTop: 2 }}>{v}</div>
           </div>
         ))}
       </div>
@@ -634,7 +650,10 @@ export default function Panel() {
           margin: 0 auto;
           color: #1e293b;
           animation: admFade 0.3s ease-out;
+          overflow-x: hidden;
+          box-sizing: border-box;
         }
+        .adm-wrap > * { min-width: 0; }
 
         @keyframes admFade {
           from { opacity: 0; transform: translateY(6px); }
@@ -822,7 +841,7 @@ export default function Panel() {
 
       {/* OVERVIEW TAB */}
       {tab === 'overview' && (
-        <div style={{ display: 'grid', gap: 24 }}>
+        <div style={{ display: 'grid', gap: 24, gridTemplateColumns: 'minmax(0, 1fr)' }}>
           <style dangerouslySetInnerHTML={{ __html: OV_CSS }} />
 
           {/* 1. Financial Overview Banner */}
@@ -1060,7 +1079,7 @@ export default function Panel() {
                       </td>
                       <td>
                         <div style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: o.qikink_status?.startsWith('failed') ? '#dc2626' : '#16a34a', fontWeight: 700, fontSize: '0.84rem' }} title={o.qikink_status}>
-                          {o.qikink_status?.startsWith('failed') ? 'Pending Manual Creation' : (o.qikink_status || '-')}
+                          {o.qikink_status?.startsWith('failed') ? 'Failed - Send Again' : (o.qikink_status || '-')}
                         </div>
                         {o.tracking_url && (
                           <a href={o.tracking_url} target="_blank" rel="noreferrer" style={{ display: 'block', fontSize: '0.78rem', color: '#2563eb', marginTop: 2, textDecoration: 'none' }}>
@@ -1252,7 +1271,7 @@ export default function Panel() {
 
                 {/* Media options */}
                 <div style={{ background: '#f8fafc', padding: 16, borderRadius: 12, border: '1px solid #e2e8f0', display: 'grid', gap: 12 }}>
-                  <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>Imagery &amp; Blueprints</div>
+                  <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>Images</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                     <input className="adm-input-modern" name="cover_image_url" placeholder="Cover Image URL" defaultValue={edit.cover_img || edit.cover_image_url || ''} />
                     <input className="adm-input-modern" type="file" name="cover_image_file" accept="image/*" />
@@ -1382,16 +1401,15 @@ export default function Panel() {
           <div className="adm-glass-card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {[
-                { id: 'contacts', label: 'Support Inquiries', count: queries.length, icon: '💬' },
-                { id: 'custom', label: 'Custom Artwork Requests', count: customOrders.length, icon: '🎨' },
-                { id: 'reviews', label: 'Customer Reviews', count: ratingReviews.length, icon: '⭐' }
+                { id: 'contacts', label: 'Contact Messages', count: queries.length },
+                { id: 'custom', label: 'Custom Orders', count: customOrders.length },
+                { id: 'reviews', label: 'Customer Reviews', count: ratingReviews.length }
               ].map(sub => (
                 <button
                   key={sub.id}
                   onClick={() => { setQuerySubTab(sub.id); setActiveInspectorItem(null); }}
                   className={`adm-tab-pill ${querySubTab === sub.id ? 'active' : ''}`}
                 >
-                  <span>{sub.icon}</span>
                   <span>{sub.label}</span>
                   <span style={{
                     fontSize: '0.74rem',
@@ -1414,7 +1432,7 @@ export default function Panel() {
                 className="adm-input-modern"
                 value={querySearch}
                 onChange={e => setQuerySearch(e.target.value)}
-                placeholder="Search inquiries or sender..."
+                placeholder="Search by name or email..."
                 style={{ paddingLeft: 38, fontSize: '0.86rem', padding: '9px 12px 9px 38px' }}
               />
             </div>
@@ -1426,8 +1444,8 @@ export default function Panel() {
               <thead>
                 <tr>
                   <th style={{ width: 40 }}>#</th>
-                  <th>Customer / Sender</th>
-                  <th>Message / Content Preview</th>
+                  <th>Customer</th>
+                  <th>Message</th>
                   <th>Timestamp</th>
                   <th style={{ textAlign: 'right' }}>Inspect</th>
                 </tr>
@@ -1531,7 +1549,7 @@ export default function Panel() {
                     <span className="adm-badge" style={{ background: '#eff6ff', color: '#2563eb' }}>
                       {querySubTab.toUpperCase()}
                     </span>
-                    <h3 style={{ margin: '6px 0 0', fontSize: '1.25rem', fontWeight: 800 }}>Inquiry Inspector</h3>
+                    <h3 style={{ margin: '6px 0 0', fontSize: '1.25rem', fontWeight: 800 }}>Message Details</h3>
                   </div>
                   <button
                     type="button"
@@ -1607,7 +1625,7 @@ export default function Panel() {
                   {activeInspectorItem.image && (
                     <div>
                       <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: 6, display: 'block' }}>
-                        Custom Artwork Uploaded
+                        Customer Design
                       </label>
                       <img
                         src={getImgUrl(activeInspectorItem.image)}
@@ -1646,10 +1664,10 @@ export default function Panel() {
                     <div style={{display: 'grid', gap: 14, background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0'}}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <label style={{fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', margin: 0}}>
-                          Design Proof Previews (Center, Left, Right, Mockup)
+                          Design Previews
                         </label>
                         <label className="adm-tab-pill active" style={{ cursor: 'pointer', margin: 0, padding: '6px 12px', fontSize: '0.78rem', fontWeight: 800 }}>
-                          📁 Upload Multiple Images
+                          Upload Multiple Images
                           <input
                             type="file"
                             accept="image/*"
@@ -1698,7 +1716,7 @@ export default function Panel() {
                             style={{ fontSize: '0.84rem', flex: 1 }}
                           />
                           <label className="adm-tab-pill" style={{ cursor: 'pointer', whiteSpace: 'nowrap', background: '#e2e8f0', color: '#0f172a', margin: 0, padding: '7px 10px', fontSize: '0.76rem', fontWeight: 700 }}>
-                            📁 Upload
+                            Upload
                             <input
                               type="file"
                               accept="image/*"
@@ -1747,7 +1765,7 @@ export default function Panel() {
                         className="adm-tab-pill active"
                         style={{textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800}}
                       >
-                        ✉️ Send Design Proof &amp; Previews to Customer
+                        Send Proofs to Customer
                       </button>
                     </div>
                   )}
@@ -1764,7 +1782,7 @@ export default function Panel() {
                   {activeInspectorItem.email && (
                     <div style={{ background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0', display: 'grid', gap: 10 }}>
                       <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
-                        Direct Email Reply
+                        Reply by Email
                       </label>
                       <input
                         className="adm-input-modern"
@@ -1790,7 +1808,7 @@ export default function Panel() {
                           style={{ fontSize: '0.84rem', flex: 1 }}
                         />
                         <label className="adm-tab-pill" style={{ cursor: 'pointer', whiteSpace: 'nowrap', background: '#e2e8f0', color: '#0f172a', margin: 0, padding: '7px 10px', fontSize: '0.76rem', fontWeight: 700 }}>
-                          📁 Upload
+                          Upload
                           <input
                             type="file"
                             accept="image/*"
@@ -1875,9 +1893,9 @@ export default function Panel() {
         <div className="adm-glass-card" style={{ padding: 28 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 22, flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Global Store Controls</h3>
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800 }}>Global Settings</h3>
               <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
-                Set platform fees, sale campaign announcements, and universal cart discounts.
+                Fees, sale banner and discounts.
               </p>
             </div>
             {!editingGlobal && (

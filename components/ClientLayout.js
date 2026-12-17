@@ -28,6 +28,19 @@ export default function ClientLayout({children}){
   const [checkedAuth, setCheckedAuth] = useState(false);
 
   useEffect(() => {
+    const handleFocusIn = (e) => {
+      const el = e.target;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+        setTimeout(() => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 300);
+      }
+    };
+    document.addEventListener('focusin', handleFocusIn);
+    return () => document.removeEventListener('focusin', handleFocusIn);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     const checkAuth = () => {
       fetch('/api/users/me', { cache: 'no-store' })
@@ -110,9 +123,9 @@ export default function ClientLayout({children}){
   }, [pathname]);
 
   const isAdmin = pathname?.startsWith('/admin');
-  const isLoginView = pathname === '/account' && (!checkedAuth || !isLoggedIn);
+  const isAccount = pathname === '/account';
 
-  const hideHeaderFooter = isAdmin || isLoginView;
+  const hideHeaderFooter = isAdmin || isAccount;
 
   return (
     <ImageKitProviderWrapper>

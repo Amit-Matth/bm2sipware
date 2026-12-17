@@ -308,26 +308,7 @@ export default function CartProvider({ children }) {
       {children}
       {/* Floating Cart Toast Notification */}
       {toast && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            zIndex: 9999,
-            background: '#16202B',
-            color: '#fff',
-            padding: '14px 18px',
-            borderRadius: '16px',
-            boxShadow: '0 16px 40px rgba(0,0,0,0.25)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            minWidth: 320,
-            maxWidth: 420,
-            border: '1px solid rgba(255,255,255,0.15)',
-            animation: 'toastPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)'
-          }}
-        >
+        <div className="cart-toast">
           <div style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden', background: '#fff', flexShrink: 0, border: '1px solid rgba(255,255,255,0.2)' }}>
             {toast.image ? (
               <img src={toast.image} alt={toast.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

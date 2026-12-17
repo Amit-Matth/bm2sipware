@@ -14,13 +14,15 @@ const hashPassword = (password) => {
 
 export async function POST(req) {
   try {
-    const { email, newPassword, verificationToken } = await req.json();
+    const body = await req.json();
+    const { email, password, newPassword, verificationToken } = body || {};
     const cleanEmail = String(email || '').toLowerCase().trim();
+    const pass = newPassword || password;
 
-    if (!cleanEmail || !newPassword || !verificationToken) {
+    if (!cleanEmail || !pass || !verificationToken) {
       return NextResponse.json({ error: 'Email, verification token, and new password are required.' }, { status: 400 });
     }
-    if (String(newPassword).length < 8) {
+    if (String(pass).length < 8) {
       return NextResponse.json({ error: 'Password must be at least 8 characters long.' }, { status: 400 });
     }
 
@@ -40,7 +42,7 @@ export async function POST(req) {
 
     await users.updateOne(
       { _id: user._id },
-      { $set: { password: hashPassword(String(newPassword)), updated_at: now() } }
+      { $set: { password: hashPassword(String(pass)), updated_at: now() } }
     );
 
     return NextResponse.json({ success: true, message: 'Password reset successfully. You can now sign in.' });

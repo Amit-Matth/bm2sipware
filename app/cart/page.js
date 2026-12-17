@@ -896,7 +896,7 @@ export default function Cart() {
               disabled={checkingCartCustomAuth}
               onClick={handleOrderCustomPrint}
             >
-              ✨ {checkingCartCustomAuth ? 'Checking...' : 'Order Custom Print'}
+              ✨ {checkingCartCustomAuth ? 'Please wait…' : 'Order Custom Print'}
             </button>
           </div>
         </div>

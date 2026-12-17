@@ -662,13 +662,22 @@ export default async function Home(){
       box-shadow: 0 14px 28px rgba(22,32,43,0.28) !important;
     }
     @media (max-width: 820px) {
-      .hp-contact-grid { grid-template-columns: 1fr; }
-      .hp-contact-visual { display: none; }
+      .hp-contact-grid { grid-template-columns: 1fr; gap: 24px; text-align: center; }
+      .hp-contact-visual { order: -1; min-height: 200px; margin-bottom: 8px; }
+      .hp-contact-visual::before { width: 200px; height: 200px; }
+      .hp-contact-visual img { max-width: 240px; }
+      .hp-contact-btn { margin: 0 auto; }
+    }
+    @media (max-width: 640px) {
+      .hp-contact-box {
+        padding: 36px 20px !important;
+        border-radius: 20px !important;
+      }
     }
   `}</style>
 
   <div className="wrap hp-rv">
-    <div style={{
+    <div className="hp-contact-box" style={{
       background: 'linear-gradient(135deg, #f7faf9 0%, #eef7f2 55%, #e6f4ec 100%)',
       color: '#0f1b2d',
       borderRadius: '26px',

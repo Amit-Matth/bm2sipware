@@ -2,7 +2,10 @@
 
 // BM2 Sipware loading screen (clean ring + logo version)
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 // >>> BM2 logo path (inside /public) <<<
 const LOGO_SRC = 'https://ik.imagekit.io/bm2sipware/favicon.png?updatedAt=1797226787503';
@@ -20,16 +23,17 @@ export default function Loading() {
   const [pct, setPct] = useState(6);
   const [logoOk, setLogoOk] = useState(true);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // hide Header + Footer while loading
-  useEffect(() => {
-    if (!mounted) return;
+  if (typeof document !== 'undefined') {
     document.body.classList.add('is-page-loading');
-    return () => document.body.classList.remove('is-page-loading');
-  }, [mounted]);
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    setMounted(true);
+    document.body.classList.add('is-page-loading');
+    return () => {
+      document.body.classList.remove('is-page-loading');
+    };
+  }, []);
 
   // rotate messages
   useEffect(() => {
@@ -51,20 +55,7 @@ export default function Loading() {
     return () => clearInterval(t);
   }, [mounted]);
 
-  if (!mounted) {
-    return (
-      <div
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 99999,
-          background: 'var(--bg, #F6F6F3)'
-        }}
-      />
-    );
-  }
-
-  return (
+  const content = (
     <div
       role="status"
       aria-live="polite"
@@ -72,7 +63,7 @@ export default function Loading() {
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 99999,
+        zIndex: 999999,
         background: 'var(--bg, #F6F6F3)',
         display: 'grid',
         placeItems: 'center',
@@ -81,6 +72,9 @@ export default function Loading() {
       }}
     >
       <style suppressHydrationWarning>{`
+        .hdr, .ftr, header, footer, nav { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+        main, .page-transition { position: relative !important; z-index: 1000000 !important; }
+
         .ld-bar{position:fixed;top:0;left:0;right:0;height:4px;background:rgba(36,60,143,.08);z-index:2}
         .ld-bar i{display:block;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,#3b5bdb,#243c8f,#2f8f6b);box-shadow:0 0 14px rgba(59,91,219,.55);transition:width .25s ease-out}
 
@@ -177,4 +171,24 @@ export default function Loading() {
       </div>
     </div>
   );
+
+  if (!mounted) {
+    return (
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 999999,
+          background: 'var(--bg, #F6F6F3)'
+        }}
+      >
+        <style suppressHydrationWarning>{`
+          .hdr, .ftr, header, footer, nav { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+          main, .page-transition { position: relative !important; z-index: 1000000 !important; }
+        `}</style>
+      </div>
+    );
+  }
+
+  return createPortal(content, document.body);
 }
