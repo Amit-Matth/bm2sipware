@@ -453,3 +453,57 @@ body.is-page-loading nav {
 .cs-hero .grad path, .rp-hero .grad path, .tm-hero .grad path {
   stroke: #6ee7b7;
 }
+
+/* Static SSR & Mobile Responsive Rules (Prevents Layout Flash on Refresh) */
+.desktop-nav {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+.mob-menu-btn {
+  display: none !important;
+}
+
+@media (max-width: 800px) {
+  .desktop-nav {
+    display: none !important;
+  }
+  .mob-menu-btn {
+    display: grid !important;
+  }
+}
+
+.shop-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.filter-sidebar {
+  position: sticky;
+  top: 96px;
+  background: #fff;
+  padding: 20px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+  .shop-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .filter-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: -100% !important;
+    width: min(320px, 85vw) !important;
+    height: 100vh !important;
+    z-index: 100 !important;
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.15) !important;
+    transition: left 0.3s ease !important;
+    overflow-y: auto !important;
+  }
+  .filter-sidebar.open {
+    left: 0 !important;
+  }
+}

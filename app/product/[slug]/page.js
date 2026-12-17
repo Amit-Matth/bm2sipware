@@ -60,11 +60,14 @@ const css = `
 
 @media(max-width:1100px){.pdp-grid{gap:14px}}
 @media(max-width:820px){.pdp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  .pdp-grid{grid-template-columns:1fr!important;gap:16px!important}
+}
 @media(max-width:540px){
   .pdp-sec{padding:26px 14px 28px;border-radius:22px;margin-top:24px}
-  .pdp-grid{gap:10px}
-  .pdp-head{margin-bottom:18px}
-  .pdp-all{padding:8px 14px;font-size:.8rem}
+  .pdp-grid{gap:16px}
+  .pdp-head{margin-bottom:18px;flex-direction:column;align-items:stretch;gap:14px}
+  .pdp-all{width:100%!important;justify-content:center!important;display:flex!important;box-sizing:border-box!important;padding:12px 18px!important}
 }
 @media(prefers-reduced-motion:reduce){.pdp *,.pdp::before,.pdp::after{animation:none!important;opacity:1!important;transform:none!important}}
 `;
@@ -167,7 +170,7 @@ export default async function Product({params}) {
         title="You May Also Like"
         items={youMayLikeItems}
         href="/shop"
-        cta="Shop all"
+        cta="Explore More"
       />
 
       <div style={{height: 64}}/>

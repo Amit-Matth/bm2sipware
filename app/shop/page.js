@@ -105,16 +105,7 @@ function ActiveChip({ label, onRemove, isExiting }) {
 export default function Shop() {
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedNiches, setSelectedNiches] = useState(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const cat = params.get('cat') || params.get('niche');
-      return cat ? [cat] : [];
-    } catch {
-      return [];
-    }
-  });
+  const [selectedNiches, setSelectedNiches] = useState([]);
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [exitingNiches, setExitingNiches] = useState([]);
   const [exitingTypes, setExitingTypes] = useState([]);
@@ -158,11 +149,15 @@ export default function Shop() {
       })
       .catch(() => {});
 
-    const params = new URLSearchParams(location.search);
-    const cat = params.get('cat') || params.get('niche');
-    if (cat && !selectedNiches.includes(cat)) {
-      setSelectedNiches(prev => prev.includes(cat) ? prev : [...prev, cat]);
-    }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const cat = params.get('cat') || params.get('niche');
+      if (cat) {
+        const matchedNiche = niches.find(n => n.value.toLowerCase() === cat.toLowerCase() || n.label.toLowerCase() === cat.toLowerCase());
+        const finalVal = matchedNiche ? matchedNiche.value : cat;
+        setSelectedNiches(prev => (prev.includes(finalVal) ? prev : [...prev, finalVal]));
+      }
+    } catch {}
   }, []);
 
   const niches = [
@@ -220,14 +215,23 @@ export default function Shop() {
   const list = useMemo(() => {
     let l = all.filter(p => {
       if (!p) return false;
-      if (activeNiches.length > 0 && !activeNiches.includes(p.niche) && !activeNiches.includes(p.category)) return false;
+      if (activeNiches.length > 0) {
+        const pNiche = (p.niche || '').toLowerCase().trim();
+        const pCat = (p.category || '').toLowerCase().trim();
+        const matchesNiche = activeNiches.some(n => {
+          const target = n.toLowerCase().trim();
+          return pNiche === target || pCat === target || pNiche.includes(target) || pCat.includes(target);
+        });
+        if (!matchesNiche) return false;
+      }
       if (activeTypes.length > 0) {
-        const title = (p.name || p.title || '').toLowerCase();
-        const category = (p.category || p.product_type || '').toLowerCase();
-        const productType = (p.product_type || '').toLowerCase();
-        const matchesType = activeTypes.some(t =>
-          title.includes(t.toLowerCase()) || category.includes(t.toLowerCase()) || productType.includes(t.toLowerCase())
-        );
+        const title = (p.name || p.title || '').toLowerCase().trim();
+        const category = (p.category || p.product_type || '').toLowerCase().trim();
+        const productType = (p.product_type || '').toLowerCase().trim();
+        const matchesType = activeTypes.some(t => {
+          const target = t.toLowerCase().trim();
+          return title.includes(target) || category.includes(target) || productType.includes(target);
+        });
         if (!matchesType) return false;
       }
       if (searchQuery.trim()) {
@@ -417,7 +421,7 @@ export default function Shop() {
             <div style={{
               display: 'flex',
               alignItems: 'center',
-              maxWidth: searchOpen ? 300 : 0,
+              maxWidth: searchOpen ? 'min(220px, 46vw)' : 0,
               opacity: searchOpen ? 1 : 0,
               overflow: 'hidden',
               transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease 0.1s',
@@ -436,7 +440,7 @@ export default function Shop() {
                   style={{
                     border: 0, outline: 0, background: 'transparent',
                     fontSize: '0.88rem', color: 'var(--ink)',
-                    fontWeight: 500, width: 280,
+                    fontWeight: 500, width: '100%', minWidth: 120,
                     padding: '0 8px',
                     whiteSpace: 'nowrap',
                   }}
@@ -473,7 +477,7 @@ export default function Shop() {
             <button
               className="mob-filter-btn btn ghost"
               onClick={() => setMobileDrawerOpen(true)}
-              style={{display: 'none', padding: '9px 16px', fontSize: '0.88rem', borderRadius: 12}}
+              style={{display: 'none', padding: '9px 16px', fontSize: '0.88rem', borderRadius: 12, flexShrink: 0, whiteSpace: 'nowrap'}}
             >
               Filters ☰
             </button>
@@ -644,7 +648,7 @@ export default function Shop() {
 
           {/* Skeleton Grid while Loading */}
           {loading ? (
-            <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, justifyContent: 'stretch'}}>
+            <div className="grid shop-product-grid" style={{gap: 12, justifyContent: 'stretch'}}>
               {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
                 <div key={n} style={{background: '#fff', borderRadius: 'var(--r)', overflow: 'hidden', border: '1px solid var(--line)', padding: 14}}>
                   <div className="shimmer-box" style={{aspectRatio: '1', borderRadius: 12, marginBottom: 12}} />
@@ -919,10 +923,6 @@ export default function Shop() {
           animation: shimmerAnim 1.4s infinite ease-in-out;
         }
         @media (max-width: 900px) {
-          .shop-product-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            justify-content: stretch !important;
-          }
           .shop-controls-bar {
             width: 100% !important;
             justify-content: space-between !important;
@@ -941,6 +941,12 @@ export default function Shop() {
           }
           .filter-sidebar.open { left: 0 !important; }
           .mob-filter-btn { display: inline-block !important; }
+        }
+        @media (max-width: 768px) {
+          .shop-product-grid {
+            grid-template-columns: 1fr !important;
+            gap: 18px !important;
+          }
         }
         @media (max-width: 600px) {
           .shop-container { padding: 20px 24px 48px 24px !important; }

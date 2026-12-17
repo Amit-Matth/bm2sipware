@@ -427,6 +427,11 @@ export default function WhatWeSellSection() {
           .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
         }
 
+        @media (max-width: 600px) {
+          .base-grid { grid-template-columns: 1fr !important; gap: 24px !important; }
+          .base-card-circle { max-width: 220px !important; }
+        }
+
         @media (max-width: 560px) {
           /* arrows sit inside the screen on small devices */
           .base-nav-prev { left: -8px; }

@@ -96,6 +96,22 @@ export default function Header() {
   const pathname = usePathname();
   const { count, itemCount, cartBump } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [minCustomPrice, setMinCustomPrice] = useState(308);
+
+  // Dynamically fetch starting product price from API
+  useEffect(() => {
+    fetch('/api/products')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const validPrices = data.map((p) => Number(p.original_price ?? p.price ?? 0)).filter((p) => p > 0);
+          if (validPrices.length > 0) {
+            setMinCustomPrice(Math.min(...validPrices));
+          }
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Close mobile drawer when route changes
   useEffect(() => {
@@ -160,7 +176,6 @@ export default function Header() {
                 borderRadius: 12,
                 width: 42,
                 height: 42,
-                display: 'none', // Shown on mobile via CSS
                 placeItems: 'center',
                 cursor: 'pointer',
                 color: 'var(--ink)',
@@ -373,12 +388,12 @@ export default function Header() {
           </nav>
 
           {/* Custom Print Spotlight Banner */}
-          <div style={{ marginTop: 28, background: 'linear-gradient(135deg, var(--blue), #16202B)', color: '#fff', padding: 20, borderRadius: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', fontWeight: 700, marginBottom: 4 }}>
+          <div style={{ marginTop: 24, background: 'linear-gradient(135deg, var(--blue), #16202B)', color: '#fff', padding: 20, borderRadius: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 700, marginBottom: 6 }}>
               <IconSparkles size={16} color="#fff" /> Personalized Art
             </div>
-            <p style={{ fontSize: '0.82rem', opacity: 0.9, lineHeight: 1.4, marginBottom: 12 }}>
-              Upload your own photo or custom design for just +₹50 extra!
+            <p style={{ fontSize: '0.82rem', opacity: 0.9, lineHeight: 1.45, marginBottom: 14 }}>
+              Make your drinkware truly yours! Upload your own photo or choose a custom design to create something special.
             </p>
             <Link
               href="/custom-print"
@@ -391,10 +406,11 @@ export default function Header() {
                 padding: '10px 14px',
                 borderRadius: 99,
                 fontSize: '0.85rem',
-                fontWeight: 700
+                fontWeight: 700,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.12)'
               }}
             >
-              Order Custom Drinkware
+              Order Custom Drinkware &rarr;
             </Link>
           </div>
         </div>

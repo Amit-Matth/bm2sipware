@@ -141,12 +141,7 @@ function IconHeadphones({size=16, color="currentColor"}) {
 }
 
 const shuffle = (arr) => {
- const copy = [...arr];
- for (let i = copy.length - 1; i > 0; i--) {
-  const j = Math.floor(Math.random() * (i + 1));
-  [copy[i], copy[j]] = [copy[j], copy[i]];
- }
- return copy;
+ return [...arr].sort((a, b) => String(a._id || a.slug || '').localeCompare(String(b._id || b.slug || '')));
 };
 
 export default async function Home(){
@@ -189,7 +184,7 @@ export default async function Home(){
  <style dangerouslySetInnerHTML={{__html: css}} />
 
  {/* ================= HERO (text left, big auto-fit logo stage right) ================= */}
-<style>{`
+<style dangerouslySetInnerHTML={{__html: `
   .sx-hero{position:relative;max-width:1280px;margin:0 auto;height:calc(100vh - 90px);height:calc(100svh - 90px);min-height:520px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(20px,4vw,64px);padding:clamp(12px,2.5vh,30px) clamp(18px,3vw,40px);overflow:hidden}
 
   /* ---------- LEFT: text ---------- */
@@ -235,10 +230,23 @@ export default async function Home(){
   .sx-bubble{position:absolute;z-index:1;border-radius:50%;border:2px solid var(--sage);background:rgba(255,255,255,.35);animation:sxRise 7s ease-in infinite}
 
   @media(max-width:900px){
-    .sx-hero{grid-template-columns:1fr;height:auto;min-height:0;gap:10px;padding-top:20px}
-    .sx-stage{height:340px}
+    .sx-hero{grid-template-columns:1fr;height:auto;min-height:0;gap:16px;padding-top:16px}
+    .sx-stage{height:340px;order:-1}
     .sx-chip{display:none}
     .sx-h1{font-size:clamp(2.4rem,11vw,3.6rem)}
+    .hp-reward-grid{grid-template-columns:1fr!important}
+    .hp-reward-visual{order:-1!important;clip-path:none!important;border-radius:22px 22px 0 0!important;min-height:220px!important;padding:20px!important}
+    .hp-reward-copy { text-align: center !important; align-items: center !important; }
+    .hp-reward-copy > div { display: flex !important; flex-direction: column !important; align-items: center !important; }
+    .sx-text { text-align: center !important; }
+    .sx-p { padding-left: 0 !important; border-left: none !important; margin: 0 auto !important; }
+  }
+
+  @media(max-width:768px){
+    .wrap.hp-rv .grid {
+      grid-template-columns: 1fr !important;
+      gap: 18px !important;
+    }
   }
 
   @keyframes sxFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
@@ -255,7 +263,7 @@ export default async function Home(){
   @keyframes sxPing{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
   @keyframes sxSweep{0%,60%{left:-80%}100%{left:140%}}
   @media(prefers-reduced-motion:reduce){.sx-hero *{animation:none!important}.sx-curve path,.sx-h1 .grad path{stroke-dashoffset:0!important}}
-`}</style>
+`}} />
 
 <div className="sx-hero">
 
@@ -450,7 +458,7 @@ export default async function Home(){
     border:'1px solid #d8e8e2',
     boxShadow:'0 16px 40px rgba(16, 185, 129, 0.06)'
    }}>
-    <div style={{
+    <div className="hp-reward-grid" style={{
      display:'grid',
      gridTemplateColumns:'repeat(auto-fit, minmax(320px, 1fr))',
      borderRadius:22,
@@ -515,7 +523,7 @@ export default async function Home(){
      </div>
 
      {/* Right Art Banner Container */}
-     <div style={{
+     <div className="hp-reward-visual" style={{
       background:'#111827',
       position:'relative',
       display:'flex',
@@ -530,7 +538,7 @@ export default async function Home(){
       <div style={{position:'absolute',bottom:36,left:36,color:'#10b981',fontSize:'1.2rem'}}>✦</div>
 
       {/* Gift Box Graphic */}
-      <div style={{position:'relative',width:320,height:320,maxWidth:'95%',maxHeight:'95%',display:'grid',placeItems:'center'}}>
+      <div style={{position:'relative',width:'100%',maxWidth:280,aspectRatio:'1',margin:'0 auto',display:'grid',placeItems:'center'}}>
        <img
          src="/sipware-gift.svg"
          alt="Gift reward"

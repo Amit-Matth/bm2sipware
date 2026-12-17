@@ -303,11 +303,49 @@ const loginCss = `
 .ac-rise{animation:acRise2 .55s cubic-bezier(.22,1,.36,1) both}
 @keyframes acRise2{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 
+/* Account Header Card */
+.ac-header-card{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;padding:20px 24px;margin-bottom:22px;border-radius:22px;background:#ffffff;border:1px solid var(--line,#e2e8f0);box-shadow:0 6px 24px rgba(22,32,43,0.04)}
+.ac-header-user{display:flex;align-items:center;gap:16px;min-width:0;flex:1}
+.ac-header-info{min-width:0;flex:1}
+.ac-header-email{color:var(--mute,#64748b);font-size:0.88rem;margin:0;display:flex;align-items:center;gap:6px;word-break:break-all;overflow-wrap:anywhere}
+.ac-signout-wrap{flex-shrink:0}
+.ac-signout-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border:1.5px solid var(--line,#e2e8f0);border-radius:99px;background:var(--bg,#f8fafc);color:var(--ink,#0f172a);font-weight:700;font-size:0.88rem;cursor:pointer;transition:all 0.2s ease;box-shadow:none}
+.ac-signout-btn:hover{background:#fef2f2;border-color:#fecaca;color:#dc2626}
+
+@media (max-width: 640px) {
+  .ac-header-card{flex-direction:column;align-items:stretch;padding:18px;gap:14px}
+  .ac-signout-wrap{width:100%}
+  .ac-signout-btn{width:100%;height:44px}
+  .ac-order-box { padding: 18px !important; border-radius: 20px !important; }
+  .ac-order-footer { flex-direction: column !important; align-items: stretch !important; gap: 12px !important; text-align: center !important; }
+  .ac-order-footer .btn { width: 100% !important; justify-content: center !important; box-sizing: border-box !important; text-align: center !important; }
+  .ac-custom-status { flex-direction: column !important; align-items: stretch !important; text-align: center !important; gap: 12px !important; }
+  .ac-custom-status .btn, .ac-custom-status button { width: 100% !important; justify-content: center !important; text-align: center !important; box-sizing: border-box !important; }
+  .ac-approval-card { padding: 20px !important; border-radius: 20px !important; max-height: 90vh !important; overflow-y: auto !important; box-sizing: border-box !important; width: 100% !important; }
+  .ac-approval-actions { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+  .ac-approval-actions .btn, .ac-approval-actions button { width: 100% !important; justify-content: center !important; text-align: center !important; box-sizing: border-box !important; }
+}
+
 /* Account Dashboard Nav Tabs */
-.ac-nav-tabs{display:flex;align-items:center;gap:10px;margin-bottom:20px;overflow-x:auto;padding:8px 4px;margin-top:-4px}
+.ac-nav-tabs-desktop{display:flex;align-items:center;gap:10px;margin-bottom:20px;overflow-x:auto;padding:8px 4px;margin-top:-4px}
 .ac-nav-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:99px;border:1.5px solid var(--line,#e2e8f0);background:#fff;color:var(--ink,#0f172a);font-size:.9rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .2s ease;box-shadow:none}
 .ac-nav-btn:hover{border-color:var(--blue,#243c8f);color:var(--blue,#243c8f);background:rgba(36,60,143,.04);transform:translateY(-1px);box-shadow:none}
 .ac-nav-btn.active{background:var(--blue,#243c8f);border-color:var(--blue,#243c8f);color:#fff;box-shadow:none}
+
+/* Mobile Custom Dropdown Selector (<= 725px) */
+.ac-nav-tabs-mobile{display:none;position:relative;margin-bottom:20px;width:100%}
+.ac-tab-dropdown-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 18px;border-radius:18px;border:1.5px solid var(--blue,#243c8f);background:#fff;color:var(--ink,#0f172a);font-size:0.95rem;font-weight:700;cursor:pointer;box-sizing:border-box;box-shadow:0 4px 16px rgba(36,60,143,0.08);transition:all 0.2s ease}
+.ac-tab-dropdown-trigger:hover,.ac-tab-dropdown-trigger.is-open{background:#f8fafc;box-shadow:0 6px 20px rgba(36,60,143,0.12)}
+.ac-tab-dropdown-backdrop{position:fixed;inset:0;z-index:49;background:transparent}
+.ac-tab-dropdown-menu{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:50;background:#ffffff;border:1.5px solid var(--line,#e2e8f0);border-radius:20px;box-shadow:0 14px 36px rgba(15,23,42,0.14);padding:6px;box-sizing:border-box;animation:acRise .25s ease both}
+.ac-tab-dropdown-item{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 16px;border-radius:14px;border:0;background:transparent;color:var(--ink,#0f172a);font-size:0.92rem;font-weight:700;cursor:pointer;box-sizing:border-box;transition:all 0.2s ease;text-align:left}
+.ac-tab-dropdown-item:hover{background:#f1f5f9;color:var(--blue,#243c8f)}
+.ac-tab-dropdown-item.is-active{background:rgba(36,60,143,0.08);color:var(--blue,#243c8f)}
+
+@media (max-width: 725px) {
+  .ac-nav-tabs-desktop{display:none!important}
+  .ac-nav-tabs-mobile{display:block!important}
+}
 
 /* ===== mobile ===== */
 @media (max-width:900px){
@@ -529,6 +567,17 @@ export default function Account() {
 
   // Authenticated tab & editing state
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'queries' | 'custom-orders' | 'personal' | 'addresses'
+  const [navDropdownOpen, setNavDropdownOpen] = useState(false);
+
+  const ACCOUNT_TABS = [
+    { id: 'orders', label: 'Orders & History', Icon: IconPackage },
+    { id: 'queries', label: 'My Queries', Icon: IconMessage },
+    { id: 'custom-orders', label: 'Custom Orders', Icon: IconSparkles },
+    { id: 'personal', label: 'Personal Information', Icon: IconUser },
+    { id: 'addresses', label: 'Manage Addresses', Icon: IconMapPin },
+  ];
+  const activeTabObj = ACCOUNT_TABS.find((t) => t.id === activeTab) || ACCOUNT_TABS[0];
+  const ActiveTabIcon = activeTabObj.Icon;
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [savingPersonal, setSavingPersonal] = useState(false);
@@ -1198,21 +1247,9 @@ export default function Account() {
       <style>{loginCss}</style>
 
       {/* Account Section Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: 16,
-        padding: '20px 26px',
-        marginBottom: 22,
-        borderRadius: 22,
-        background: '#ffffff',
-        border: '1px solid var(--line)',
-        boxShadow: '0 6px 24px rgba(22, 32, 43, 0.04)'
-      }}>
+      <div className="ac-header-card">
         {/* Profile Avatar & Info */}
-        <div style={{display: 'flex', alignItems: 'center', gap: 16}}>
+        <div className="ac-header-user">
           <div style={{
             width: 54,
             height: 54,
@@ -1228,7 +1265,7 @@ export default function Account() {
           }}>
             {(user.name || user.email || 'U')[0].toUpperCase()}
           </div>
-          <div>
+          <div className="ac-header-info">
             <div style={{
               fontSize: '0.72rem',
               fontWeight: 800,
@@ -1242,40 +1279,17 @@ export default function Account() {
             <h1 style={{fontSize: '1.45rem', fontWeight: 800, margin: '0 0 2px', color: 'var(--ink)', letterSpacing: '-.02em', lineHeight: 1.2}}>
               {user.name || 'Valued Customer'}
             </h1>
-            <p style={{color: 'var(--mute)', fontSize: '0.88rem', margin: 0, display: 'flex', alignItems: 'center', gap: 6}}>
+            <p className="ac-header-email">
               <IconMail size={14} color="var(--mute)" /> {user.email}
             </p>
           </div>
         </div>
 
         {/* Sign Out Button */}
-        <div>
+        <div className="ac-signout-wrap">
           <button
             onClick={logout}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '10px 20px',
-              border: '1px solid var(--line)',
-              borderRadius: 99,
-              background: 'var(--bg)',
-              fontWeight: 700,
-              fontSize: '0.88rem',
-              cursor: 'pointer',
-              color: 'var(--ink)',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--ink)';
-              e.currentTarget.style.color = '#ffffff';
-              e.currentTarget.style.borderColor = 'var(--ink)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'var(--bg)';
-              e.currentTarget.style.color = 'var(--ink)';
-              e.currentTarget.style.borderColor = 'var(--line)';
-            }}
+            className="ac-signout-btn"
           >
             <IconLogOut size={16} /> Sign Out
           </button>
@@ -1283,37 +1297,84 @@ export default function Account() {
       </div>
 
       {/* Account Navigation Tabs */}
-      <div className="ac-nav-tabs">
+      {/* Desktop Tabs (> 725px) */}
+      <div className="ac-nav-tabs-desktop">
+        {ACCOUNT_TABS.map((tab) => {
+          const TabIcon = tab.Icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              className={'ac-nav-btn' + (isActive ? ' active' : '')}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <TabIcon size={18} /> {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Mobile Custom Dropdown Selector (<= 725px) */}
+      <div className="ac-nav-tabs-mobile">
         <button
-          className={'ac-nav-btn' + (activeTab === 'orders' ? ' active' : '')}
-          onClick={() => setActiveTab('orders')}
+          type="button"
+          className={'ac-tab-dropdown-trigger' + (navDropdownOpen ? ' is-open' : '')}
+          onClick={() => setNavDropdownOpen(!navDropdownOpen)}
         >
-          <IconPackage size={18} /> Orders &amp; History
+          <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+            <ActiveTabIcon size={18} color="var(--blue, #243c8f)" />
+            <span>{activeTabObj.label}</span>
+          </div>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="var(--ink, #0f172a)"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{
+              transform: navDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.25s ease'
+            }}
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
         </button>
-        <button
-          className={'ac-nav-btn' + (activeTab === 'queries' ? ' active' : '')}
-          onClick={() => setActiveTab('queries')}
-        >
-          <IconMessage size={18} /> My Queries
-        </button>
-        <button
-          className={'ac-nav-btn' + (activeTab === 'custom-orders' ? ' active' : '')}
-          onClick={() => setActiveTab('custom-orders')}
-        >
-          <IconSparkles size={18} /> Custom Orders
-        </button>
-        <button
-          className={'ac-nav-btn' + (activeTab === 'personal' ? ' active' : '')}
-          onClick={() => setActiveTab('personal')}
-        >
-          <IconUser size={18} /> Personal Information
-        </button>
-        <button
-          className={'ac-nav-btn' + (activeTab === 'addresses' ? ' active' : '')}
-          onClick={() => setActiveTab('addresses')}
-        >
-          <IconMapPin size={18} /> Manage Addresses
-        </button>
+
+        {navDropdownOpen && (
+          <>
+            <div className="ac-tab-dropdown-backdrop" onClick={() => setNavDropdownOpen(false)} />
+            <div className="ac-tab-dropdown-menu">
+              {ACCOUNT_TABS.map((tab) => {
+                const TabIcon = tab.Icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={'ac-tab-dropdown-item' + (isActive ? ' is-active' : '')}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setNavDropdownOpen(false);
+                    }}
+                  >
+                    <div style={{display: 'flex', alignItems: 'center', gap: 10}}>
+                      <TabIcon size={18} color={isActive ? 'var(--blue, #243c8f)' : 'var(--mute)'} />
+                      <span>{tab.label}</span>
+                    </div>
+                    {isActive && (
+                      <span style={{color: 'var(--blue, #243c8f)', fontWeight: 800, fontSize: '0.9rem'}}>
+                        ✓
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Tab 1: Orders Section */}
@@ -1358,10 +1419,10 @@ export default function Account() {
                 const statusBg = isPaymentPendingOrFailed ? '#fdecec' : o.status === 'delivered' ? '#edf7ed' : '#e0f2fe';
                 const statusColor = isPaymentPendingOrFailed ? '#d93838' : o.status === 'delivered' ? '#1e4620' : '#0369a1';
                 return (
-                  <div key={o.id || idx} className="box" style={{padding: 24, borderRadius: 24, border: '1px solid var(--line)'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
+                  <div key={o.id || idx} className="box ac-order-box">
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
                       <div>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap'}}>
                           <span style={{fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink)'}}>Order #{o.number || 'MUG'}</span>
                           <span style={{
                             padding: '2px 10px',
@@ -1377,9 +1438,9 @@ export default function Account() {
                         </div>
                         <span style={{fontSize: '0.85rem', color: 'var(--mute)'}}>Placed on {dateStr} · {o.payment_mode === 'cod' ? 'COD' : 'Prepaid'}</span>
                       </div>
-                      <div style={{textAlign: 'right'}}>
-                        <div style={{fontWeight: 800, fontSize: '1.1rem', color: 'var(--ink)'}}>{inr(o.total)}</div>
-                        <span style={{fontSize: '0.8rem', color: isPaid ? '#2e7d32' : '#d93838', fontWeight: 600}}>
+                      <div style={{textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center'}}>
+                        <div style={{fontWeight: 900, fontSize: '1.18rem', color: 'var(--blue)'}}>{inr(o.total)}</div>
+                        <span style={{fontSize: '0.76rem', color: isPaid ? '#2e7d32' : '#d93838', fontWeight: 700, background: isPaid ? '#f0fdf4' : '#fef2f2', padding: '2px 8px', borderRadius: 99, marginTop: 3}}>
                           {o.payment_mode === 'cod' ? 'Pay on Delivery' : o.payment_status}
                         </span>
                       </div>
@@ -1388,30 +1449,30 @@ export default function Account() {
                     <div style={{paddingTop: 16, paddingBottom: 16, display: 'grid', gap: 12}}>
                       <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--mute)', textTransform: 'uppercase', letterSpacing: '0.05em'}}>Purchased Products</span>
                       {(o.items || []).map((item, iIdx) => (
-                        <div key={iIdx} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14}}>
-                          <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+                        <div key={iIdx} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1}}>
                             <img
                               src={item.image || item.design_url || item.cover_img || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=100'}
                               alt={item.name}
-                              style={{width: 48, height: 48, objectFit: 'cover', borderRadius: 8, background: '#eee'}}
+                              style={{width: 48, height: 48, objectFit: 'cover', borderRadius: 8, background: '#eee', flexShrink: 0}}
                             />
-                            <div>
-                              <div style={{fontWeight: 600, fontSize: '0.95rem', color: 'var(--ink)'}}>{item.name}</div>
-                              <span style={{fontSize: '0.85rem', color: 'var(--mute)'}}>Qty: {item.qty} × {inr(item.price)}</span>
+                            <div style={{minWidth: 0, flex: 1}}>
+                              <div style={{fontWeight: 600, fontSize: '0.92rem', color: 'var(--ink)', overflowWrap: 'anywhere'}}>{item.name}</div>
+                              <span style={{fontSize: '0.82rem', color: 'var(--mute)'}}>Qty: {item.qty} × {inr(item.price)}</span>
                             </div>
                           </div>
-                          <div style={{fontWeight: 600, fontSize: '0.9rem', color: 'var(--ink)'}}>
+                          <div style={{fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', flexShrink: 0, textAlign: 'right'}}>
                             {inr(item.price * item.qty)}
                           </div>
                         </div>
                       ))}
                     </div>
 
-                    <div style={{paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
+                    <div className="ac-order-footer" style={{paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
                       <span style={{fontSize: '0.85rem', color: 'var(--mute)'}}>
                         Delivery to: <b>{o.address?.city || 'India'}</b> ({o.address?.pincode})
                       </span>
-                      <Link href={`/order/${o.id}`} className="btn" style={{padding: '8px 20px', fontSize: '0.85rem', borderRadius: 99, fontWeight: 700}}>
+                      <Link href={`/order/${o.id}`} className="btn" style={{padding: '10px 22px', fontSize: '0.85rem', borderRadius: 99, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center'}}>
                         View Tracking &amp; Details →
                       </Link>
                     </div>
@@ -1638,8 +1699,8 @@ export default function Account() {
                           </div>
                         )}
 
-                        <div style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
-                          <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
+                        <div className="ac-custom-status" style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
+                          <div style={{display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap'}}>
                             <button
                               type="button"
                               disabled={status === 'pending_review'}
@@ -1726,8 +1787,8 @@ export default function Account() {
           )}
 
           {approvalModalOrder && (
-            <div style={{position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 20}}>
-              <div className="box" style={{maxWidth: 500, width: '100%', padding: 28, borderRadius: 24, background: '#fff', display: 'grid', gap: 16, boxSizing: 'border-box'}}>
+            <div style={{position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 16, boxSizing: 'border-box'}}>
+              <div className="box ac-approval-card" style={{maxWidth: 500, width: '100%', padding: 28, borderRadius: 24, background: '#fff', display: 'grid', gap: 16, boxSizing: 'border-box'}}>
                 {modalSuccessMessage ? (
                   <div style={{textAlign: 'center', padding: '12px 0', display: 'grid', gap: 14, justifyItems: 'center'}}>
                     <div style={{width: 60, height: 60, borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'grid', placeItems: 'center'}}>
@@ -1780,7 +1841,7 @@ export default function Account() {
                       ))}
                     </div>
 
-                    <div style={{display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10}}>
+                    <div className="ac-approval-actions" style={{display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10, flexWrap: 'wrap'}}>
                       <button type="button" onClick={() => setApprovalModalOrder(null)} style={{padding: '10px 20px', borderRadius: 99, background: '#f1f5f9', border: 0, fontWeight: 700, cursor: 'pointer'}}>Cancel</button>
                       <button
                         type="button"

@@ -1489,16 +1489,17 @@ function CheckoutStyles() {
 
       .ck-mode-tab {
         flex: 1;
-        padding: 8px 14px;
+        padding: 8px 10px;
         border-radius: 99px;
         border: 0;
         background: transparent;
         color: var(--mute);
-        font-size: 0.82rem;
+        font-size: clamp(0.72rem, 2.2vw, 0.82rem);
         font-weight: 700;
         cursor: pointer;
         transition: all 0.2s ease;
         text-align: center;
+        white-space: nowrap;
       }
 
       .ck-mode-tab.is-active {
@@ -2613,15 +2614,15 @@ export default function Checkout() {
                   {/* Your Savings Breakdown */}
                   {totalSavings > 0 && (
                     <div style={{marginBottom: 16, padding: '14px 16px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 16, border: '1px solid rgba(16, 185, 129, 0.22)'}}>
-                      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, color: '#059669', marginBottom: 8, borderBottom: '1px dashed rgba(16, 185, 129, 0.25)', paddingBottom: 6}}>
+                      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, color: '#059669', marginBottom: 8, borderBottom: '1px dashed rgba(16, 185, 129, 0.25)', paddingBottom: 6, flexWrap: 'wrap', gap: 8}}>
                         <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
                           🎉 Your Order Savings
                         </span>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
                           <a
                             href="/deals"
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="noreferrer"
                             title="Click to view all active deals in a new tab"
                             style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: '#059669', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.15)', padding: '3px 10px', borderRadius: 99}}
                           >
@@ -2631,36 +2632,36 @@ export default function Checkout() {
                           <span style={{fontSize: '0.9rem', fontWeight: 900}}>Total Savings: {inr(totalSavings)}</span>
                         </div>
                       </div>
-                      <div style={{fontSize: '0.8rem', color: '#334155', display: 'grid', gap: 6}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                          <span>Original Retail Price:</span>
-                          <s style={{color: 'var(--mute)'}}>{inr(originalSubtotal)}</s>
+                      <div style={{fontSize: '0.8rem', color: '#334155', display: 'grid', gap: 8}}>
+                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
+                          <span style={{minWidth: 0, flex: 1}}>Original Retail Price:</span>
+                          <s style={{color: 'var(--mute)', flexShrink: 0}}>{inr(originalSubtotal)}</s>
                         </div>
                         {everydaySavingsTotal > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
-                            <span>🏷️ Extra Savings on Every Order:</span>
-                            <span>- {inr(everydaySavingsTotal)}</span>
+                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669'}}>
+                            <span style={{minWidth: 0, flex: 1}}>🏷️ Extra Savings on Every Order:</span>
+                            <span style={{flexShrink: 0}}>- {inr(everydaySavingsTotal)}</span>
                           </div>
                         )}
                         {saleSavingsTotal > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
-                            <span>🎄 {config?.sale_title || 'Christmas Special'}:</span>
-                            <span>- {inr(saleSavingsTotal)}</span>
+                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669'}}>
+                            <span style={{minWidth: 0, flex: 1}}>🎄 {config?.sale_title || 'Christmas Special'}:</span>
+                            <span style={{flexShrink: 0}}>- {inr(saleSavingsTotal)}</span>
                           </div>
                         )}
                         {bulkDiscountTotal > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669', fontWeight: 700}}>
-                            <span>📦 Bulk Order Savings (2+ units):</span>
-                            <span>- {inr(bulkDiscountTotal)}</span>
+                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669', fontWeight: 700}}>
+                            <span style={{minWidth: 0, flex: 1}}>📦 Bulk Order Savings (2+ units):</span>
+                            <span style={{flexShrink: 0}}>- {inr(bulkDiscountTotal)}</span>
                           </div>
                         )}
                         {/* Review Cashback Reward Callout */}
-                        <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700}}>
-                          <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700, flexWrap: 'wrap', gap: 6}}>
+                          <span style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5" style={{flexShrink: 0}}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             Review &amp; Earn Cashback (After Delivery):
                           </span>
-                          <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem'}}>+ {inr(config?.review_cashback || 50)} UPI Back</span>
+                          <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', flexShrink: 0}}>+ {inr(config?.review_cashback || 50)} UPI Back</span>
                         </div>
                       </div>
                     </div>
@@ -2834,7 +2835,6 @@ export default function Checkout() {
                 onClick={() => {
                   const target = leaveConfirmTarget;
                   isNavigatingRef.current = true;
-                  setRedirecting(true);
                   setLeaveConfirmTarget(null);
                   if (target) {
                     window.onbeforeunload = null;

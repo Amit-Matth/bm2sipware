@@ -11,11 +11,11 @@ import Loading from '@/app/loading';
 const urlEndpoint = process.env.NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/bm2sipware';
 
 const PRODUCTS = [
-  { id: 'custom-ceramic-white', name: 'White Ceramic Mug', basePrice: 499, image: '/White Ceramic Coffee Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-ceramic-black', name: 'Black Ceramic Mug', basePrice: 520, image: '/Black Ceramic Coffee Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-enamel', name: 'White Enamel Mug', basePrice: 499, image: '/White Enamel Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
-  { id: 'custom-sipper', name: 'Aluminium Sipper Bottle', basePrice: 549, image: '/Aluminium Sipper Bottle.webp', type: 'bottle', size: '25 OZ (750 ml)' },
-  { id: 'custom-steel', name: 'Stainless Steel Water Bottle', basePrice: 599, image: '/Stainless Steel Water Bottle.webp', type: 'bottle', size: '25 OZ (750 ml)' }
+  { id: 'custom-ceramic-white', name: 'White Ceramic Mug', basePrice: 299, image: '/White Ceramic Coffee Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-ceramic-black', name: 'Black Ceramic Mug', basePrice: 320, image: '/Black Ceramic Coffee Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-enamel', name: 'White Enamel Mug', basePrice: 299, image: '/White Enamel Mug.webp', type: 'mug', size: '11 OZ (325 ml)' },
+  { id: 'custom-sipper', name: 'Aluminium Sipper Bottle', basePrice: 349, image: '/Aluminium Sipper Bottle.webp', type: 'bottle', size: '25 OZ (750 ml)' },
+  { id: 'custom-steel', name: 'Stainless Steel Water Bottle', basePrice: 399, image: '/Stainless Steel Water Bottle.webp', type: 'bottle', size: '25 OZ (750 ml)' }
 ];
 
 const CUSTOM_DESIGN_FEE = 9;

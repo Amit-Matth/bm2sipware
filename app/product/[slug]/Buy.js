@@ -311,12 +311,12 @@ export default function Buy({p}) {
 
         {/* Product Offers & Savings Card */}
         <div style={{padding: '12px 14px', background: 'rgba(36, 60, 143, 0.04)', borderRadius: 16, border: '1px solid rgba(36, 60, 143, 0.12)'}}>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 10, borderBottom: '1px dashed rgba(36, 60, 143, 0.15)', paddingBottom: 6}}>
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 10, borderBottom: '1px dashed rgba(36, 60, 143, 0.15)', paddingBottom: 6, flexWrap: 'wrap', gap: 8}}>
             <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
               Offers &amp; Savings Included:
             </span>
-            <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
               <a
                 href="/deals"
                 target="_blank"
@@ -331,25 +331,25 @@ export default function Buy({p}) {
             </div>
           </div>
 
-          <div style={{fontSize: '0.82rem', color: 'var(--ink)', display: 'grid', gap: 6}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-              <span>🏷️ Extra Savings on Every Order:</span>
-              <span style={{fontWeight: 700, color: '#059669'}}>- {inr(config.gen_discount)}</span>
+          <div style={{fontSize: '0.82rem', color: 'var(--ink)', display: 'grid', gap: 8}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
+              <span style={{minWidth: 0, flex: 1}}>🏷️ Extra Savings on Every Order:</span>
+              <span style={{fontWeight: 700, color: '#059669', flexShrink: 0}}>- {inr(config.gen_discount)}</span>
             </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-              <span>🎄 {config.sale_title || 'Christmas Special'}:</span>
-              <span style={{fontWeight: 700, color: '#059669'}}>- {inr(config.sale_discount)}</span>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
+              <span style={{minWidth: 0, flex: 1}}>🎄 {config.sale_title || 'Christmas Special'}:</span>
+              <span style={{fontWeight: 700, color: '#059669', flexShrink: 0}}>- {inr(config.sale_discount)}</span>
             </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-              <span>📦 Bulk Order Savings (2+ units):</span>
-              <span style={{fontWeight: 700, color: 'var(--blue)'}}>Save {inr(config.bulk_discount)}/extra unit</span>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
+              <span style={{minWidth: 0, flex: 1}}>📦 Bulk Order Savings (2+ units):</span>
+              <span style={{fontWeight: 700, color: 'var(--blue)', flexShrink: 0}}>Save {inr(config.bulk_discount)}/extra unit</span>
             </div>
-            <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(36, 60, 143, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700}}>
-              <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(36, 60, 143, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700, flexWrap: 'wrap', gap: 6}}>
+              <span style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5" style={{flexShrink: 0}}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 Review &amp; Earn Cashback (After Delivery):
               </span>
-              <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem'}}>+ ₹50 UPI Back</span>
+              <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', flexShrink: 0}}>+ ₹50 UPI Back</span>
             </div>
           </div>
         </div>

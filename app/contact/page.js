@@ -17,7 +17,7 @@ const FAQ = [
 ];
 
 const css = `
-.ct-ticket{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);margin-bottom:24px;filter:drop-shadow(0 28px 40px rgba(36,60,143,.12))}
+.ct-ticket{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);margin-bottom:24px;filter:drop-shadow(0 28px 40px rgba(36,60,143,.12));border-radius:36px}
 
 /* left: ink-blue panel */
 .ct-left{position:relative;border-radius:36px 0 0 36px;padding:48px 40px;display:flex;flex-direction:column;gap:26px;color:#fff;overflow:hidden;
@@ -29,11 +29,11 @@ const css = `
 .ct-chip{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;flex-shrink:0;color:#fff}
 .ct-left h3{font-size:1.55rem;font-weight:800;letter-spacing:-.025em;color:#fff;margin:0;line-height:1.2}
 .ct-left .ct-lead{color:rgba(255,255,255,.86);font-size:.97rem;line-height:1.7;margin:0}
-.ct-mail{display:flex;align-items:center;gap:16px;padding:20px 22px;border-radius:22px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(6px);transition:transform .25s ease,background .25s ease}
+.ct-mail{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);backdrop-filter:blur(6px);transition:transform .25s ease,background .25s ease;max-width:100%;box-sizing:border-box}
 .ct-mail:hover{transform:translateY(-3px) rotate(-.6deg);background:rgba(255,255,255,.18)}
-.ct-mail-ic{width:46px;height:46px;border-radius:14px;background:#fff;color:var(--blue);display:grid;place-items:center;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.ct-mail-ic{width:44px;height:44px;border-radius:14px;background:#fff;color:var(--blue);display:grid;place-items:center;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .ct-mail small{display:block;font-size:.75rem;color:rgba(207,218,208,.95);font-weight:800;letter-spacing:.08em;margin-bottom:3px}
-.ct-mail a{color:#fff;font-size:1.08rem;font-weight:800;text-decoration:none;word-break:break-word;border-bottom:2px solid rgba(255,255,255,.35);transition:border-color .2s ease}
+.ct-mail a{color:#fff;font-size:clamp(0.82rem,3.6vw,1.02rem);font-weight:800;text-decoration:none;white-space:nowrap;word-break:normal;overflow-wrap:anywhere;border-bottom:2px solid rgba(255,255,255,.35);transition:border-color .2s ease}
 .ct-mail a:hover{border-bottom-color:#fff}
 .ct-note{margin-top:auto;font-size:.88rem;line-height:1.6;color:#fff;background:rgba(0,0,0,.18);padding:18px 20px;border-radius:18px;display:flex;gap:12px;align-items:flex-start}
 .ct-note svg{flex-shrink:0;margin-top:2px;color:rgba(207,218,208,.95)}
@@ -94,13 +94,13 @@ const css = `
 .ct-row:focus-visible,.ct-right .ct-field:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 @media (max-width:900px){
-  .ct-ticket{grid-template-columns:1fr}
-  .ct-left{border-radius:32px 32px 0 0;padding:40px 28px}
-  .ct-left::after{right:26px;left:26px;top:auto;bottom:0;border-right:0;border-bottom:2px dashed rgba(255,255,255,.45)}
-  .ct-right{border-radius:0 0 32px 32px;border-left:1px solid rgba(222,223,218,.8);padding:40px 26px 36px}
-  .ct-right::before{top:-15px;left:-15px}
-  .ct-right::after{top:-15px;bottom:auto;left:auto;right:-15px}
-  .ct-stamp{top:22px;right:20px;transform:rotate(7deg) scale(.85)}
+  .ct-ticket{grid-template-columns:1fr;overflow:hidden;border-radius:28px}
+  .ct-left{border-radius:28px 28px 0 0;padding:36px 22px;gap:22px}
+  .ct-left::after{right:20px;left:20px;top:auto;bottom:0;border-right:0;border-bottom:2px dashed rgba(255,255,255,.45)}
+  .ct-right{border-radius:0 0 28px 28px;border-left:1px solid rgba(222,223,218,.8);padding:36px 20px 32px}
+  .ct-right::before,.ct-right::after{display:none!important}
+  .ct-head{padding-right:0;min-height:auto}
+  .ct-stamp{display:none!important}
   .ct-faq{grid-template-columns:1fr;gap:32px;margin-top:64px}
   .ct-faq-side{position:static}
   .ct-a p{padding-right:24px}

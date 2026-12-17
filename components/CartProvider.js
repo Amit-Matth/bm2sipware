@@ -21,8 +21,34 @@ function IconTrash({ size = 16, color = '#FF4D6D' }) {
   );
 }
 
-const C = createContext();
-export const useCart = () => useContext(C);
+const C = createContext(null);
+export const useCart = () => {
+  const context = useContext(C);
+  if (!context) {
+    return {
+      items: [],
+      add: () => {},
+      remove: () => {},
+      updateQty: () => {},
+      clear: () => {},
+      selectedKeys: [],
+      toggleSelect: () => {},
+      selectAll: () => {},
+      selectedItems: [],
+      selectedCount: 0,
+      selectedItemCount: 0,
+      selectedSubtotal: 0,
+      buyNowItem: null,
+      buyNow: () => {},
+      clearBuyNow: () => {},
+      mounted: false,
+      toast: null,
+      setToast: () => {},
+      cartBump: false
+    };
+  }
+  return context;
+};
 
 const itemKey = (i) => i.cartKey || i.id;
 
