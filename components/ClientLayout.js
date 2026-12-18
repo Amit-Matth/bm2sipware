@@ -30,9 +30,17 @@ export default function ClientLayout({children}){
   useEffect(() => {
     const handleFocusIn = (e) => {
       const el = e.target;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+      if (!el || !['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return;
+
+      // Do not auto-scroll on desktop/mouse devices or when the input is already visible
+      const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+      if (!isTouchDevice) return;
+
+      const rect = el.getBoundingClientRect();
+      const isVisible = rect.top >= 0 && rect.bottom <= (window.innerHeight || document.documentElement.clientHeight);
+      if (!isVisible) {
         setTimeout(() => {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }, 300);
       }
     };
@@ -125,7 +133,7 @@ export default function ClientLayout({children}){
   const isAdmin = pathname?.startsWith('/admin');
   const isAccount = pathname === '/account';
 
-  const hideHeaderFooter = isAdmin || isAccount;
+  const hideHeaderFooter = isAdmin || (isAccount && !isLoggedIn);
 
   return (
     <ImageKitProviderWrapper>
