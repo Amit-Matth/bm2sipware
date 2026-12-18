@@ -180,6 +180,12 @@ export async function POST(req) {
     const orders = await col('orders');
     await orders.insertOne({ ...o });
 
+    sendAdminAlert(
+      `New Order Placed: #${number} (${String(mode || 'online').toUpperCase()})`,
+      `Customer: ${c.name} (${c.email}, ${cleanPhone})\nOrder Number: ${number}\nTotal: ₹${total}\nMode: ${mode}\nItems:\n${lines.map(l => `- ${l.name} x${l.qty} (₹${l.price})`).join('\n')}`,
+      { orderId, number, total, customerEmail: c.email }
+    ).catch(() => {});
+
     if (hasCustomItem) {
       try {
         const coCol = await col('customOrders');

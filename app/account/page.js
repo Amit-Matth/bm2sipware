@@ -1008,7 +1008,7 @@ export default function Account() {
                         <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 8}}>
                           {co.proof_images && co.proof_images.length > 0 ? 'Design Previews:' : 'Submitted Design:'}
                         </b>
-                        <div style={{display: 'flex', gap: 10, flexWrap: 'wrap'}}>
+                        <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center'}}>
                           {(co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url]).map((img, i) => (
                             <a
                               key={i}
@@ -1018,8 +1018,8 @@ export default function Account() {
                               title={`View Preview ${i+1}`}
                               style={{
                                 display: 'block',
-                                width: 75,
-                                height: 75,
+                                width: 68,
+                                height: 68,
                                 borderRadius: 10,
                                 overflow: 'hidden',
                                 border: '2px solid var(--line)',
@@ -1111,58 +1111,65 @@ export default function Account() {
 
                         <div className="ac-custom-status" style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
                           <div style={{display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap'}}>
-                            <button
-                              type="button"
-                              disabled={status === 'pending_review'}
-                              title={status === 'pending_review' ? 'Waiting for admin proofs confirmation' : ''}
-                              onClick={() => {
-                                if (status === 'pending_review') return;
-                                setApprovalModalOrder(co);
-                                setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
-                              }}
-                              className="btn"
-                              style={{
-                                padding: '10px 20px',
-                                borderRadius: 99,
-                                fontSize: '0.86rem',
-                                background: status === 'pending_review' ? '#94a3b8' : '#16a34a',
-                                color: '#fff',
-                                border: 0,
-                                fontWeight: 700,
-                                cursor: status === 'pending_review' ? 'not-allowed' : 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                opacity: status === 'pending_review' ? 0.65 : 1
-                              }}
-                            >
-                              <IconCheck size={16} color="#fff" /> Approve Design &amp; Place Order
-                            </button>
-                            <button
-                              type="button"
-                              disabled={status === 'pending_review'}
-                              title={status === 'pending_review' ? 'Waiting for admin proofs confirmation' : ''}
-                              onClick={() => {
-                                if (status === 'pending_review') return;
-                                setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
-                              }}
-                              style={{
-                                padding: '10px 20px',
-                                borderRadius: 99,
-                                fontSize: '0.86rem',
-                                background: '#f1f5f9',
-                                color: status === 'pending_review' ? '#94a3b8' : '#334155',
-                                border: '1px solid var(--line)',
-                                fontWeight: 700,
-                                cursor: status === 'pending_review' ? 'not-allowed' : 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 8,
-                                opacity: status === 'pending_review' ? 0.65 : 1
-                              }}
-                            >
-                              <IconRefresh size={16} color={status === 'pending_review' ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
-                            </button>
+                            {(() => {
+                              const isWaiting = status === 'pending_review' || status === 'changes_requested';
+                              return (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isWaiting}
+                                    title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
+                                    onClick={() => {
+                                      if (isWaiting) return;
+                                      setApprovalModalOrder(co);
+                                      setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
+                                    }}
+                                    className="btn"
+                                    style={{
+                                      padding: '10px 20px',
+                                      borderRadius: 99,
+                                      fontSize: '0.86rem',
+                                      background: isWaiting ? '#94a3b8' : '#16a34a',
+                                      color: '#fff',
+                                      border: 0,
+                                      fontWeight: 700,
+                                      cursor: isWaiting ? 'not-allowed' : 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 8,
+                                      opacity: isWaiting ? 0.65 : 1
+                                    }}
+                                  >
+                                    <IconCheck size={16} color="#fff" /> Approve Design &amp; Place Order
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isWaiting}
+                                    title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
+                                    onClick={() => {
+                                      if (isWaiting) return;
+                                      setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
+                                    }}
+                                    style={{
+                                      padding: '10px 20px',
+                                      borderRadius: 99,
+                                      fontSize: '0.86rem',
+                                      background: '#f1f5f9',
+                                      color: isWaiting ? '#94a3b8' : '#334155',
+                                      border: '1px solid var(--line)',
+                                      fontWeight: 700,
+                                      cursor: isWaiting ? 'not-allowed' : 'pointer',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: 8,
+                                      opacity: isWaiting ? 0.65 : 1
+                                    }}
+                                  >
+                                    <IconRefresh size={16} color={isWaiting ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
+                                  </button>
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                       </>

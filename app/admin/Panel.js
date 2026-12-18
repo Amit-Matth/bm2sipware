@@ -470,6 +470,7 @@ export default function Panel() {
   const [adminReplySubject, setAdminReplySubject] = useState('Update regarding your request - BM2 Sipware');
   const [adminReplyMsg, setAdminReplyMsg] = useState('');
   const [adminReplyImg, setAdminReplyImg] = useState('');
+  const [adminReplyEnableApproval, setAdminReplyEnableApproval] = useState(false);
   const [adminNotice, setAdminNotice] = useState({ text: '', type: 'success' });
 
   useEffect(() => {
@@ -488,6 +489,7 @@ export default function Panel() {
       }
       setAdminReplyMsg('');
       setAdminReplyImg('');
+      setAdminReplyEnableApproval(false);
     }
   }, [activeInspectorItem, querySubTab]);
 
@@ -1454,7 +1456,7 @@ export default function Panel() {
                 {currentQueryData().map((item, idx) => {
                   const name = item.name || item.user || item.customer_name || 'Anonymous';
                   const email = item.email || 'No email';
-                  const snippet = item.msg_note || item.message || item.query || item.notes || item.comment || item.review || 'No content message provided';
+                  const snippet = item.user_feedback || item.feedback || item.msg_note || item.message || item.query || item.notes || item.comment || item.review || 'No content message provided';
                   const date = item.created_at ? new Date(item.created_at).toLocaleDateString() : 'Recent';
 
                   return (
@@ -1772,10 +1774,18 @@ export default function Panel() {
 
                   <div>
                     <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
-                      {querySubTab === 'custom' ? 'Customer Note / Instructions' : querySubTab === 'reviews' ? 'Review Message' : 'Detailed Message'}
+                      {querySubTab === 'custom' ? (activeInspectorItem.user_feedback ? 'Customer Revision Feedback & Instructions' : 'Customer Note / Instructions') : querySubTab === 'reviews' ? 'Review Message' : 'Detailed Message'}
                     </label>
-                    <div style={{ marginTop: 6, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0', lineHeight: 1.6, fontSize: '0.92rem', color: '#334155' }}>
-                      {activeInspectorItem.msg_note || activeInspectorItem.message || activeInspectorItem.notes || activeInspectorItem.comment || activeInspectorItem.details || 'No additional note provided.'}
+                    <div style={{ marginTop: 6, padding: 16, background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0', lineHeight: 1.6, fontSize: '0.92rem', color: '#334155', display: 'grid', gap: 10 }}>
+                      {activeInspectorItem.msg_note && (
+                        <div><b>Initial Note:</b> {activeInspectorItem.msg_note}</div>
+                      )}
+                      {activeInspectorItem.user_feedback && (
+                        <div style={{ color: '#dc2626' }}><b>Revision Feedback:</b> {activeInspectorItem.user_feedback}</div>
+                      )}
+                      {!activeInspectorItem.msg_note && !activeInspectorItem.user_feedback && (
+                        <div>{activeInspectorItem.message || activeInspectorItem.notes || activeInspectorItem.comment || activeInspectorItem.details || 'No additional note provided.'}</div>
+                      )}
                     </div>
                   </div>
 
@@ -1834,6 +1844,17 @@ export default function Panel() {
                           />
                         </label>
                       </div>
+                      {querySubTab === 'custom' && (
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.84rem', fontWeight: 600, color: '#334155', cursor: 'pointer', marginTop: 4 }}>
+                          <input
+                            type="checkbox"
+                            checked={adminReplyEnableApproval}
+                            onChange={e => setAdminReplyEnableApproval(e.target.checked)}
+                            style={{ width: 16, height: 16, accentColor: '#243c8f' }}
+                          />
+                          Re-enable customer approval (Set status to Proof Ready)
+                        </label>
+                      )}
                       <button
                         type="button"
                         onClick={async () => {
@@ -1845,17 +1866,29 @@ export default function Panel() {
                             notify('Please enter a reply message.', 'error');
                             return;
                           }
-                          const res = await api('/api/admin/reply', 'POST', {
+                          const payload = {
                             email: activeInspectorItem.email,
                             name: activeInspectorItem.name || activeInspectorItem.user || 'Valued Customer',
                             subject: adminReplySubject,
                             message: adminReplyMsg,
                             imageUrl: adminReplyImg
-                          });
+                          };
+                          if (querySubTab === 'custom' && adminReplyEnableApproval && activeInspectorItem._id) {
+                            payload.orderId = activeInspectorItem._id;
+                            payload.updateStatus = 'proof_sent';
+                          }
+                          const res = await api('/api/admin/reply', 'POST', payload);
                           if (res.success) {
                             notify('Email reply sent successfully to customer!');
                             setAdminReplyMsg('');
                             setAdminReplyImg('');
+                            setAdminReplyEnableApproval(false);
+                            if (querySubTab === 'custom' && adminReplyEnableApproval) {
+                              const updated = await api('/api/custom-orders');
+                              setCustomOrders(updated || []);
+                              const refreshed = (updated || []).find(o => o._id === activeInspectorItem._id);
+                              if (refreshed) setActiveInspectorItem(refreshed);
+                            }
                           } else {
                             notify(res.error || 'Failed to send email reply', 'error');
                           }

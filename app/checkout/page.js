@@ -389,7 +389,7 @@ function CheckoutStyles() {
           radial-gradient(700px 320px at 0% 100%, rgba(191, 243, 212, 0.2), transparent 60%),
           linear-gradient(135deg, #121e4d 0%, var(--blue) 100%);
         box-shadow: 0 30px 60px -30px rgba(36, 60, 143, 0.45);
-        text-align: left;
+        text-align: center;
       }
       .ck-title > * { position: relative; z-index: 1; }
 
@@ -435,7 +435,13 @@ function CheckoutStyles() {
       .ck-bottle { width: 58px; left: 38%; bottom: 10px; animation: ckBobR 7s ease-in-out infinite; }
 
       /* left */
-      .ck-left { min-width: 0; }
+      .ck-left {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
       .ck-title h1 {
         margin: 0 0 12px;
         font-size: clamp(2.4rem, 5.4vw, 3.8rem);
@@ -446,12 +452,19 @@ function CheckoutStyles() {
         text-shadow: 0 10px 40px rgba(0,0,0,.18);
       }
       .ck-title p {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
         margin: 0;
-        font-size: 1.02rem;
-        line-height: 1.6;
-        color: rgba(255,255,255,.82);
-        padding-left: 14px;
-        border-left: 3px solid #bff3d4;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #0f172a;
+        background: #fff;
+        padding: 8px 18px;
+        border-radius: 99px;
+        box-shadow: 0 4px 16px rgba(0,0,0,.12);
+        line-height: 1.4;
       }
 
       /* timer widget */
@@ -2027,7 +2040,12 @@ export default function Checkout() {
           });
           v.ok ? done() : (setMsg('Payment verification failed. If money was deducted, contact us with order ' + j.number), setBusy(false));
         },
-        modal: {ondismiss: () => setBusy(false)}
+        modal: {
+          ondismiss: () => {
+            setBusy(false);
+            setMsg('Payment not completed. Your order has been saved as pending. You can complete your payment anytime from your Account page under Orders.');
+          }
+        }
       }).open();
 
     } catch (err) {
@@ -2723,8 +2741,17 @@ export default function Checkout() {
 
                 {/* Error message banner */}
                 {msg && (
-                  <div className="ck-warn" role="alert" style={{marginTop: 0}}>
-                    <IconAlert size={18} color="#DC2626" /> {msg}
+                  <div className="ck-warn" role="alert" style={{marginTop: 0, display: 'grid', gap: 8}}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                      <IconAlert size={18} color="#DC2626" /> <span>{msg}</span>
+                    </div>
+                    {msg.includes('pending') && (
+                      <div>
+                        <Link href="/account?tab=orders" className="btn" style={{padding: '6px 16px', fontSize: '0.84rem', borderRadius: 99, background: '#121e4d', color: '#fff', textDecoration: 'none', display: 'inline-block'}}>
+                          Go to Account Orders &rarr;
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 )}
 

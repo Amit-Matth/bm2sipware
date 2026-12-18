@@ -26,6 +26,8 @@ export async function GET(req) {
         ...u,
         phone: u.phone || '',
         addresses: u.addresses || [],
+        cart: u.cart || [],
+        cart_selected: u.cart_selected || [],
         orders: userOrders.map(o => ({ ...o, _id: o._id?.toString() })),
         queries: userQueries.map(q => ({ ...q, _id: q._id.toString() })),
         customOrders: userCustomOrders.map(co => ({ ...co, _id: co._id.toString() }))
@@ -41,12 +43,14 @@ export async function PATCH(req) {
     const u = await getAuthUser(req);
     if (!u) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await req.json();
-    const { name, phone, addresses } = body;
+    const { name, phone, addresses, cart, cart_selected } = body;
 
     const updateFields = {};
     if (name !== undefined) updateFields.name = String(name).trim();
     if (phone !== undefined) updateFields.phone = String(phone).trim();
     if (addresses !== undefined) updateFields.addresses = addresses;
+    if (cart !== undefined) updateFields.cart = cart;
+    if (cart_selected !== undefined) updateFields.cart_selected = cart_selected;
 
     const c = await col('users');
     const oid = new ObjectId(u._id);

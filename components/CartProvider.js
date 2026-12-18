@@ -65,7 +65,7 @@ export default function CartProvider({ children }) {
     try {
       const saved = localStorage.getItem('cart');
       const parsed = saved ? JSON.parse(saved) : [];
-      if (Array.isArray(parsed)) {
+      if (Array.isArray(parsed) && parsed.length > 0) {
         set(parsed);
         const savedSel = localStorage.getItem('cart_selected');
         if (savedSel) {
@@ -80,6 +80,21 @@ export default function CartProvider({ children }) {
           setSelectedKeys(parsed.map(itemKey));
         }
       }
+
+      // Fetch server cart if user is logged in
+      fetch('/api/users/me')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.user && Array.isArray(data.user.cart) && data.user.cart.length > 0) {
+            set(data.user.cart);
+            const serverSel = data.user.cart_selected || data.user.cart.map(itemKey);
+            setSelectedKeys(serverSel);
+            localStorage.setItem('cart', JSON.stringify(data.user.cart));
+            localStorage.setItem('cart_selected', JSON.stringify(serverSel));
+          }
+        })
+        .catch(() => {});
+
       const savedBuyNow = sessionStorage.getItem('buy_now_item');
       if (savedBuyNow) {
         setBuyNowItem(JSON.parse(savedBuyNow));
@@ -92,6 +107,16 @@ export default function CartProvider({ children }) {
       try {
         localStorage.setItem('cart', JSON.stringify(items));
         localStorage.setItem('cart_selected', JSON.stringify(selectedKeys));
+
+        // Debounced sync to user profile if logged in
+        const timer = setTimeout(() => {
+          fetch('/api/users/me', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cart: items, cart_selected: selectedKeys })
+          }).catch(() => {});
+        }, 800);
+        return () => clearTimeout(timer);
       } catch {}
     }
   }, [items, selectedKeys, mounted]);
