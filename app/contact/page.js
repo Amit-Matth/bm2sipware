@@ -114,11 +114,12 @@ const css = `
 export default function Contact() {
   const [user, setUser] = useState(null);
   const [sent, setSent] = useState(false);
-  const [type, setType] = useState('');
+  const [type, setType] = useState('any_feedback');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [orderId, setOrderId] = useState('');
   const [message, setMessage] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [openFaq, setOpenFaq] = useState({});
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [focusedInput, setFocusedInput] = useState(null);
@@ -148,14 +149,41 @@ export default function Contact() {
   const submit = async (e) => {
     e.preventDefault();
     if (!user) return;
+    setErrorMsg('');
+
+    const trimmedOrderId = String(orderId || '').trim();
+    if (trimmedOrderId) {
+      const userOrders = Array.isArray(user.orders) ? user.orders : [];
+      const isValidOrder = userOrders.some(
+        o => String(o.number || '').toLowerCase() === trimmedOrderId.toLowerCase() ||
+             String(o.id || '').toLowerCase() === trimmedOrderId.toLowerCase()
+      );
+      if (!isValidOrder && userOrders.length > 0) {
+        setErrorMsg('Invalid Order ID. Please enter one of your actual Order IDs from your account.');
+        return;
+      }
+    }
+
+    if (type === 'order_issues' && !trimmedOrderId) {
+      setErrorMsg('Please provide your Order ID for order-related issues.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      await fetch('/api/queries', {
+      const res = await fetch('/api/queries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, name, email, message, order_id: orderId })
+        body: JSON.stringify({ type, name, email, message, order_id: trimmedOrderId })
       });
-      setSent(true);
+      const data = await res.json();
+      if (res.ok) {
+        setSent(true);
+      } else {
+        setErrorMsg(data.error || 'Failed to submit message.');
+      }
+    } catch (err) {
+      setErrorMsg('An error occurred. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -390,6 +418,12 @@ export default function Contact() {
                   onFocus={() => setFocusedInput('message')}
                   onBlur={() => setFocusedInput(null)}
                 />
+
+                {errorMsg && (
+                  <div style={{ padding: '10px 14px', borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '0.88rem', fontWeight: 600 }}>
+                    {errorMsg}
+                  </div>
+                )}
 
                 {user ? (
                   <button className="btn ct-submit" type="submit">

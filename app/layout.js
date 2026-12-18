@@ -3,8 +3,46 @@ import CartProvider from '@/components/CartProvider';
 import ClientLayout from '@/components/ClientLayout';
 
 export const metadata = {
-  title: 'BM2 Sipware | A New Era of Gifting',
-  description: 'A New Era of Gifting — Premium original art mugs, insulated bottles, and custom print drinkware delivered across India.',
+  metadataBase: new URL('https://sipware.bm2group.in'),
+  title: {
+    default: 'BM2 Sipware — New Era of Gifting | Gifts That Get Your Vibe',
+    template: '%s | BM2 Sipware',
+  },
+  description: 'Not just another gift. BM2 Sipware is a new era of gifting—something personal, expressive, and made to make moments special. Discover gifts that get your vibe.',
+  keywords: [
+    'BM2 Sipware',
+    'new era of gifting',
+    'gifts that get your vibe',
+    'personalized gifts online',
+    'unique custom drinkware',
+    'gifts for special occasions',
+    'emotional and expressive gifts'
+  ],
+  authors: [{ name: 'BM2 Sipware' }],
+  creator: 'BM2 Sipware',
+  publisher: 'BM2 Sipware',
+  openGraph: {
+    title: 'BM2 Sipware — New Era of Gifting',
+    description: 'Because every occasion deserves something special. More than just products—about emotions, connections and little things that make people smile.',
+    url: 'https://sipware.bm2group.in',
+    siteName: 'BM2 Sipware',
+    images: [
+      {
+        url: 'https://ik.imagekit.io/bm2sipware/SIPWARE.png',
+        width: 1200,
+        height: 630,
+        alt: 'BM2 Sipware — New Era of Gifting',
+      },
+    ],
+    locale: 'en_IN',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'BM2 Sipware — New Era of Gifting',
+    description: 'Find your vibe. Gift something different, simple and direct.',
+    images: ['https://ik.imagekit.io/bm2sipware/SIPWARE.png'],
+  },
   icons: {
     icon: [
       { url: '/favicon.png', sizes: 'any', type: 'image/png' },
@@ -28,6 +66,7 @@ export default function Root({children}){
   return (
     <html lang="en">
       <head>
+        <meta name="google-site-verification" content="JvD2LH2uMENiOJyV_NoXRBfK9gF6CRYuPU0QlA8eGTA" />
         <link rel="icon" href="/favicon.png" sizes="any" type="image/png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
         <link rel="preload" as="image" href="https://ik.imagekit.io/bm2sipware/favicon.png?updatedAt=1797226787503" />

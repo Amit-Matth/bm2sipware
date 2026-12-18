@@ -33,9 +33,7 @@ export async function POST(req) {
     const user = await getAuthUser(req);
     const body = await req.json();
     const { type, name, email, message, order_id } = body;
-    if (!type || !QUERY_TYPES.includes(type)) {
-      return NextResponse.json({ error: `type must be one of: ${QUERY_TYPES.join(', ')}` }, { status: 400 });
-    }
+    const safeType = QUERY_TYPES.includes(type) ? type : 'any_feedback';
     const safeName = String(name || user?.name || '').trim();
     const safeEmail = String(user?.email || email || '').toLowerCase().trim();
     if (!safeName || !safeEmail || !message) {
@@ -44,7 +42,7 @@ export async function POST(req) {
     const c = await col('queries');
     const query = {
       user_id: user?._id || null,
-      type,
+      type: safeType,
       name: safeName,
       email: safeEmail,
       message: String(message).trim(),
