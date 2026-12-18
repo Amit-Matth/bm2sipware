@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { col, now } from '@/lib/db';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser } from '@/lib/auth';
-import { sendMail, customPrintMail, proofsReadyMail, processingMail, sendAdminAlert } from '@/lib/mail';
+import { sendMail, customPrintMail, proofsReadyMail, processingMail, changesRequestedMail, sendAdminAlert } from '@/lib/mail';
 import { ObjectId } from 'mongodb';
 
 export async function GET(req) {
@@ -138,6 +138,22 @@ export async function PATCH(req) {
     if (admin && status === 'proof_sent') {
       const mail = proofsReadyMail(order);
       sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
+    }
+
+    if (!admin && status === 'changes_requested') {
+      const mail = changesRequestedMail({ ...order, user_feedback });
+      sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
+      sendAdminAlert(
+        `Design Change Requested by Customer: ${order.product_type}`,
+        `Customer: ${order.name} (${order.email})\nFeedback: ${user_feedback || '-'}\nPlease check admin panel to update proofs.`
+      ).catch(() => {});
+    }
+
+    if (!admin && status === 'approved') {
+      sendAdminAlert(
+        `Design Approved by Customer: ${order.product_type}`,
+        `Customer: ${order.name} (${order.email})\nSelected Preview: ${selected_preview || order.design_img_url}\nCustomer proceeded to checkout.`
+      ).catch(() => {});
     }
 
     if (!admin && status === 'order_placed') {

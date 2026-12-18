@@ -1002,6 +1002,38 @@ export default function Account() {
                       </div>
                     )}
 
+                    {/* Design Previews Gallery at the bottom */}
+                    {((co.proof_images && co.proof_images.length > 0) || co.design_img_url) && (
+                      <div style={{marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)'}}>
+                        <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 8}}>
+                          {co.proof_images && co.proof_images.length > 0 ? 'Design Previews:' : 'Submitted Design:'}
+                        </b>
+                        <div style={{display: 'flex', gap: 10, flexWrap: 'wrap'}}>
+                          {(co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url]).map((img, i) => (
+                            <a
+                              key={i}
+                              href={img}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`View Preview ${i+1}`}
+                              style={{
+                                display: 'block',
+                                width: 75,
+                                height: 75,
+                                borderRadius: 10,
+                                overflow: 'hidden',
+                                border: '2px solid var(--line)',
+                                background: '#f8fafc',
+                                flexShrink: 0
+                              }}
+                            >
+                              <img src={img} alt={`Preview ${i+1}`} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {status === 'processing' ? (
                       <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
                         <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
@@ -1051,6 +1083,28 @@ export default function Account() {
                             </div>
                             <div style={{flex: 1}}>
                               <b>Waiting for Admin Proofs:</b> Our design team is preparing your preview proofs (Center, Left, Right angles). Once sent to your email, action buttons will be enabled.
+                            </div>
+                          </div>
+                        )}
+
+                        {status === 'proof_sent' && (
+                          <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#ede9fe', border: '1px solid #ddd6fe', color: '#6d28d9', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#ddd6fe', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                              <IconSparkles size={18} color="#6d28d9" />
+                            </div>
+                            <div style={{flex: 1}}>
+                              <b>Design Previews Ready!</b> Please review your design previews below and choose your preferred option to approve or request changes.
+                            </div>
+                          </div>
+                        )}
+
+                        {status === 'changes_requested' && (
+                          <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#fee2e2', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                              <IconRefresh size={18} color="#991b1b" />
+                            </div>
+                            <div style={{flex: 1}}>
+                              <b>Changes Requested:</b> Your revision feedback has been sent to our design team. We are updating your design previews and will notify you soon.
                             </div>
                           </div>
                         )}
