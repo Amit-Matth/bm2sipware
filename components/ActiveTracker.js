@@ -1,7 +1,10 @@
 'use client';
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function ActiveTracker() {
+  const pathname = usePathname();
+
   useEffect(() => {
     let sessionId = sessionStorage.getItem('bm2_session_id');
     if (!sessionId) {
@@ -9,9 +12,26 @@ export default function ActiveTracker() {
       sessionStorage.setItem('bm2_session_id', sessionId);
     }
 
-    const sendHeartbeat = () => {
+    const sendHeartbeat = async () => {
       try {
-        const payload = JSON.stringify({ sessionId });
+        let userInfo = {};
+        try {
+          const res = await fetch('/api/users/me', { cache: 'no-store' });
+          const data = await res.json();
+          if (data && data.user) {
+            userInfo = {
+              name: data.user.name || data.user.fullName || 'User',
+              email: data.user.email || ''
+            };
+          }
+        } catch (e) {}
+
+        const payload = JSON.stringify({
+          sessionId,
+          path: window.location.pathname,
+          ...userInfo
+        });
+
         if (navigator.sendBeacon) {
           navigator.sendBeacon('/api/active-track', payload);
         } else {
@@ -41,7 +61,7 @@ export default function ActiveTracker() {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

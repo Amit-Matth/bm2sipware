@@ -3,7 +3,7 @@ import { col } from '@/lib/db';
 
 export async function POST(req) {
   try {
-    const { sessionId } = await req.json();
+    const { sessionId, path, name, email } = await req.json();
     if (!sessionId) {
       return NextResponse.json({ ok: false }, { status: 400 });
     }
@@ -11,21 +11,23 @@ export async function POST(req) {
     const sessionsCol = await col('activeSessions');
     const now = Date.now();
 
-    // Upsert session with current timestamp
+    const updateData = { lastActive: now };
+    if (path) updateData.path = path;
+    if (email) updateData.email = email;
+    if (name) updateData.name = name;
+
     await sessionsCol.updateOne(
       { sessionId },
-      { $set: { lastActive: now } },
+      { $set: updateData },
       { upsert: true }
     );
 
-    // Clean up sessions older than 3 minutes (180 seconds) for robust inactivity handling
-    const threshold = now - 180000;
+    const threshold = now - 90000; // 90 seconds strict real-time window
     await sessionsCol.deleteMany({ lastActive: { $lt: threshold } });
 
-    // Count remaining active sessions
     const activeCount = await sessionsCol.countDocuments();
+    const sessions = await sessionsCol.find({}, { projection: { _id: 0, sessionId: 0 } }).toArray();
 
-    // Update globalConfigs active_count and peak_active_count (history tracking)
     const globalCol = await col('globalConfigs');
     const existing = await globalCol.findOne({});
     let peakCount = Number(existing?.peak_active_count) || 0;
@@ -39,7 +41,20 @@ export async function POST(req) {
       await globalCol.insertOne({ active_count: activeCount, peak_active_count: peakCount });
     }
 
-    return NextResponse.json({ ok: true, activeCount, peakCount });
+    return NextResponse.json({ ok: true, activeCount, peakCount, sessions });
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function GET() {
+  try {
+    const sessionsCol = await col('activeSessions');
+    const now = Date.now();
+    const threshold = now - 90000;
+    await sessionsCol.deleteMany({ lastActive: { $lt: threshold } });
+    const sessions = await sessionsCol.find({}, { projection: { _id: 0, sessionId: 0 } }).toArray();
+    return NextResponse.json({ ok: true, sessions });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

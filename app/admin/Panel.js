@@ -128,6 +128,13 @@ const fT  = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '
 const fTs = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const fD  = t => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' });
 const fDL = t => new Date(t).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const timeAgo = t => {
+  if (!t) return 'Just now';
+  const diff = Math.floor((Date.now() - t) / 1000);
+  if (diff < 60) return 'Just now';
+  if (diff < 120) return '1 min ago';
+  return `${Math.floor(diff / 60)} mins ago`;
+};
 const dayStart = (off = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + off); return d.getTime(); };
 
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -460,6 +467,21 @@ export default function Panel() {
   const [customOrders, setCustomOrders] = useState([]);
   const [ratingReviews, setRatingReviews] = useState([]);
   const [productSearch, setProductSearch] = useState('');
+  const [activeSessions, setActiveSessions] = useState([]);
+
+  useEffect(() => {
+    const fetchActiveSessions = () => {
+      fetch('/api/active-track', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(d => {
+          if (d && d.sessions) setActiveSessions(d.sessions);
+        })
+        .catch(() => {});
+    };
+    fetchActiveSessions();
+    const interval = setInterval(fetchActiveSessions, 15000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Inbox & Queries Tab states
   const [querySubTab, setQuerySubTab] = useState('contacts');
@@ -471,6 +493,7 @@ export default function Panel() {
   const [adminReplyMsg, setAdminReplyMsg] = useState('');
   const [adminReplyImg, setAdminReplyImg] = useState('');
   const [adminReplyEnableApproval, setAdminReplyEnableApproval] = useState(false);
+  const [replying, setReplying] = useState(false);
   const [adminNotice, setAdminNotice] = useState({ text: '', type: 'success' });
 
   useEffect(() => {
@@ -885,7 +908,48 @@ export default function Panel() {
           </div>
 
           {/* 2. Users Online + live graph */}
-          <LiveUsersGraph value={globalConfig.active_count || 0} peakValue={globalConfig.peak_active_count || 0} />
+          <LiveUsersGraph value={activeSessions.length} peakValue={Math.max(globalConfig.peak_active_count || 0, activeSessions.length)} />
+
+          {/* Active Users & Visitors List */}
+          <div className="adm-glass-card ov-in" style={{ padding: 24, marginTop: 24, marginBottom: 24, animationDelay: '.15s' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+                Active Visitors & Users ({activeSessions.length})
+              </h3>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#10b981', background: '#ecfdf5', padding: '4px 10px', borderRadius: 999 }}>
+                Live Real-Time
+              </span>
+            </div>
+            {activeSessions.length === 0 ? (
+              <div style={{ color: '#64748b', fontSize: '0.9rem', padding: '12px 0' }}>No active visitors right now.</div>
+            ) : (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {activeSessions.map((sess, idx) => (
+                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '12px 16px', borderRadius: 12, border: '1px solid #e2e8f0', flexWrap: 'wrap', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#10b981' }} />
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>
+                          {sess.name || 'Anonymous Visitor'}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
+                          {sess.email || 'Guest Session'}
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ background: '#eff6ff', color: '#2563eb', padding: '4px 10px', borderRadius: 8, fontSize: '0.82rem', fontWeight: 700 }}>
+                        Viewing: {sess.path || '/'}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>
+                        Active {timeAgo(sess.lastActive)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* 3. Niche Breakdown (ring charts) */}
           <div className="adm-glass-card ov-in" style={{ padding: 24, animationDelay: '.2s' }}>
@@ -1857,6 +1921,7 @@ export default function Panel() {
                       )}
                       <button
                         type="button"
+                        disabled={replying}
                         onClick={async () => {
                           if (!activeInspectorItem.email) {
                             notify('No customer email available.', 'error');
@@ -1866,6 +1931,7 @@ export default function Panel() {
                             notify('Please enter a reply message.', 'error');
                             return;
                           }
+                          setReplying(true);
                           const payload = {
                             email: activeInspectorItem.email,
                             name: activeInspectorItem.name || activeInspectorItem.user || 'Valued Customer',
@@ -1877,27 +1943,42 @@ export default function Panel() {
                             payload.orderId = activeInspectorItem._id;
                             payload.updateStatus = 'proof_sent';
                           }
-                          const res = await api('/api/admin/reply', 'POST', payload);
-                          if (res.success) {
-                            notify('Email reply sent successfully to customer!');
-                            setAdminReplyMsg('');
-                            setAdminReplyImg('');
-                            setAdminReplyEnableApproval(false);
-                            if (querySubTab === 'custom' && adminReplyEnableApproval) {
-                              const updated = await api('/api/custom-orders');
-                              setCustomOrders(updated || []);
-                              const refreshed = (updated || []).find(o => o._id === activeInspectorItem._id);
-                              if (refreshed) setActiveInspectorItem(refreshed);
+                          try {
+                            const res = await api('/api/admin/reply', 'POST', payload);
+                            if (res.success) {
+                              notify('Email reply sent successfully to customer!');
+                              setAdminReplyMsg('');
+                              setAdminReplyImg('');
+                              setAdminReplyEnableApproval(false);
+                              if (querySubTab === 'custom' && adminReplyEnableApproval) {
+                                const updated = await api('/api/custom-orders');
+                                setCustomOrders(updated || []);
+                                const refreshed = (updated || []).find(o => o._id === activeInspectorItem._id);
+                                if (refreshed) setActiveInspectorItem(refreshed);
+                              }
+                            } else {
+                              notify(res.error || 'Failed to send email reply', 'error');
                             }
-                          } else {
-                            notify(res.error || 'Failed to send email reply', 'error');
+                          } catch (err) {
+                            notify('Failed to send: ' + err.message, 'error');
+                          } finally {
+                            setReplying(false);
                           }
                         }}
                         className="adm-tab-pill active"
-                        style={{ textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}
+                        style={{ textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6, opacity: replying ? 0.7 : 1, cursor: replying ? 'not-allowed' : 'pointer' }}
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                        Send Email to Customer
+                        {replying ? (
+                          <>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                            Sending Email...
+                          </>
+                        ) : (
+                          <>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            Send Email to Customer
+                          </>
+                        )}
                       </button>
                     </div>
                   )}

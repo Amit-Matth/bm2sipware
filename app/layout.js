@@ -1,11 +1,12 @@
 import './globals.css';
+import Script from 'next/script';
 import CartProvider from '@/components/CartProvider';
 import ClientLayout from '@/components/ClientLayout';
 
 export const metadata = {
   metadataBase: new URL('https://sipware.bm2group.in'),
   title: {
-    default: 'BM2 Sipware — New Era of Gifting | Gifts That Get Your Vibe',
+    default: 'BM2 Sipware | New Era of Gifting',
     template: '%s | BM2 Sipware',
   },
   description: 'Not just another gift. BM2 Sipware is a new era of gifting—something personal, expressive, and made to make moments special. Discover gifts that get your vibe.',
@@ -67,6 +68,21 @@ export default function Root({children}){
     <html lang="en">
       <head>
         <meta name="google-site-verification" content="JvD2LH2uMENiOJyV_NoXRBfK9gF6CRYuPU0QlA8eGTA" />
+
+        {/* Google Analytics */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-292D0JWW31');
+          `}
+        </Script>
+
         <link rel="icon" href="/favicon.png" sizes="any" type="image/png" />
         <link rel="apple-touch-icon" href="/favicon.png" />
         <link rel="preload" as="image" href="https://ik.imagekit.io/bm2sipware/favicon.png?updatedAt=1797226787503" />
