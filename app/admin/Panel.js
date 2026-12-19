@@ -85,6 +85,25 @@ function IconStar({ filled = true, size = 14 }) {
   );
 }
 
+function IconMail({ size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  );
+}
+
+function IconBag({ size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+      <path d="M3 6h18" />
+      <path d="M16 10a4 4 0 0 1-8 0" />
+    </svg>
+  );
+}
+
 const OV_CSS = `
 @keyframes ovFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes ovPulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.6); } 70% { box-shadow: 0 0 0 10px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
@@ -468,6 +487,13 @@ export default function Panel() {
   const [ratingReviews, setRatingReviews] = useState([]);
   const [productSearch, setProductSearch] = useState('');
   const [activeSessions, setActiveSessions] = useState([]);
+  const [registeredUsers, setRegisteredUsers] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [userEmailTarget, setUserEmailTarget] = useState(null);
+  const [userEmailSubject, setUserEmailSubject] = useState('Message from BM2 Sipware Support');
+  const [userEmailMsg, setUserEmailMsg] = useState('');
+  const [userEmailImg, setUserEmailImg] = useState('');
+  const [sendingUserEmail, setSendingUserEmail] = useState(false);
 
   useEffect(() => {
     const fetchActiveSessions = () => {
@@ -503,6 +529,37 @@ export default function Panel() {
   }, [adminNotice]);
 
   const notify = (text, type = 'success') => setAdminNotice({ text, type });
+
+  const handleSendUserEmail = async () => {
+    if (!userEmailTarget || !userEmailTarget.email) {
+      return notify('No recipient email selected.', 'error');
+    }
+    if (!userEmailMsg.trim()) {
+      return notify('Please enter a message.', 'error');
+    }
+    setSendingUserEmail(true);
+    try {
+      const res = await api('/api/admin/reply', 'POST', {
+        email: userEmailTarget.email,
+        name: userEmailTarget.name,
+        subject: userEmailSubject || 'Message from BM2 Sipware Support',
+        message: userEmailMsg,
+        imageUrl: userEmailImg || undefined
+      });
+      if (res && (res.success || res.ok)) {
+        notify(`Email sent successfully to ${userEmailTarget.email}!`);
+        setUserEmailTarget(null);
+        setUserEmailMsg('');
+        setUserEmailImg('');
+      } else {
+        notify(res?.error || 'Failed to send email.', 'error');
+      }
+    } catch (err) {
+      notify(err?.message || 'Error sending email.', 'error');
+    } finally {
+      setSendingUserEmail(false);
+    }
+  };
 
   useEffect(() => {
     if (activeInspectorItem) {
@@ -540,14 +597,15 @@ export default function Panel() {
   const load = async () => {
     setLoading(true);
     try {
-      const [o, p, c, gc, q, co, rr] = await Promise.all([
+      const [o, p, c, gc, q, co, rr, u] = await Promise.all([
         api('/api/admin/orders'),
         api('/api/admin/products'),
         api('/api/admin/coupons'),
         api('/api/admin/global-configs'),
         api('/api/queries'),
         api('/api/custom-orders'),
-        api('/api/rating-reviews')
+        api('/api/rating-reviews'),
+        api('/api/admin/users')
       ]);
       setO(o || []);
       setP(p || []);
@@ -555,6 +613,7 @@ export default function Panel() {
       setQueries(q || []);
       setCustomOrders(co || []);
       setRatingReviews(rr || []);
+      if (Array.isArray(u)) setRegisteredUsers(u);
       if (gc && !gc.error) {
         setGlobalConfig(gc);
         setSavedGlobalConfig(gc);
@@ -850,6 +909,9 @@ export default function Panel() {
           <button className={`adm-tab-pill ${tab === 'products' ? 'active' : ''}`} onClick={() => { setTab('products'); setE(null); }}>
             Products <span style={{ fontSize: '0.72rem', background: tab === 'products' ? '#334155' : '#cbd5e1', color: tab === 'products' ? '#fff' : '#334155', padding: '1px 6px', borderRadius: 9999 }}>{prods.length}</span>
           </button>
+          <button className={`adm-tab-pill ${tab === 'users' ? 'active' : ''}`} onClick={() => { setTab('users'); setE(null); }}>
+            Users <span style={{ fontSize: '0.72rem', background: tab === 'users' ? '#334155' : '#cbd5e1', color: tab === 'users' ? '#fff' : '#334155', padding: '1px 6px', borderRadius: 9999 }}>{registeredUsers.length}</span>
+          </button>
           <button className={`adm-tab-pill ${tab === 'queries' ? 'active' : ''}`} onClick={() => { setTab('queries'); setE(null); }}>
             Queries &amp; Custom
             {(queries.length + customOrders.length + ratingReviews.length) > 0 && (
@@ -993,7 +1055,7 @@ export default function Panel() {
               { label: 'Cancelled(RTO) Orders', value: orders.filter(o => o.status === 'cancelled' || o.status === 'rto').length, color: '#dc2626', action: () => { setTab('orders'); setOrderFilter('failed'); } },
               { label: 'Custom Orders', value: customOrders.length, color: '#7c3aed', action: () => { setTab('queries'); setQuerySubTab('custom'); } },
               { label: 'Total Queries', value: queries.length, color: '#0891b2', action: () => { setTab('queries'); setQuerySubTab('contacts'); } },
-              { label: 'User Profiles', value: 0, color: '#4f46e5', action: () => { setTab('queries'); setQuerySubTab('contacts'); } },
+              { label: 'Registered Users', value: registeredUsers.length, color: '#4f46e5', action: () => { setTab('users'); } },
               { label: 'Checkout Page Visits', value: globalConfig.checkout_visits || 0, color: '#e11d48', action: () => { setTab('orders'); } },
               { label: 'Rating Reviews', value: ratingReviews.length, color: '#d97706', action: () => { setTab('queries'); setQuerySubTab('reviews'); } }
             ].map((card, i) => (
@@ -2103,6 +2165,258 @@ export default function Panel() {
                 </button>
               </div>
             </form>
+          )}
+        </div>
+      )}
+
+      {/* USERS MANAGEMENT TAB */}
+      {tab === 'users' && (
+        <div style={{ display: 'grid', gap: 24, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+          {/* Quick Metrics */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
+            <div style={{ background: 'linear-gradient(135deg, #4f46e5, #4338ca)', padding: '20px 22px', borderRadius: 18, color: '#fff' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', opacity: 0.85 }}>Total Users</div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, marginTop: 4 }}>{registeredUsers.length}</div>
+              <div style={{ fontSize: '0.78rem', opacity: 0.8, marginTop: 4 }}>Registered Accounts</div>
+            </div>
+            <div style={{ background: 'linear-gradient(135deg, #10b981, #059669)', padding: '20px 22px', borderRadius: 18, color: '#fff' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', opacity: 0.85 }}>Verified Users</div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, marginTop: 4 }}>{registeredUsers.filter(u => u.email_verified).length}</div>
+              <div style={{ fontSize: '0.78rem', opacity: 0.8, marginTop: 4 }}>Email OTP Verified</div>
+            </div>
+            <div style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', padding: '20px 22px', borderRadius: 18, color: '#fff' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', opacity: 0.85 }}>Active Buyers</div>
+              <div style={{ fontSize: '1.8rem', fontWeight: 900, marginTop: 4 }}>{registeredUsers.filter(u => u.order_count > 0).length}</div>
+              <div style={{ fontSize: '0.78rem', opacity: 0.8, marginTop: 4 }}>Has Placed Orders</div>
+            </div>
+          </div>
+
+          {/* Users Table Card */}
+          <div className="adm-glass-card" style={{ padding: 24 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 14 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
+                  Registered Users ({registeredUsers.length})
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>
+                  View customer profiles, purchase metrics, and send direct emails.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <div style={{ position: 'relative', width: 280 }}>
+                  <input
+                    type="text"
+                    placeholder="Search by name or email..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="adm-input-modern"
+                    style={{ width: '100%', paddingLeft: 34, fontSize: '0.86rem' }}
+                  />
+                  <div style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }}>
+                    <IconSearch size={15} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {registeredUsers.filter(u =>
+              !userSearch ||
+              u.name?.toLowerCase().includes(userSearch.toLowerCase()) ||
+              u.email?.toLowerCase().includes(userSearch.toLowerCase())
+            ).length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
+                No registered users found matching &quot;{userSearch}&quot;.
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="adm-table" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>User</th>
+                      <th>Email</th>
+                      <th>Status</th>
+                      <th>Orders</th>
+                      <th>Total Spent</th>
+                      <th>Joined On</th>
+                      <th style={{ textAlign: 'right' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {registeredUsers
+                      .filter(u =>
+                        !userSearch ||
+                        u.name?.toLowerCase().includes(userSearch.toLowerCase()) ||
+                        u.email?.toLowerCase().includes(userSearch.toLowerCase())
+                      )
+                      .map((user) => {
+                        const initial = (user.name || user.email || 'U')[0].toUpperCase();
+                        return (
+                          <tr key={user._id || user.id}>
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                <div style={{
+                                  width: 34,
+                                  height: 34,
+                                  borderRadius: '50%',
+                                  background: '#1e293b',
+                                  color: '#fff',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontWeight: 800,
+                                  fontSize: '0.85rem'
+                                }}>
+                                  {initial}
+                                </div>
+                                <div style={{ fontWeight: 700, color: '#0f172a' }}>{user.name}</div>
+                              </div>
+                            </td>
+                            <td style={{ color: '#475569', fontSize: '0.88rem' }}>{user.email}</td>
+                            <td>
+                              {user.email_verified ? (
+                                <span style={{ background: '#dcfce7', color: '#15803d', fontSize: '0.74rem', fontWeight: 700, padding: '3px 9px', borderRadius: 9999 }}>
+                                  Verified
+                                </span>
+                              ) : (
+                                <span style={{ background: '#fef3c7', color: '#b45309', fontSize: '0.74rem', fontWeight: 700, padding: '3px 9px', borderRadius: 9999 }}>
+                                  Unverified
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ fontWeight: 700, color: '#0f172a' }}>{user.order_count || 0}</td>
+                            <td style={{ fontWeight: 800, color: '#10b981' }}>{inr(user.total_spend || 0)}</td>
+                            <td style={{ color: '#64748b', fontSize: '0.82rem' }}>
+                              {user.created_at ? new Date(user.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                                <button
+                                  type="button"
+                                  className="adm-tab-pill active"
+                                  style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                  onClick={() => {
+                                    setUserEmailTarget(user);
+                                    setUserEmailSubject(`Update from BM2 Sipware Support`);
+                                    setUserEmailMsg(`Hi ${user.name},\n\nWe are writing to update you regarding your BM2 Sipware account.`);
+                                  }}
+                                >
+                                  <IconMail size={14} /> Send Email
+                                </button>
+                                {user.order_count > 0 && (
+                                  <button
+                                    type="button"
+                                    className="adm-tab-pill"
+                                    style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                    onClick={() => {
+                                      setSearch(user.email);
+                                      setTab('orders');
+                                    }}
+                                  >
+                                    <IconBag size={14} /> View Orders
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Send Direct Email Modal/Drawer */}
+          {userEmailTarget && createPortal(
+            <div
+              style={{
+                position: 'fixed',
+                inset: 0,
+                background: 'rgba(15, 23, 42, 0.65)',
+                backdropFilter: 'blur(4px)',
+                zIndex: 99999,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 16
+              }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setUserEmailTarget(null);
+              }}
+            >
+              <div style={{ background: '#fff', borderRadius: 20, padding: 28, maxWidth: 560, width: '100%', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0f172a' }}>Send Email to Customer</h3>
+                    <p style={{ margin: '3px 0 0', fontSize: '0.84rem', color: '#64748b' }}>
+                      Recipient: <b>{userEmailTarget.name}</b> ({userEmailTarget.email})
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setUserEmailTarget(null)}
+                    style={{ background: 'none', border: 'none', fontSize: '1.4rem', cursor: 'pointer', color: '#94a3b8' }}
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gap: 14 }}>
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>Subject</label>
+                    <input
+                      type="text"
+                      className="adm-input-modern"
+                      style={{ width: '100%' }}
+                      value={userEmailSubject}
+                      onChange={(e) => setUserEmailSubject(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>Message Body</label>
+                    <textarea
+                      className="adm-input-modern"
+                      rows={5}
+                      style={{ width: '100%', resize: 'vertical' }}
+                      value={userEmailMsg}
+                      onChange={(e) => setUserEmailMsg(e.target.value)}
+                      placeholder="Type your message here..."
+                    />
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>Optional Attachment / Image Preview URL</label>
+                    <input
+                      type="text"
+                      className="adm-input-modern"
+                      style={{ width: '100%' }}
+                      value={userEmailImg}
+                      onChange={(e) => setUserEmailImg(e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="adm-tab-pill"
+                      onClick={() => setUserEmailTarget(null)}
+                      disabled={sendingUserEmail}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      className="adm-tab-pill active"
+                      onClick={handleSendUserEmail}
+                      disabled={sendingUserEmail}
+                    >
+                      {sendingUserEmail ? 'Sending Email...' : 'Send Email Now →'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>,
+            document.body
           )}
         </div>
       )}

@@ -401,7 +401,7 @@ export default function Contact() {
 
                 <input
                   className={'ct-field' + (focusedInput === 'orderId' ? ' is-focus' : '')}
-                  placeholder="Order ID (Optional)"
+                  placeholder={type === 'order_issues' ? 'Enter Order ID (Required)' : 'Order ID (Optional)'}
                   value={orderId}
                   onChange={(e) => setOrderId(e.target.value)}
                   onFocus={() => setFocusedInput('orderId')}

@@ -31,7 +31,7 @@ const css = `
 .rpm-modal::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;z-index:100;
   background:linear-gradient(90deg,var(--blue,#243c8f),#3b5bdb,var(--blue,#243c8f))}
 
-/* header (scrolls normally, no sticky) */
+/* header */
 .rpm-header{
   position:relative!important;
   margin:0;padding:28px 28px 24px 28px;
@@ -46,42 +46,68 @@ const css = `
   margin-bottom:12px;
 }
 
+/* sticky close button wrap */
+.rpm-close-sticky-wrap{
+  position:sticky!important;top:0!important;z-index:1000!important;
+  display:flex!important;justify-content:flex-end!important;
+  padding:16px 18px 0 0!important;height:0!important;pointer-events:none!important;
+}
+
 .rpm-close{
-  position:static!important;
+  position:relative!important;
+  pointer-events:auto!important;
   width:38px!important;height:38px!important;
-  border-radius:50%!important;border:1px solid rgba(0,0,0,.08)!important;
-  background:rgba(255,255,255,.95)!important;
-  backdrop-filter:blur(8px);color:#475569!important;font-size:1.05rem!important;
+  border-radius:50%!important;border:1px solid rgba(0,0,0,.12)!important;
+  background:#ffffff!important;
+  color:#334155!important;font-size:1.1rem!important;
   display:grid!important;place-items:center!important;
   cursor:pointer!important;transition:all .25s ease!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.2)!important;
   flex-shrink:0;padding:0!important;
 }
-.rpm-close:hover{background:#ef4444!important;color:#fff!important;border-color:#ef4444!important;transform:rotate(90deg) scale(1.08)!important}
+.rpm-close:hover{background:#ef4444!important;color:#fff!important;border-color:#ef4444!important;transform:rotate(90deg) scale(1.08)!important;box-shadow:0 8px 20px rgba(239,68,68,.4)!important}
 
 .rpm-badge{position:relative;z-index:1;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;margin-bottom:0;
-  color:#fff;background:linear-gradient(135deg,var(--blue,#243c8f),#3b5bdb);box-shadow:0 8px 20px -6px rgba(36,60,143,.4);
-  animation:rpmBadge 4s ease-in-out infinite}
-@keyframes rpmBadge{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) scale(1.06)}}
+  color:#fff;background:linear-gradient(135deg,var(--blue,#243c8f),#3b5bdb);box-shadow:0 8px 20px -6px rgba(36,60,143,.4)}
 .rpm-title{position:relative;z-index:1;font-size:1.4rem;font-weight:800;margin:0 0 4px;color:#0f172a;letter-spacing:-.02em;line-height:1.2}
 .rpm-subtitle{position:relative;z-index:1;font-size:.86rem;color:#64748b;margin:0;line-height:1.5}
 
 /* form */
 .rpm-form{display:flex;flex-direction:column;gap:18px;padding:24px 28px 28px}
-.rpm-field{display:flex;flex-direction:column;gap:7px;animation:rpmUp .5s cubic-bezier(.2,.8,.2,1) both}
-.rpm-field:nth-child(1){animation-delay:.05s}.rpm-field:nth-child(2){animation-delay:.1s}
-.rpm-field:nth-child(3){animation-delay:.15s}.rpm-field:nth-child(4){animation-delay:.2s}
-.rpm-field:nth-child(5){animation-delay:.25s}.rpm-field:nth-child(6){animation-delay:.3s}
-@keyframes rpmUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rpm-field{display:flex;flex-direction:column;gap:7px}
 .rpm-label{font-size:.74rem;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.09em}
 
-.rpm-input,.rpm-select,.rpm-textarea{
+.rpm-input,.rpm-textarea{
   width:100%;padding:13px 16px;border-radius:16px;border:1.5px solid #e6e9f2;background:#f8f9fd;
   font-size:.95rem;color:#0f172a;font-weight:600;font-family:inherit;outline:none;
-  transition:border-color .2s,background .2s,box-shadow .25s,transform .2s}
-.rpm-input:hover,.rpm-select:hover,.rpm-textarea:hover{border-color:#cfd5ea}
-.rpm-input:focus,.rpm-select:focus,.rpm-textarea:focus{border-color:var(--blue,#243c8f);background:#fff;
-  box-shadow:0 0 0 4px rgba(36,60,143,.12),0 10px 24px -14px rgba(36,60,143,.4);transform:translateY(-1px)}
+  transition:border-color .2s,background .2s,box-shadow .25s}
+.rpm-input:hover,.rpm-textarea:hover{border-color:#cfd5ea}
+.rpm-input:focus,.rpm-textarea:focus{border-color:var(--blue,#243c8f);background:#fff;
+  box-shadow:0 0 0 4px rgba(36,60,143,.12)}
 .rpm-textarea{min-height:100px;resize:vertical;line-height:1.5}
+
+/* custom dropdown design */
+.rpm-select-trigger{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;padding:13px 18px;border-radius:16px;border:1.5px solid #e6e9f2;background:#f8f9fd;
+  font-size:.95rem;color:#0f172a;font-weight:700;font-family:inherit;cursor:pointer;
+  transition:border-color .2s,background .2s,box-shadow .25s;user-select:none}
+.rpm-select-trigger:hover{border-color:#cfd5ea;background:#fff}
+.rpm-select-trigger.open{border-color:var(--blue,#243c8f);background:#fff;box-shadow:0 0 0 4px rgba(36,60,143,.12)}
+.rpm-caret{transition:transform .25s ease;color:#64748b;flex-shrink:0}
+.rpm-select-trigger.open .rpm-caret{transform:rotate(180deg);color:var(--blue,#243c8f)}
+
+.rpm-select-menu{
+  position:absolute;top:calc(100% + 8px);left:0;right:0;background:#fff;border-radius:18px;
+  border:1.5px solid #e2e8f0;box-shadow:0 20px 40px rgba(15,23,42,.15);z-index:10000;padding:8px;
+  animation:rpmPop .2s cubic-bezier(.16,1,.3,1) both}
+@keyframes rpmPop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+
+.rpm-select-opt{
+  padding:12px 16px;border-radius:12px;font-size:.92rem;font-weight:600;color:#1e293b;cursor:pointer;
+  display:flex;justify-content:space-between;align-items:center;transition:background .18s ease}
+.rpm-select-opt:hover{background:#f1f5f9;color:var(--blue,#243c8f)}
+.rpm-select-opt.sel{font-weight:800;color:var(--blue,#243c8f);background:rgba(36,60,143,.08)}
 
 /* user profile chip */
 .rpm-user-chip{
@@ -93,9 +119,6 @@ const css = `
 .rpm-user-info{display:flex;flex-direction:column;min-width:0;flex:1}
 .rpm-user-name{font-size:0.9rem;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rpm-user-email{font-size:0.78rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.rpm-verified-tag{
-  font-size:0.72rem;font-weight:800;color:#10b981;background:rgba(16,185,129,0.12);
-  padding:4px 10px;border-radius:99px;white-space:nowrap;flex-shrink:0}
 
 /* stars container */
 .rpm-stars-box{
@@ -105,78 +128,65 @@ const css = `
 .rpm-stars-row{display:flex;gap:10px;align-items:center;justify-content:center}
 .rpm-star{
   font-size:2.4rem;line-height:1;cursor:pointer;color:#cbd5e1;user-select:none;
-  transition:transform .2s cubic-bezier(.2,.8,.2,1),color .2s ease,filter .2s ease;
-  animation:rpmStarPulse .6s ease both}
-@keyframes rpmStarPulse{0%{transform:scale(0.8);opacity:0.4}100%{transform:scale(1);opacity:1}}
+  transition:transform .2s ease,color .2s ease}
 .rpm-star.active{color:#f59e0b;filter:drop-shadow(0 3px 8px rgba(245,158,11,.45))}
 .rpm-star.pre{color:#fbbf24}
 .rpm-star:hover{transform:scale(1.18)}
 .rpm-star:active{transform:scale(0.95)}
 .rpm-rating-badge{
   font-size:0.82rem;font-weight:800;color:#b45309;background:#fef3c7;
-  padding:4px 14px;border-radius:99px;letter-spacing:.02em;margin-top:2px;
-  animation:rpmBadgePop .3s cubic-bezier(.2,.8,.2,1)}
-@keyframes rpmBadgePop{0%{transform:scale(0.9);opacity:0}100%{transform:scale(1);opacity:1}}
+  padding:4px 14px;border-radius:99px;letter-spacing:.02em;margin-top:2px}
 
 /* upload */
-.rpm-upload-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:16px 20px;border-radius:18px;
-  border:2px dashed #c9cfe6;background:repeating-linear-gradient(45deg,#fafbff,#fafbff 10px,#f4f6fd 10px,#f4f6fd 20px);
-  color:#475569;font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;transition:all .25s ease}
-.rpm-upload-btn span:first-child{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;
-  background:#fff;box-shadow:0 6px 14px -6px rgba(106,92,255,.5);transition:transform .35s cubic-bezier(.5,-.4,.5,1.6)}
-.rpm-upload-btn:hover:not(:disabled){border-color:#6a5cff;color:#4338ca;background:#f5f3ff;transform:translateY(-2px)}
-.rpm-upload-btn:hover:not(:disabled) span:first-child{transform:scale(1.1)}
+.rpm-upload-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px 20px;border-radius:18px;
+  border:2px dashed #c9cfe6;background:#fafbff;color:#475569;font-size:.92rem;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:all .25s ease}
+.rpm-upload-btn:hover:not(:disabled){border-color:#6a5cff;color:#4338ca;background:#f5f3ff}
 .rpm-upload-btn:disabled{opacity:.7;cursor:progress}
 
 .rpm-previews{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .rpm-thumb{position:relative;width:70px;height:70px;border-radius:16px;overflow:hidden;border:2px solid #fff;background:#0f172a;
-  box-shadow:0 10px 20px -10px rgba(15,23,42,.6);animation:rpmThumb .4s cubic-bezier(.5,-.4,.5,1.5)}
-@keyframes rpmThumb{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+  box-shadow:0 10px 20px -10px rgba(15,23,42,.6)}
 .rpm-thumb img,.rpm-thumb video{width:100%;height:100%;object-fit:cover}
 .rpm-thumb-remove{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(15,23,42,.8);
-  color:#fff;font-size:11px;display:grid;place-items:center;cursor:pointer;border:none;padding:0;transition:background .2s,transform .2s}
-.rpm-thumb-remove:hover{background:#ef4444;transform:scale(1.15)}
+  color:#fff;font-size:11px;display:grid;place-items:center;cursor:pointer;border:none;padding:0}
+.rpm-thumb-remove:hover{background:#ef4444}
 
 /* submit */
 .rpm-submit{position:relative;overflow:hidden;width:100%;padding:16px;border-radius:18px;border:none;margin-top:4px;
-  background:linear-gradient(135deg,var(--blue,#243c8f),#3b5bdb);background-size:200% 200%;color:#fff;font-size:1rem;font-weight:800;
+  background:linear-gradient(135deg,var(--blue,#243c8f),#3b5bdb);color:#fff;font-size:1rem;font-weight:800;
   font-family:inherit;cursor:pointer;box-shadow:0 12px 24px -10px rgba(36,60,143,.5);
-  transition:transform .2s,box-shadow .3s,background-position .6s}
-.rpm-submit::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg)}
-.rpm-submit:hover:not(:disabled){transform:translateY(-3px);background-position:100% 50%;box-shadow:0 22px 38px -14px rgba(106,92,255,.85)}
-.rpm-submit:hover:not(:disabled)::after{animation:rpmShine .8s ease}
-@keyframes rpmShine{to{left:130%}}
-.rpm-submit:active:not(:disabled){transform:scale(.97)}
+  transition:transform .2s,box-shadow .3s}
+.rpm-submit:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 18px 32px -12px rgba(36,60,143,.7)}
 .rpm-submit:disabled{opacity:.65;cursor:not-allowed}
 
 /* success */
 .rpm-success{padding:48px 28px 52px;text-align:center}
-.rpm-success-emoji{font-size:3.4rem;margin-bottom:14px;display:inline-block;animation:rpmTada 1s ease}
-@keyframes rpmTada{0%{transform:scale(.2) rotate(-30deg);opacity:0}50%{transform:scale(1.3) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+.rpm-success-emoji{font-size:3.4rem;margin-bottom:14px;display:inline-block}
 
-/* mobile: bottom sheet */
 @media(max-width:560px){
   .rpm-overlay{align-items:flex-end!important;padding:0!important}
-  .rpm-modal{max-width:100%!important;border-radius:28px 28px 0 0!important;max-height:92vh!important;animation:rpmSheet .4s cubic-bezier(.16,1,.3,1)}
+  .rpm-modal{max-width:100%!important;border-radius:28px 28px 0 0!important;max-height:92vh!important}
   .rpm-header{padding:20px 20px 18px 20px}
   .rpm-form{padding:20px 20px 28px;gap:16px}
   .rpm-star{font-size:2.1rem}
 }
-@keyframes rpmSheet{from{transform:translateY(100%)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.rpm-modal *,.rpm-modal,.rpm-overlay{animation:none!important}}
 `;
 
 export default function RateProductModal({ productSlug, productName, onClose, user, onReviewSubmitted }) {
   const [mounted, setMounted] = useState(false);
-  const [rating, setRating] = useState(1); // Start at 1 for opening runtime animation
+  const [currentUser, setCurrentUser] = useState(user || null);
+  const [loadingUser, setLoadingUser] = useState(!user?.orders);
+  const [rating, setRating] = useState(0); // Default NO stars selected
   const [hover, setHover] = useState(0);
   const [form, setForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
-    order_id: user?.orders?.[0]?.number || user?.orders?.[0]?.id || '',
+    order_id: '',
     message: ''
   });
+  const [orderDropdownOpen, setOrderDropdownOpen] = useState(false);
   const [mediaFiles, setMediaFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -185,14 +195,21 @@ export default function RateProductModal({ productSlug, productName, onClose, us
 
   useEffect(() => {
     setMounted(true);
-    // Runtime opening animation: start with star 1, then progressively fill 2, 3, 4, 5
-    const timers = [
-      setTimeout(() => setRating(2), 220),
-      setTimeout(() => setRating(3), 440),
-      setTimeout(() => setRating(4), 660),
-      setTimeout(() => setRating(5), 880),
-    ];
-    return () => timers.forEach(clearTimeout);
+    // Fetch latest user data with orders to guarantee order verification
+    fetch('/api/users/me')
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.user) {
+          setCurrentUser(d.user);
+          setForm(f => ({
+            ...f,
+            name: d.user.name || f.name,
+            email: d.user.email || f.email
+          }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingUser(false));
   }, []);
 
   // Force-lock browser scroll while modal is open
@@ -219,6 +236,47 @@ export default function RateProductModal({ productSlug, productName, onClose, us
       body.style.paddingRight = prev.bodyPaddingRight;
     };
   }, []);
+
+  // Filter user's orders to find orders containing this specific product
+  const userOrders = Array.isArray(currentUser?.orders) ? currentUser.orders : [];
+
+  const matchingOrders = userOrders.filter(o => {
+    if (!o) return false;
+    let items = [];
+    if (Array.isArray(o.items)) items = o.items;
+    else if (typeof o.items === 'string') {
+      try { items = JSON.parse(o.items); } catch {}
+    }
+
+    const targetSlug = (productSlug || '').toLowerCase().trim();
+    const targetName = (productName || '').toLowerCase().trim();
+
+    if (!items.length) {
+      const oStr = JSON.stringify(o).toLowerCase();
+      return (targetSlug && oStr.includes(targetSlug)) || (targetName && oStr.includes(targetName));
+    }
+
+    return items.some(item => {
+      const itemSlug = (item.slug || item.product_slug || '').toLowerCase().trim();
+      const itemName = (item.name || item.title || '').toLowerCase().trim();
+
+      if (targetSlug && itemSlug === targetSlug) return true;
+      if (targetName && itemName.includes(targetName)) return true;
+      if (targetSlug && itemName.includes(targetSlug.replace(/-/g, ' '))) return true;
+      return false;
+    });
+  });
+
+  // Auto-set the first matching order ID when matching orders are found
+  useEffect(() => {
+    if (matchingOrders.length > 0 && !form.order_id) {
+      const firstMatch = matchingOrders[0];
+      setForm(f => ({
+        ...f,
+        order_id: firstMatch.number || firstMatch.id || ''
+      }));
+    }
+  }, [matchingOrders.length]);
 
   if (!mounted) return null;
 
@@ -263,13 +321,16 @@ export default function RateProductModal({ productSlug, productName, onClose, us
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!rating || rating === 0) {
+      alert('Please select a rating (1 to 5 stars) before submitting.');
+      return;
+    }
     if (!form.order_id.trim()) {
-      alert('Please enter your Order ID.');
+      alert('Please select your Order ID.');
       return;
     }
     if (!form.message.trim()) {
       alert('Please fill out your review message.');
-      fileInputRef.current; // noop
       return;
     }
 
@@ -310,12 +371,26 @@ export default function RateProductModal({ productSlug, productName, onClose, us
   };
 
   const currentDisplayRating = hover || rating;
-  const ratingText = currentDisplayRating === 5 ? '★ 5.0 - Excellent' : currentDisplayRating === 4 ? '★ 4.0 - Very Good' : currentDisplayRating === 3 ? '★ 3.0 - Good' : currentDisplayRating === 2 ? '★ 2.0 - Fair' : '★ 1.0 - Poor';
+  const ratingText = currentDisplayRating === 5 ? '★ 5.0 - Excellent'
+    : currentDisplayRating === 4 ? '★ 4.0 - Very Good'
+    : currentDisplayRating === 3 ? '★ 3.0 - Good'
+    : currentDisplayRating === 2 ? '★ 2.0 - Fair'
+    : currentDisplayRating === 1 ? '★ 1.0 - Poor'
+    : 'Select a rating (1 to 5 stars)';
+
+  const selectedOrderObj = matchingOrders.find(o => (o.number || o.id) === form.order_id) || matchingOrders[0];
 
   const modalContent = (
     <div className="rpm-overlay" onClick={e => e.stopPropagation()}>
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div className="rpm-modal" onClick={e => e.stopPropagation()}>
+        {/* Sticky Close Button pinned to top-right of dialog viewport */}
+        <div className="rpm-close-sticky-wrap">
+          <button type="button" className="rpm-close" onClick={onClose} aria-label="Close modal">
+            ✕
+          </button>
+        </div>
+
         <div className="rpm-header">
           <div className="rpm-header-top">
             <span className="rpm-badge">
@@ -323,9 +398,6 @@ export default function RateProductModal({ productSlug, productName, onClose, us
                 <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/>
               </svg>
             </span>
-            <button type="button" className="rpm-close" onClick={onClose} aria-label="Close modal header">
-              ✕
-            </button>
           </div>
           <h2 className="rpm-title">Rate {productName || 'this product'}</h2>
           <p className="rpm-subtitle">Share your verified feedback &amp; photos with the Sipware community</p>
@@ -349,7 +421,11 @@ export default function RateProductModal({ productSlug, productName, onClose, us
           </div>
         </div>
 
-        {success ? (
+        {loadingUser ? (
+          <div style={{ padding: '40px 28px', textAlign: 'center', color: '#64748b', fontWeight: 600 }}>
+            Verifying your order status...
+          </div>
+        ) : success ? (
           <div className="rpm-success">
             <div className="rpm-success-emoji">🎉</div>
             <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', margin: '0 0 8px 0' }}>Thank you for your rating!</h3>
@@ -365,7 +441,60 @@ export default function RateProductModal({ productSlug, productName, onClose, us
               <p style={{ color: '#15803d', fontSize: '0.88rem', margin: 0, lineHeight: 1.5, fontWeight: 600 }}>Our team will verify your genuine review and send ₹50 cashback directly to your account shortly.</p>
             </div>
           </div>
+        ) : userOrders.length === 0 ? (
+          /* Case 1: User has NO orders at all */
+          <div style={{
+            padding: '36px 24px',
+            textAlign: 'center',
+            background: '#f8fafc',
+            borderRadius: 20,
+            border: '1px solid #e2e8f0',
+            margin: '20px 28px 28px'
+          }}>
+            <div style={{ fontSize: '2.8rem', marginBottom: 12 }}>📦</div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
+              No Orders Found
+            </h3>
+            <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: 1.6, margin: '0 0 20px' }}>
+              You haven&apos;t placed any orders yet. Only verified customers who have purchased <b>{productName || 'this item'}</b> can submit a rating and review.
+            </p>
+            <button
+              type="button"
+              className="rpm-submit"
+              onClick={onClose}
+              style={{ maxWidth: 200, margin: '0 auto' }}
+            >
+              Close
+            </button>
+          </div>
+        ) : matchingOrders.length === 0 ? (
+          /* Case 2: User has orders, BUT has not purchased THIS specific product */
+          <div style={{
+            padding: '36px 24px',
+            textAlign: 'center',
+            background: '#f8fafc',
+            borderRadius: 20,
+            border: '1px solid #e2e8f0',
+            margin: '20px 28px 28px'
+          }}>
+            <div style={{ fontSize: '2.8rem', marginBottom: 12 }}>🛍️</div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
+              Product Not Purchased
+            </h3>
+            <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: 1.6, margin: '0 0 20px' }}>
+              You can only rate products that you have ordered. We couldn&apos;t find <b>{productName || 'this product'}</b> in your order history.
+            </p>
+            <button
+              type="button"
+              className="rpm-submit"
+              onClick={onClose}
+              style={{ maxWidth: 200, margin: '0 auto' }}
+            >
+              Close
+            </button>
+          </div>
         ) : (
+          /* Case 3: User HAS purchased this product -> Show rating form */
           <form className="rpm-form" onSubmit={handleSubmit}>
             {/* User Profile Chip (Auto-fetched) */}
             <div className="rpm-field">
@@ -375,7 +504,7 @@ export default function RateProductModal({ productSlug, productName, onClose, us
                   {form.name ? form.name.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="rpm-user-info">
-                  <span className="rpm-user-name">{form.name || 'Verified Customer'}</span>
+                  <span className="rpm-user-name">{form.name || 'Verified Buyer'}</span>
                   <span className="rpm-user-email">{form.email}</span>
                 </div>
               </div>
@@ -389,7 +518,7 @@ export default function RateProductModal({ productSlug, productName, onClose, us
                   {[1, 2, 3, 4, 5].map((s) => (
                     <span
                       key={s}
-                      className={`rpm-star ${s <= rating ? 'active' : ''} ${hover && s <= hover && s > rating ? 'pre' : ''}`}
+                      className={`rpm-star ${s <= (hover || rating) ? 'active' : ''}`}
                       onClick={() => setRating(s)}
                       onMouseEnter={() => setHover(s)}
                       title={`${s} Star${s > 1 ? 's' : ''}`}
@@ -398,37 +527,54 @@ export default function RateProductModal({ productSlug, productName, onClose, us
                     </span>
                   ))}
                 </div>
-                <span className="rpm-rating-badge">
+                <span className="rpm-rating-badge" style={{ color: rating > 0 || hover > 0 ? '#b45309' : '#64748b', background: rating > 0 || hover > 0 ? '#fef3c7' : '#f1f5f9' }}>
                   {ratingText}
                 </span>
               </div>
             </div>
 
-            {/* Order ID Input / Selector (REQUIRED) */}
-            <div className="rpm-field">
-              <label className="rpm-label">Order ID *</label>
-              {user?.orders && user.orders.length > 0 ? (
-                <select
-                  className="rpm-select"
-                  value={form.order_id}
-                  onChange={e => setForm({ ...form, order_id: e.target.value })}
-                  required
-                >
-                  <option value="">Select your order *</option>
-                  {user.orders.map((o, idx) => (
-                    <option key={o._id || idx} value={o.number || o.id}>
-                      Order #{o.number || o.id} ({new Date(o.created_at || Date.now()).toLocaleDateString()})
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  className="rpm-input"
-                  placeholder="e.g. #ORD-10982"
-                  value={form.order_id}
-                  onChange={e => setForm({ ...form, order_id: e.target.value })}
-                  required
-                />
+            {/* Custom Verified Order Dropdown */}
+            <div className="rpm-field" style={{ position: 'relative' }}>
+              <label className="rpm-label">Verified Order *</label>
+
+              <div
+                className={`rpm-select-trigger ${orderDropdownOpen ? 'open' : ''}`}
+                onClick={() => setOrderDropdownOpen(prev => !prev)}
+              >
+                <span>
+                  {selectedOrderObj
+                    ? `Order #${selectedOrderObj.number || selectedOrderObj.id} (${new Date(selectedOrderObj.created_at || Date.now()).toLocaleDateString()})`
+                    : 'Select verified order'}
+                </span>
+                <svg className="rpm-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
+
+              {orderDropdownOpen && (
+                <div className="rpm-select-menu">
+                  {matchingOrders.map((o, idx) => {
+                    const val = o.number || o.id;
+                    const isSel = form.order_id === val;
+                    return (
+                      <div
+                        key={o._id || idx}
+                        className={`rpm-select-opt ${isSel ? 'sel' : ''}`}
+                        onClick={() => {
+                          setForm(f => ({ ...f, order_id: val }));
+                          setOrderDropdownOpen(false);
+                        }}
+                      >
+                        <span>Order #{val} ({new Date(o.created_at || Date.now()).toLocaleDateString()})</span>
+                        {isSel && (
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue,#243c8f)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
 

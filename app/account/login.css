@@ -90,6 +90,8 @@
 }
 .lg-root .lg-eye:hover{ color:var(--navy); }
 .lg-root .lg-err{ margin:6px 2px 0 16px; font-size:.84rem; color:var(--err); line-height:1.4; }
+.lg-root .lg-hint{ margin:6px 2px 0 16px; font-size:.84rem; color:var(--muted); line-height:1.4; }
+.lg-root .lg-hint b{ color:var(--ink); font-weight:600; }
 
 .lg-root .lg-row{ display:flex; justify-content:flex-end; margin:-4px 0 20px; }
 .lg-root .lg-link{ background:none; border:0; padding:0; font:inherit; font-size:.9rem; font-weight:700; color:var(--navy); cursor:pointer; text-decoration:none; }

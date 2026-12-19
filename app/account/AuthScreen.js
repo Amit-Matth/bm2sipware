@@ -190,7 +190,7 @@ export default function AuthScreen() {
     const r = await api('/api/users/send-code', { email, purpose });
     if (r.ok) {
       setStep('code'); setCooldown(60); setVals((s) => ({ ...s, code: '' })); setErrors({});
-      setMsg({ type: 'ok', text: `We sent a 6-digit code to ${email}. It expires in 10 minutes.` });
+      setMsg({ type: 'ok', text: `We sent a 6-digit code to ${email}. If you don't see it, please check your spam folder. It expires in 10 minutes.` });
       return;
     }
     if (r.status === 409) setMsg({ type: 'err', text: 'This email already has an account.', linkLabel: 'Sign in', linkMode: 'login' });
@@ -342,6 +342,9 @@ export default function AuthScreen() {
                       maxLength={6} placeholder="000000" value={vals.code} onChange={setV('code')}
                       aria-invalid={!!errors.code} aria-describedby={describe('code', 'lg-code')} autoFocus />
                   </InputWrap>
+                  <p className="lg-hint">
+                    Can&apos;t find the email? Please check your <b>spam</b> or junk folder.
+                  </p>
                   <div style={{ marginTop: 8, marginLeft: 16 }}>
                     <button type="button" className="lg-link" onClick={resend} disabled={cooldown > 0 || busy}>
                       {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}

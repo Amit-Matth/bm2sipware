@@ -116,7 +116,8 @@ export default function Shop() {
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [exitingNiches, setExitingNiches] = useState([]);
   const [exitingTypes, setExitingTypes] = useState([]);
-  const [sort, setSort] = useState('low');
+  const [sort, setSort] = useState('');
+  const [exitingSort, setExitingSort] = useState(false);
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'list'
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -228,6 +229,20 @@ export default function Shop() {
     }
   };
 
+  const toggleSort = (val) => {
+    if (sort === val) {
+      if (exitingSort) return;
+      setExitingSort(true);
+      setTimeout(() => {
+        setSort('');
+        setExitingSort(false);
+      }, 240);
+    } else {
+      setExitingSort(false);
+      setSort(val);
+    }
+  };
+
   const activeNiches = useMemo(() => selectedNiches.filter(n => !exitingNiches.includes(n)), [selectedNiches, exitingNiches]);
   const activeTypes = useMemo(() => selectedTypes.filter(t => !exitingTypes.includes(t)), [selectedTypes, exitingTypes]);
 
@@ -269,14 +284,14 @@ export default function Shop() {
       }
       return true;
     });
-    const s = {
+    const s = sort ? {
       pop: (a, b) => (b.sold || 0) - (a.sold || 0),
       low: (a, b) => (a.printed_price || a.original_price || a.price || 0) - (b.printed_price || b.original_price || b.price || 0),
       high: (a, b) => (b.printed_price || b.original_price || b.price || 0) - (a.printed_price || a.original_price || a.price || 0),
       new: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
-    }[sort];
-    return [...l].sort(s);
-  }, [all, activeNiches, activeTypes, sort, searchQuery]);
+    }[sort] : null;
+    return s ? [...l].sort(s) : [...l];
+  }, [all, activeNiches, activeTypes, sort, exitingSort, searchQuery]);
 
   const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
   const paginatedList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -284,12 +299,14 @@ export default function Shop() {
   const clearFilters = () => {
     setExitingNiches([...selectedNiches]);
     setExitingTypes([...selectedTypes]);
+    if (sort) setExitingSort(true);
     setTimeout(() => {
       setSelectedNiches([]);
       setSelectedTypes([]);
+      setSort('');
       setExitingNiches([]);
       setExitingTypes([]);
-      setSort('pop');
+      setExitingSort(false);
       setPage(1);
     }, 240);
   };
@@ -302,7 +319,23 @@ export default function Shop() {
     <div className="wrap shop-container" style={{padding: '48px 48px 72px', maxWidth: 'var(--page-width)'}}>
 
       {/* Header Row: Title on Left, Promo Banner in Middle, View Controls on Right */}
-      <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
+      {loading ? (
+        <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
+          <div>
+            <div className="shimmer-box" style={{height: 38, width: 240, borderRadius: 10, marginBottom: 10}} />
+            <div className="shimmer-box" style={{height: 16, width: 300, borderRadius: 6}} />
+          </div>
+          <div style={{display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center'}}>
+            <div className="shimmer-box" style={{height: 42, width: 150, borderRadius: 99}} />
+            <div className="shimmer-box" style={{height: 42, width: 210, borderRadius: 99}} />
+          </div>
+          <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
+            <div className="shimmer-box" style={{height: 40, width: 120, borderRadius: 12}} />
+            <div className="shimmer-box" style={{height: 40, width: 40, borderRadius: 12}} />
+          </div>
+        </div>
+      ) : (
+        <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
 
         {/* Left Title + Subtitle Section */}
         <div>
@@ -501,7 +534,8 @@ export default function Shop() {
               Filters ☰
             </button>
           </div>
-      </div>
+        </div>
+      )}
 
       {/* Mobile Backdrop Overlay for Filter Drawer */}
       {mobileDrawerOpen && (
@@ -617,18 +651,21 @@ export default function Shop() {
               <div style={{marginBottom: 16}}>
                 <h4 style={{fontSize: '0.9rem', fontWeight: 700, marginBottom: 10, color: 'var(--ink)'}}>Sort By</h4>
                 <div style={{display: 'grid', gap: 8}}>
-                  {sortOptions.map(s => (
-                    <label key={s.value} style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.88rem', color: sort === s.value ? 'var(--blue)' : 'var(--ink)', fontWeight: sort === s.value ? 700 : 400}}>
-                      <input
-                        type="radio"
-                        name="sort"
-                        checked={sort === s.value}
-                        onChange={() => setSort(s.value)}
-                        style={{accentColor: 'var(--blue)'}}
-                      />
-                      {s.label}
-                    </label>
-                  ))}
+                  {sortOptions.map(s => {
+                    const isChecked = sort === s.value && !exitingSort;
+                    return (
+                      <div
+                        key={s.value}
+                        onClick={() => toggleSort(s.value)}
+                        style={{display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: '0.88rem', color: isChecked ? 'var(--blue)' : 'var(--ink)', fontWeight: isChecked ? 700 : 400, userSelect: 'none'}}
+                      >
+                        <span className="filter-item-box" style={{width: 22, height: 22, borderRadius: 6, border: '1.5px solid var(--line)', background: isChecked ? 'var(--blue)' : '#fff', color: isChecked ? '#fff' : 'var(--mute)', display: 'grid', placeItems: 'center', fontSize: '0.9rem', fontWeight: 700, flexShrink: 0}}>
+                          {isChecked ? '✓' : '+'}
+                        </span>
+                        <span>{s.label}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </>
@@ -662,12 +699,23 @@ export default function Shop() {
                 />
               ) : null;
             })}
+            {sort && (() => {
+              const item = sortOptions.find(s => s.value === sort);
+              return item ? (
+                <ActiveChip
+                  key={'sort-' + sort}
+                  label={`Sort: ${item.label}`}
+                  isExiting={exitingSort}
+                  onRemove={() => toggleSort(sort)}
+                />
+              ) : null;
+            })()}
           </div>
 
 
           {/* Skeleton Grid while Loading */}
           {loading ? (
-            <div className="grid shop-product-grid" style={{gap: 12, justifyContent: 'stretch'}}>
+            <div className="grid shop-product-grid" style={{gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, justifyContent: 'stretch'}}>
               {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
                 <div key={n} style={{background: '#fff', borderRadius: 'var(--r)', overflow: 'hidden', border: '1px solid var(--line)', padding: 14}}>
                   <div className="shimmer-box" style={{aspectRatio: '1', borderRadius: 12, marginBottom: 12}} />
