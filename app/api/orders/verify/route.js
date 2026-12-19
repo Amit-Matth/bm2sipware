@@ -23,9 +23,14 @@ export async function POST(req) {
     const isMockOrder = allowMock && razorpay_order_id.startsWith('order_mock_');
 
     if (!isMockOrder) {
-      if (!process.env.RAZORPAY_KEY_SECRET || !razorpay_payment_id || !razorpay_signature) {
-        return NextResponse.json({ error: 'Missing Razorpay verification signature' }, { status: 400 });
-      }
+      console.log('DEBUG VERIFY:', {
+        orderId: razorpay_order_id,
+        paymentId: razorpay_payment_id,
+        secretConfigured: !!process.env.RAZORPAY_KEY_SECRET,
+        secretLength: process.env.RAZORPAY_KEY_SECRET?.length || 0,
+        receivedSigLength: razorpay_signature?.length || 0,
+      });
+
       const expected = crypto
         .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
         .update(`${razorpay_order_id}|${razorpay_payment_id}`)
