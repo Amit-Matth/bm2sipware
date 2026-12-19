@@ -25,12 +25,8 @@ const css = `
 }
 
 /* ---------- sections ---------- */
-.pdp-sec{position:relative;margin-top:32px;padding:34px 24px 36px;border-radius:30px;width:100%;overflow:hidden;
-  border:1px solid var(--line,#e2e8f0);box-shadow:0 8px 30px -16px rgba(0,0,0,.06)}
-.pdp-sec.a{background:linear-gradient(135deg,#f8fafc 0%,#ffffff 100%)}
-.pdp-sec.b{background:#fff}
-.pdp-sec::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;
-  background:linear-gradient(90deg,var(--blue,#243c8f),#3b5bdb,var(--blue,#243c8f))}
+.pdp-sec{position:relative;margin-top:48px;padding:0;width:100%;background:transparent;border:none;box-shadow:none}
+.pdp-sec::before{content:none}
 
 .pdp-head{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .pdp-tag{display:inline-flex;align-items:center;gap:8px;font-size:.7rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
@@ -47,25 +43,17 @@ const css = `
 .pdp-all:hover span{transform:translateX(4px)}
 
 /* 4 products across, full width & symmetric stretch height */
-.pdp-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;width:100%;align-items:stretch}
-.pdp-cell{min-width:0;width:100%;height:100%;display:flex;flex-direction:column;border-radius:20px;opacity:0;transform:translateY(26px) scale(.97);
-  animation:pdpIn .6s cubic-bezier(.2,.8,.2,1) forwards;
-  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,filter .35s}
-.pdp-cell:nth-child(1){animation-delay:.05s}.pdp-cell:nth-child(2){animation-delay:.15s}
-.pdp-cell:nth-child(3){animation-delay:.25s}.pdp-cell:nth-child(4){animation-delay:.35s}
-@keyframes pdpIn{to{opacity:1;transform:none}}
-.pdp-grid:hover .pdp-cell{filter:saturate(.85) brightness(.97)}
-.pdp-grid .pdp-cell:hover{filter:none;transform:translateY(-8px);box-shadow:0 24px 44px -20px rgba(106,92,255,.45)}
+.pdp-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;align-items:stretch}
 .pdp-empty{color:var(--mute);position:relative;z-index:1}
 
-@media(max-width:1100px){.pdp-grid{gap:14px}}
-@media(max-width:820px){.pdp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.pdp-grid{gap:12px}}
+@media(max-width:820px){.pdp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(max-width:600px){
-  .pdp-grid{grid-template-columns:1fr!important;gap:16px!important}
+  .pdp-grid{grid-template-columns:1fr!important;gap:12px!important}
 }
 @media(max-width:540px){
   .pdp-sec{padding:26px 14px 28px;border-radius:22px;margin-top:24px}
-  .pdp-grid{gap:16px}
+  .pdp-grid{gap:12px}
   .pdp-head{margin-bottom:18px;flex-direction:column;align-items:stretch;gap:14px}
   .pdp-all{width:100%!important;justify-content:center!important;display:flex!important;box-sizing:border-box!important;padding:12px 18px!important}
 }
@@ -86,9 +74,7 @@ function Section({variant, tag, title, sub, items, href, cta}) {
       {items.length > 0 ? (
         <div className="pdp-grid">
           {items.map(r => (
-            <div className="pdp-cell" key={r.id || r._id || r.slug}>
-              <ProductCard p={r}/>
-            </div>
+            <ProductCard key={r.id || r._id || r.slug} p={r}/>
           ))}
         </div>
       ) : (
@@ -156,8 +142,7 @@ export default async function Product({params}) {
         <Section
           variant="a"
           tag="Same Design"
-          title="Same Design on Other Products"
-          sub="Get this artwork printed on mugs, enamel cups, or water bottles"
+          title="Same Design Products"
           items={sameDesignItems}
           href="/shop"
           cta="View all"

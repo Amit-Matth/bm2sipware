@@ -286,7 +286,7 @@ export default function CartProvider({ children }) {
 
   const bulkDiscountTotal = selectedItems.reduce((acc, i) => {
     if (i.qty >= 2) {
-      return acc + (i.qty - 1) * config.bulk_discount;
+      return acc + i.qty * config.bulk_discount;
     }
     return acc;
   }, 0);

@@ -7,6 +7,7 @@ import Script from 'next/script';
 import {useCart} from '@/components/CartProvider';
 import {Img} from '@/components/ProductCard';
 import Loading from '@/app/loading';
+import SavingsOfferCard from '@/components/SavingsOfferCard';
 import {
   inr,
   calcDeliveryFee,
@@ -550,12 +551,12 @@ function CheckoutStyles() {
         .ck-title *, .ck-timer { animation: none !important; }
       }
 
-      /* ───────── Symmetric two-column layout ───────── */
+      /* ───────── Two-column layout (flexible content heights) ───────── */
       .ck-page .ck-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 20px;
-        align-items: stretch;
+        align-items: start;
       }
 
       .ck-col {
@@ -587,15 +588,10 @@ function CheckoutStyles() {
         background: linear-gradient(90deg, var(--blue), var(--ck-mint));
       }
 
-      .ck-grow {
-        flex: 1;
-      }
-
       .ck-summary {
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 26px;
+        gap: 24px;
       }
 
       /* Card header: tilted chip, title, trailing line */
@@ -955,23 +951,24 @@ function CheckoutStyles() {
         color: var(--ink);
       }
 
-      /* Total: dark gradient bar */
+      /* Total line: clean divider & typography (avoids duplicate dark pill CTA) */
       .ck-page .ck-lines .line.tot {
         align-items: center;
-        margin-top: 8px;
-        padding: 18px 20px;
+        margin-top: 6px;
+        padding-top: 16px;
         border: 0;
-        border-radius: 20px;
-        background: linear-gradient(135deg, var(--ck-deep), var(--blue));
-        color: #fff;
-        font-size: 1.2rem;
+        border-top: 1.5px dashed rgba(36, 60, 143, 0.18);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        color: var(--ink);
+        font-size: 1.05rem;
         font-weight: 800;
         letter-spacing: -0.01em;
-        box-shadow: 0 18px 32px -18px var(--ck-glow);
       }
 
       .ck-page .ck-lines .line.tot span {
-        color: #fff;
+        color: var(--ink);
       }
 
       /* Pay button */
@@ -1876,7 +1873,7 @@ export default function Checkout() {
 
   const bulkDiscountTotal = checkoutItems.reduce((acc, i) => {
     if (i.qty >= 2) {
-      return acc + (i.qty - 1) * config.bulk_discount;
+      return acc + i.qty * config.bulk_discount;
     }
     return acc;
   }, 0);
@@ -1887,7 +1884,7 @@ export default function Checkout() {
   const saleSavingsTotal = count * config.sale_discount;
   const originalSubtotal = subtotal + everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
   const totalSavings = everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
-  const baseDeliveryFee = count * DELIVERY_FEE_PER_UNIT;
+  const baseDeliveryFee = DELIVERY_FEE_PER_UNIT;
 
   const applySavedAddress = (addr) => {
     setSelectedAddrId(addr.id || '');
@@ -1929,7 +1926,7 @@ export default function Checkout() {
   const handlingFee = calcHandlingFee(count, mode);
   const giftFee = calcGiftFee(count, giftPackaging, giftPackingCharge);
   const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
-  const originalTotal = originalSubtotal + baseDeliveryFee + ((count || 1) * HANDLING_FEE_PER_UNIT) + giftFee;
+  const originalTotal = originalSubtotal + baseDeliveryFee + HANDLING_FEE_PER_UNIT + giftFee;
 
   async function place(e) {
     e.preventDefault();
@@ -2203,7 +2200,7 @@ export default function Checkout() {
             </div>
           </div>
 
-          {/* Symmetric 2-column equal-height layout */}
+          {/* 2-column flexible-height layout */}
           <form onSubmit={place} className="ck-grid">
 
             {/* LEFT COLUMN */}
@@ -2519,7 +2516,7 @@ export default function Checkout() {
               </div>
 
               {/* Payment Method */}
-              <div className="ck-card ck-grow">
+              <div className="ck-card">
                 <CardHead icon={<IconWallet />}>Payment Method</CardHead>
 
                 <div className="ck-opts">
@@ -2603,7 +2600,7 @@ export default function Checkout() {
               </div>
 
               {/* Order Summary + Pay CTA */}
-              <div className="ck-card ck-grow ck-summary">
+              <div className="ck-card ck-summary">
                 <div>
                   <CardHead icon={<IconReceipt />}>Order Summary</CardHead>
 
@@ -2629,60 +2626,18 @@ export default function Checkout() {
                     ))}
                   </div>
 
-                  {/* Your Savings Breakdown */}
+                  {/* Savings Offer Card Component */}
                   {totalSavings > 0 && (
-                    <div style={{marginBottom: 16, padding: '14px 16px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 16, border: '1px solid rgba(16, 185, 129, 0.22)'}}>
-                      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, color: '#059669', marginBottom: 8, borderBottom: '1px dashed rgba(16, 185, 129, 0.25)', paddingBottom: 6, flexWrap: 'wrap', gap: 8}}>
-                        <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
-                          🎉 Your Order Savings
-                        </span>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                          <a
-                            href="/deals"
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Click to view all active deals in a new tab"
-                            style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: '#059669', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.15)', padding: '3px 10px', borderRadius: 99}}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                            View All Deals
-                          </a>
-                          <span style={{fontSize: '0.9rem', fontWeight: 900}}>Total Savings: {inr(totalSavings)}</span>
-                        </div>
-                      </div>
-                      <div style={{fontSize: '0.8rem', color: '#334155', display: 'grid', gap: 8}}>
-                        <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
-                          <span style={{minWidth: 0, flex: 1}}>Original Retail Price:</span>
-                          <s style={{color: 'var(--mute)', flexShrink: 0}}>{inr(originalSubtotal)}</s>
-                        </div>
-                        {everydaySavingsTotal > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669'}}>
-                            <span style={{minWidth: 0, flex: 1}}>🏷️ Extra Savings on Every Order:</span>
-                            <span style={{flexShrink: 0}}>- {inr(everydaySavingsTotal)}</span>
-                          </div>
-                        )}
-                        {saleSavingsTotal > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669'}}>
-                            <span style={{minWidth: 0, flex: 1}}>🎄 {config?.sale_title || 'Christmas Special'}:</span>
-                            <span style={{flexShrink: 0}}>- {inr(saleSavingsTotal)}</span>
-                          </div>
-                        )}
-                        {bulkDiscountTotal > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669', fontWeight: 700}}>
-                            <span style={{minWidth: 0, flex: 1}}>📦 Bulk Order Savings (2+ units):</span>
-                            <span style={{flexShrink: 0}}>- {inr(bulkDiscountTotal)}</span>
-                          </div>
-                        )}
-                        {/* Review Cashback Reward Callout */}
-                        <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700, flexWrap: 'wrap', gap: 6}}>
-                          <span style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5" style={{flexShrink: 0}}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            Review &amp; Earn Cashback (After Delivery):
-                          </span>
-                          <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', flexShrink: 0}}>+ {inr(config?.review_cashback || 50)} UPI Back</span>
-                        </div>
-                      </div>
-                    </div>
+                    <SavingsOfferCard
+                      totalSavings={totalSavings}
+                      originalSubtotal={originalSubtotal}
+                      everydaySavingsTotal={everydaySavingsTotal}
+                      saleSavingsTotal={saleSavingsTotal}
+                      bulkDiscountTotal={bulkDiscountTotal}
+                      saleTitle={config?.sale_title || 'Christmas Special'}
+                      reviewCashback={config?.review_cashback || 50}
+                      dealsUrl="/deals"
+                    />
                   )}
 
                   {/* Price Breakdown */}
@@ -2713,7 +2668,7 @@ export default function Checkout() {
                           <span>{inr(handlingFee)}</span>
                         ) : (
                           <>
-                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr((count || 1) * HANDLING_FEE_PER_UNIT)}</s>
+                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(HANDLING_FEE_PER_UNIT)}</s>
                             <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
                           </>
                         )}
@@ -2731,9 +2686,9 @@ export default function Checkout() {
                       <span>Total Amount</span>
                       <span>
                         {originalSubtotal > total && (
-                          <s style={{color: 'rgba(255,255,255,0.65)', fontSize: '0.95rem', fontWeight: 600, marginRight: 8}}>{inr(originalSubtotal)}</s>
+                          <s style={{color: 'var(--mute)', fontSize: '0.92rem', fontWeight: 600, marginRight: 8}}>{inr(originalSubtotal)}</s>
                         )}
-                        {inr(total)}
+                        <strong style={{color: 'var(--blue)', fontSize: '1.2rem'}}>{inr(total)}</strong>
                       </span>
                     </div>
                   </div>

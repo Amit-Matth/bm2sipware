@@ -75,9 +75,6 @@ export default function Loading() {
         .hdr, .ftr, header, footer, nav { display: none !important; opacity: 0 !important; visibility: hidden !important; }
         main, .page-transition { position: relative !important; z-index: 1000000 !important; }
 
-        .ld-bar{position:fixed;top:0;left:0;right:0;height:4px;background:rgba(36,60,143,.08);z-index:2}
-        .ld-bar i{display:block;height:100%;border-radius:0 4px 4px 0;background:linear-gradient(90deg,#3b5bdb,#243c8f,#2f8f6b);box-shadow:0 0 14px rgba(59,91,219,.55);transition:width .25s ease-out}
-
         .ld-bg{position:absolute;inset:0;pointer-events:none}
         .ld-bg::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(36,60,143,.09) 1.2px,transparent 1.4px);background-size:28px 28px;-webkit-mask-image:radial-gradient(circle at center,#000 10%,transparent 65%);mask-image:radial-gradient(circle at center,#000 10%,transparent 65%)}
 
@@ -94,16 +91,12 @@ export default function Loading() {
         @keyframes ldDraw{0%{stroke-dashoffset:339.3}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-339.3}}
 
         .ld-orbit{position:absolute;inset:-16px;border-radius:50%;border:1.5px dashed rgba(143,170,150,.6);animation:ldSpin 14s linear infinite}
-        .ld-orbit::after{content:"";position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#2f8f6b;box-shadow:0 0 0 5px rgba(47,143,107,.2)}
         @keyframes ldSpin{to{transform:rotate(360deg)}}
 
         .ld-logo{position:relative;width:92px;height:92px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 14px 34px rgba(36,60,143,.18),0 0 0 1px rgba(36,60,143,.06);animation:ldFloat 3.2s ease-in-out infinite}
         .ld-logo img{width:60px;height:60px;object-fit:contain;display:block}
         .ld-logo b{font-size:1.5rem;font-weight:800;letter-spacing:-.04em;color:#243c8f}
         @keyframes ldFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-
-        .ld-spark{position:absolute;animation:ldTwinkle 2.8s ease-in-out infinite}
-        @keyframes ldTwinkle{0%,100%{transform:scale(.5) rotate(0);opacity:.3}50%{transform:scale(1.15) rotate(45deg);opacity:1}}
 
         .ld-info{display:flex;flex-direction:column;align-items:center;gap:10px;min-height:56px}
         .ld-msg{margin:0;font-size:1.02rem;font-weight:700;letter-spacing:-.01em;color:#16202b;animation:ldSwap .45s cubic-bezier(.2,.8,.2,1) both}
@@ -117,15 +110,10 @@ export default function Loading() {
 
         @media (prefers-reduced-motion:reduce){
           .ld-wrap{opacity:1;animation:none}
-          .ld-glow,.ld-orbit,.ld-logo,.ld-spark,.ld-dots i,.ld-msg{animation:none}
+          .ld-glow,.ld-orbit,.ld-logo,.ld-dots i,.ld-msg{animation:none}
           .ld-arc{animation:none;stroke-dashoffset:0}
         }
       `}</style>
-
-      {/* top progress bar */}
-      <div className="ld-bar" aria-hidden="true">
-        <i style={{ width: `${pct}%` }} />
-      </div>
 
       <div className="ld-bg" aria-hidden="true" />
 
@@ -152,13 +140,6 @@ export default function Loading() {
               <b>BM2</b>
             )}
           </div>
-
-          <svg className="ld-spark" style={{ top: '-6px', right: '6px' }} width="18" height="18" viewBox="0 0 24 24">
-            <path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#9fc3ad" />
-          </svg>
-          <svg className="ld-spark" style={{ bottom: '4px', left: '-10px', animationDelay: '1s' }} width="14" height="14" viewBox="0 0 24 24">
-            <path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="#243c8f" opacity=".55" />
-          </svg>
         </div>
 
         <div className="ld-info">

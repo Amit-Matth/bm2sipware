@@ -5,7 +5,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/app/layout.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/layout.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/shop/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/shop/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/ClientLayout.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ClientLayout.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/TopProgressBar.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/TopProgressBar.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -164,7 +167,8 @@
       <list>
         <HostState>
           <option name="agentId" value="android-studio-agent-v2" />
-          <option name="conversationId" value="9539b461-9714-45d0-9f64-8bc495b305e3" />
+          <option name="conversationId" value="3d170851-a2b9-4e71-897e-7ce35063cd93" />
+          <option name="draftText" value=" " />
           <option name="hostId" value="TOOL_WINDOW" />
         </HostState>
       </list>

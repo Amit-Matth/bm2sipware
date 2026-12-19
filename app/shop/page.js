@@ -10,6 +10,13 @@ const usableLabel = (value, fallback = '') => {
   return label && !/^#+$/.test(label) ? label : fallback;
 };
 
+const formatSaleTitle = (val, fallback = '!! Christmas Sale Live !!') => {
+  const label = typeof val === 'string' ? val.trim() : '';
+  if (!label || /^#+$/.test(label)) return fallback;
+  const clean = label.replace(/^!+\s*|\s*!+$/g, '').trim();
+  return clean ? `!! ${clean} !!` : fallback;
+};
+
 function getPaginationRange(currentPage, totalPages, delta = 1) {
   const range = [];
   const rangeWithDots = [];
@@ -119,7 +126,15 @@ export default function Shop() {
     subtitle: 'Direct 10% OFF applied automatically on all products!'
   });
   const [shareTag, setShareTag] = useState('');
-  const [saleTitle, setSaleTitle] = useState('!! Christmas Sale Live !!');
+  const [saleTitle, setSaleTitle] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('shopSaleTitle');
+        if (saved) return formatSaleTitle(saved);
+      } catch {}
+    }
+    return '!! Christmas Sale !!';
+  });
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
 
@@ -137,13 +152,17 @@ export default function Shop() {
       })
       .catch(() => setLoading(false));
 
-    fetch('/api/globalConfigs')
+    fetch('/api/globalConfigs', { cache: 'no-store' })
       .then(r => r.json())
       .then(data => {
         if (data) {
           if (data.shareTag) setShareTag(data.shareTag);
-          if (data.sale_title && usableLabel(data.sale_title)) {
-            setSaleTitle(data.sale_title);
+          if (data.sale_title) {
+            const formatted = formatSaleTitle(data.sale_title);
+            setSaleTitle(formatted);
+            try {
+              localStorage.setItem('shopSaleTitle', data.sale_title);
+            } catch {}
           }
         }
       })
@@ -319,7 +338,7 @@ export default function Shop() {
               letterSpacing: '-.01em',
             }}
           >
-            <span>{usableLabel(saleTitle, '!! Christmas Sale Live !!')}</span>
+            <span>{saleTitle}</span>
           </div>
 
           {/* Clickable Offers & Savings Guide CTA Button */}

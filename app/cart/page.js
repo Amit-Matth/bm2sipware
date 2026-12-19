@@ -2,10 +2,12 @@
 
 import {useState, useEffect} from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/navigation';
 import {useCart} from '@/components/CartProvider';
 import {inr, calcDeliveryFee, calcGiftFee, GIFT_PACKAGING_PER_UNIT, DELIVERY_FEE_PER_UNIT, HANDLING_FEE_PER_UNIT} from '@/lib/format';
 import {Img} from '@/components/ProductCard';
 import Loading from '@/app/loading';
+import SavingsOfferCard from '@/components/SavingsOfferCard';
 
 // Clean SVG Icons
 function IconMug({size=32, color="var(--blue)"}) {
@@ -303,7 +305,8 @@ function CartStyles() {
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 16px;
-        margin-bottom: 36px;
+        margin-bottom: 28px;
+        padding-top: 4px;
       }
 
       .ct-title {
@@ -403,6 +406,15 @@ function CartStyles() {
         overflow: hidden;
         background: linear-gradient(160deg, #fff, var(--sage, #e8eee8));
         flex-shrink: 0;
+        cursor: pointer;
+        display: block;
+        text-decoration: none;
+        transition: transform 0.2s ease, opacity 0.2s ease;
+      }
+
+      .ct-thumb:hover {
+        transform: scale(1.03);
+        opacity: 0.92;
       }
 
       .ct-thumb img {
@@ -823,27 +835,13 @@ export default function Cart() {
     selectAll
   } = useCart();
   const [mounted, setMounted] = useState(false);
+  const router = useRouter();
   const [checkingCartCustomAuth, setCheckingCartCustomAuth] = useState(false);
-  const originalCartTotal = originalSubtotal + (selectedCount * DELIVERY_FEE_PER_UNIT) + (selectedCount * HANDLING_FEE_PER_UNIT);
+  const originalCartTotal = originalSubtotal + DELIVERY_FEE_PER_UNIT + HANDLING_FEE_PER_UNIT;
 
-  const handleOrderCustomPrint = async (e) => {
+  const handleOrderCustomPrint = (e) => {
     e.preventDefault();
-    setCheckingCartCustomAuth(true);
-    const targetUrl = '/custom-print';
-    try {
-      const res = await fetch('/api/users/me');
-      const data = await res.json();
-      if (!data || !data.user) {
-        window.location.href = '/account?return=' + encodeURIComponent(targetUrl);
-        return;
-      }
-    } catch {
-      window.location.href = '/account?return=' + encodeURIComponent(targetUrl);
-      return;
-    } finally {
-      setCheckingCartCustomAuth(false);
-    }
-    window.location.href = targetUrl;
+    window.location.href = '/custom-print';
   };
 
   useEffect(() => {
@@ -952,19 +950,43 @@ export default function Cart() {
             {items.map(i => {
               const key = i.cartKey || i.id;
               const isSelected = selectedKeys.includes(key);
+              const isCustom = i.slug === 'custom-print' || i.custom_order_id || (i.name && i.name.toLowerCase().includes('custom'));
+              const itemSlug = (() => {
+                if (isCustom) return null;
+                if (i.slug && i.slug !== 'custom-print') return i.slug;
+                const n = (i.name || '').toLowerCase();
+                if (n.includes('white ceramic mug')) return 'white-ceramic-mug';
+                if (n.includes('black ceramic mug')) return 'black-ceramic-mug';
+                if (n.includes('aluminium sipper')) return 'aluminium-sipper-bottle';
+                if (n.includes('enamel mug')) return 'white-enamel-mug';
+                if (n.includes('magic mug')) return 'magic-mug';
+                if (n.includes('glass')) return 'glass-mug';
+                const cleanName = n.includes('|') ? n.split('|')[1] : n;
+                return cleanName.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || '#';
+              })();
+              const itemHref = isCustom ? '/custom-print' : `/product/${itemSlug}`;
+
               return (
-                <div key={key} className="cart-item-row ct-item">
+                <div
+                  key={key}
+                  className="cart-item-row ct-item"
+                  style={{ cursor: 'pointer' }}
+                  onClick={(e) => {
+                    if (e.target.closest('input[type="checkbox"]') || e.target.closest('button')) return;
+                    router.push(itemHref);
+                  }}
+                >
                   <input
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => toggleSelect(key)}
                   />
-                  <div className="ct-thumb">
+                  <Link href={itemHref} className="ct-thumb">
                     <Img src={i.image} alt={i.name}/>
-                  </div>
+                  </Link>
 
                   <div className="ct-item-main">
-                    <Link href={`/product/${i.slug}`} className="ct-item-name">
+                    <Link href={itemHref} className="ct-item-name">
                       {i.name}
                     </Link>
                     <div className="ct-price">
@@ -1028,59 +1050,19 @@ export default function Cart() {
               )}
             </div>
 
-            {/* Your Savings Breakdown */}
+            {/* Savings Offer Card Component */}
             {selectedItems.length > 0 && totalSavings > 0 && (
-              <div style={{margin: '0 24px 20px', padding: '14px 16px', background: 'rgba(16, 185, 129, 0.08)', borderRadius: 16, border: '1px solid rgba(16, 185, 129, 0.22)'}}>
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 800, color: '#059669', marginBottom: 8, borderBottom: '1px dashed rgba(16, 185, 129, 0.25)', paddingBottom: 6, flexWrap: 'wrap', gap: 8}}>
-                  <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
-                    🎉 Your Order Savings
-                  </span>
-                  <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-                    <a
-                      href="/deals"
-                      target="_blank"
-                      rel="noreferrer"
-                      title="Click to view all active deals in a new tab"
-                      style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: '#059669', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(16, 185, 129, 0.15)', padding: '3px 10px', borderRadius: 99}}
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                      View All Deals
-                    </a>
-                    <span style={{fontSize: '0.9rem', fontWeight: 900}}>Total Savings: {inr(totalSavings)}</span>
-                  </div>
-                </div>
-                <div style={{fontSize: '0.8rem', color: '#334155', display: 'grid', gap: 8}}>
-                  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
-                    <span style={{minWidth: 0, flex: 1}}>Original Retail Price:</span>
-                    <s style={{color: 'var(--mute)', flexShrink: 0}}>{inr(originalSubtotal)}</s>
-                  </div>
-                  {everydaySavingsTotal > 0 && (
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669'}}>
-                      <span style={{minWidth: 0, flex: 1}}>🏷️ Extra Savings on Every Order:</span>
-                      <span style={{flexShrink: 0}}>- {inr(everydaySavingsTotal)}</span>
-                    </div>
-                  )}
-                  {saleSavingsTotal > 0 && (
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669'}}>
-                      <span style={{minWidth: 0, flex: 1}}>🎄 {config?.sale_title || 'Christmas Special'}:</span>
-                      <span style={{flexShrink: 0}}>- {inr(saleSavingsTotal)}</span>
-                    </div>
-                  )}
-                  {bulkDiscountTotal > 0 && (
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, color: '#059669', fontWeight: 700}}>
-                      <span style={{minWidth: 0, flex: 1}}>📦 Bulk Order Savings (2+ units):</span>
-                      <span style={{flexShrink: 0}}>- {inr(bulkDiscountTotal)}</span>
-                    </div>
-                  )}
-                  {/* Review Cashback Reward Callout */}
-                  <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700, flexWrap: 'wrap', gap: 6}}>
-                    <span style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5" style={{flexShrink: 0}}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                      Review &amp; Earn Cashback (After Delivery):
-                    </span>
-                    <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', flexShrink: 0}}>+ {inr(config?.review_cashback || 50)} UPI Back</span>
-                  </div>
-                </div>
+              <div style={{margin: '0 24px 20px'}}>
+                <SavingsOfferCard
+                  totalSavings={totalSavings}
+                  originalSubtotal={originalSubtotal}
+                  everydaySavingsTotal={everydaySavingsTotal}
+                  saleSavingsTotal={saleSavingsTotal}
+                  bulkDiscountTotal={bulkDiscountTotal}
+                  saleTitle={config?.sale_title || 'Christmas Special'}
+                  reviewCashback={config?.review_cashback || 50}
+                  dealsUrl="/deals"
+                />
               </div>
             )}
           </div>
@@ -1107,11 +1089,11 @@ export default function Cart() {
                     const res = await fetch('/api/users/me');
                     const data = await res.json();
                     if (!data || !data.user) {
-                      window.location.href = '/account?return=' + encodeURIComponent('/checkout');
+                      window.location.replace('/account?return=' + encodeURIComponent('/checkout'));
                       return;
                     }
                   } catch {
-                    window.location.href = '/account?return=' + encodeURIComponent('/checkout');
+                    window.location.replace('/account?return=' + encodeURIComponent('/checkout'));
                     return;
                   }
                   window.location.href = '/checkout';

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
 const products = [
   {
@@ -32,9 +32,9 @@ const products = [
 
 const DEFAULT_BG = '#d3d7da';
 
-// Builds a background for the circle from the image's own left and right edge
+// Builds a background for the container from the image's own left and right edge
 // colours, row by row. Whatever grey (or gradient / vignette) an image has, the
-// circle behind it matches it, so no rectangle shows.
+// container behind it matches it.
 function buildCircleBackground(img, inset) {
   try {
     const w = img.naturalWidth;
@@ -88,15 +88,15 @@ function buildCircleBackground(img, inset) {
 
     return `url(${out.toDataURL('image/png')}) center / 100% 100% no-repeat`;
   } catch (error) {
-    return null; // cross-origin / canvas blocked -> keep default colour
+    return null;
   }
 }
 
-function CircleImage({ product, circleClass, imgClassName, inset = 0.04 }) {
+function ProductImage({ product, containerClass, imgClassName, inset = 0.01 }) {
   const [background, setBackground] = useState(DEFAULT_BG);
 
   return (
-    <div className={circleClass} style={{ background }}>
+    <div className={containerClass} style={{ background }}>
       <img
         className={imgClassName}
         src={product.image}
@@ -116,25 +116,14 @@ function CircleImage({ product, circleClass, imgClassName, inset = 0.04 }) {
 }
 
 export default function WhatWeSellSection() {
-  // store the INDEX so we can move between products inside the preview
   const [selectedIndex, setSelectedIndex] = useState(null);
   const selectedProduct = selectedIndex === null ? null : products[selectedIndex];
-
-  const showNext = useCallback(() => {
-    setSelectedIndex((i) => (i === null ? i : (i + 1) % products.length));
-  }, []);
-
-  const showPrev = useCallback(() => {
-    setSelectedIndex((i) => (i === null ? i : (i - 1 + products.length) % products.length));
-  }, []);
 
   useEffect(() => {
     if (selectedIndex === null) return;
 
     const onKey = (event) => {
       if (event.key === 'Escape') setSelectedIndex(null);
-      if (event.key === 'ArrowRight') showNext();
-      if (event.key === 'ArrowLeft') showPrev();
     };
 
     const previousBodyOverflow = document.body.style.overflow;
@@ -155,7 +144,7 @@ export default function WhatWeSellSection() {
       document.documentElement.style.overflow = previousHtmlOverflow;
       document.documentElement.style.overscrollBehavior = previousHtmlOverscroll;
     };
-  }, [selectedIndex, showNext, showPrev]);
+  }, [selectedIndex]);
 
   return (
     <section style={{ width: '100%', padding: '64px 0' }}>
@@ -170,12 +159,7 @@ export default function WhatWeSellSection() {
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        @keyframes basePreviewSwap {
-          from { opacity: 0; transform: scale(.94); }
-          to { opacity: 1; transform: scale(1); }
-        }
-
-        /* ---------- section (padding constant with other sections) ---------- */
+        /* ---------- section ---------- */
         .base-section {
           max-width: var(--page-width, 1400px);
           margin: 0 auto;
@@ -199,7 +183,7 @@ export default function WhatWeSellSection() {
           gap: 18px;
         }
 
-        /* ---------- circular card ---------- */
+        /* ---------- card ---------- */
         .base-card {
           min-width: 0;
           display: flex;
@@ -219,7 +203,7 @@ export default function WhatWeSellSection() {
         .base-card-circle {
           position: relative;
           width: 100%;
-          max-width: 230px;
+          max-width: 270px;
           aspect-ratio: 1 / 1;
           border-radius: 50%;
           overflow: hidden;
@@ -231,11 +215,11 @@ export default function WhatWeSellSection() {
 
         .base-card-circle img {
           position: absolute;
-          inset: 4%;               /* image size in the card: smaller inset = bigger image */
-          width: 92%;
-          height: 92%;
+          inset: 1%;
+          width: 98%;
+          height: 98%;
           display: block;
-          object-fit: contain;     /* never crops the image */
+          object-fit: contain;
           object-position: center;
           z-index: 1;
           -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
@@ -303,7 +287,7 @@ export default function WhatWeSellSection() {
           transform: translateY(-3px) scale(.98);
         }
 
-        /* ---------- circular preview ---------- */
+        /* ---------- rectangular preview modal ---------- */
         .base-preview {
           position: fixed;
           inset: 0;
@@ -313,12 +297,11 @@ export default function WhatWeSellSection() {
           display: grid;
           place-items: center;
           padding: 24px;
-          background: rgba(12, 15, 28, 0.82);
+          background: rgba(12, 15, 28, 0.85);
           backdrop-filter: blur(14px);
           -webkit-backdrop-filter: blur(14px);
           animation: basePreviewFade .3s ease both;
           overscroll-behavior: contain;
-          touch-action: none;
         }
 
         .base-preview-stage {
@@ -326,98 +309,74 @@ export default function WhatWeSellSection() {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 22px;
+          gap: 18px;
           animation: basePreviewPop .45s cubic-bezier(.22, 1, .36, 1) both;
         }
 
-        .base-preview-circle {
+        .base-preview-box {
           position: relative;
-          width: min(440px, 80vw, calc(100dvh - 190px));
+          width: min(480px, 85vw, calc(100dvh - 180px));
           aspect-ratio: 1 / 1;
-          border-radius: 50%;
+          border-radius: 18px;
           overflow: hidden;
           background: #d3d7da;
-          border: 6px solid #ffffff;
-          box-shadow: 0 40px 90px rgba(0, 0, 0, 0.45);
+          border: 4px solid #ffffff;
+          box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+        }
+
+        .base-preview-box-inner {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
         }
 
         .base-preview-image {
           position: absolute;
-          inset: 3%;               /* image size in the preview */
-          width: 94%;
-          height: 94%;
+          inset: 2%;
+          width: 96%;
+          height: 96%;
           display: block;
-          object-fit: contain;     /* full image, no cropping */
+          object-fit: contain;
           object-position: center;
           z-index: 1;
-          -webkit-mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
-          -webkit-mask-composite: source-in;
-          mask-image: linear-gradient(to right, transparent, #000 15%, #000 85%, transparent), linear-gradient(to bottom, transparent, #000 5%, #000 95%, transparent);
-          mask-composite: intersect;
-          animation: basePreviewSwap .35s cubic-bezier(.22, 1, .36, 1) both;
         }
 
         .base-preview-name {
           margin: 0;
           color: #fff;
-          font-size: 1.15rem;
+          font-size: 1.25rem;
           font-weight: 800;
           text-align: center;
         }
 
-        .base-preview-count {
-          margin: -14px 0 0;
-          color: rgba(255, 255, 255, 0.65);
-          font-size: .85rem;
-          font-weight: 600;
-        }
-
-        .base-close,
-        .base-nav {
-          display: grid;
-          place-items: center;
-          border: 2px solid #ffffff;
-          border-radius: 50%;
-          background: #0f172a;
-          color: #fff;
-          cursor: pointer;
-          box-shadow: 0 6px 18px rgba(0,0,0,0.25);
-          transition: transform .35s cubic-bezier(.22, 1, .36, 1), background .3s ease;
-        }
-
+        /* close button on top right corner of the preview image box */
         .base-close {
           position: absolute;
-          top: 6px;
-          right: 6px;
+          top: 12px;
+          right: 12px;
           z-index: 20;
-          width: 40px;
-          height: 40px;
+          width: 38px;
+          height: 38px;
+          border: 2px solid #ffffff;
+          border-radius: 50%;
+          background: rgba(15, 23, 42, 0.85);
+          color: #fff;
+          cursor: pointer;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+          display: grid;
+          place-items: center;
           font-size: 1.4rem;
-        }
-
-        .base-nav {
-          position: absolute;
-          top: calc(min(440px, 80vw, 100dvh - 190px) / 2);
-          z-index: 20;
-          width: 46px;
-          height: 46px;
-          margin-top: -23px;
-          font-size: 1.5rem;
           line-height: 1;
-          padding-bottom: 3px;
+          transition: transform .25s ease, background .25s ease;
         }
 
-        .base-nav-prev { left: -64px; }
-        .base-nav-next { right: -64px; }
-
-        .base-close:hover,
-        .base-nav:hover {
-          transform: scale(1.08);
-          background: #2563eb;
+        .base-close:hover {
+          transform: scale(1.1);
+          background: #ef4444;
         }
 
-        .base-close:focus-visible,
-        .base-nav:focus-visible {
+        .base-close:focus-visible {
           outline: 3px solid #fff;
           outline-offset: 3px;
         }
@@ -436,12 +395,6 @@ export default function WhatWeSellSection() {
           .base-card-circle { max-width: 340px !important; margin: 0 auto; }
         }
 
-        @media (max-width: 560px) {
-          /* arrows sit inside the screen on small devices */
-          .base-nav-prev { left: -8px; }
-          .base-nav-next { right: -8px; }
-        }
-
         @media (max-width: 480px) {
           .base-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
           .base-card-circle { max-width: 240px !important; margin: 0 auto; }
@@ -452,7 +405,6 @@ export default function WhatWeSellSection() {
           .base-card-circle img,
           .base-card-name::after,
           .base-close,
-          .base-nav,
           .base-preview,
           .base-preview-stage,
           .base-preview-image {
@@ -480,7 +432,7 @@ export default function WhatWeSellSection() {
                 }
               }}
             >
-              <CircleImage product={product} circleClass="base-card-circle" />
+              <ProductImage product={product} containerClass="base-card-circle" inset={0.01} />
 
               <h3 className="base-card-name">{product.name}</h3>
             </article>
@@ -489,52 +441,27 @@ export default function WhatWeSellSection() {
       </div>
 
       {selectedProduct && (
-        <div
-          className="base-preview"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setSelectedIndex(null);
-          }}
-        >
+        <div className="base-preview">
           <div className="base-preview-stage">
-            <CircleImage
-              key={selectedProduct.name}
-              product={selectedProduct}
-              circleClass="base-preview-circle"
-              imgClassName="base-preview-image"
-              inset={0.03}
-            />
-
-            <button
-              type="button"
-              className="base-close"
-              aria-label="Close preview"
-              onClick={() => setSelectedIndex(null)}
-            >
-              &times;
-            </button>
-
-            <button
-              type="button"
-              className="base-nav base-nav-prev"
-              aria-label="Previous product"
-              onClick={showPrev}
-            >
-              &#8249;
-            </button>
-
-            <button
-              type="button"
-              className="base-nav base-nav-next"
-              aria-label="Next product"
-              onClick={showNext}
-            >
-              &#8250;
-            </button>
+            <div className="base-preview-box">
+              <ProductImage
+                key={selectedProduct.name}
+                product={selectedProduct}
+                containerClass="base-preview-box-inner"
+                imgClassName="base-preview-image"
+                inset={0.01}
+              />
+              <button
+                type="button"
+                className="base-close"
+                aria-label="Close preview"
+                onClick={() => setSelectedIndex(null)}
+              >
+                &times;
+              </button>
+            </div>
 
             <h3 className="base-preview-name">{selectedProduct.name}</h3>
-            <p className="base-preview-count">
-              {selectedIndex + 1} / {products.length}
-            </p>
           </div>
         </div>
       )}

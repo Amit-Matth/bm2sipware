@@ -1,12 +1,23 @@
 import { NextResponse } from 'next/server';
 import { col } from '@/lib/db';
-import { getUser } from '@/lib/auth';
+import { cookies } from 'next/headers';
+import { verifyUserToken } from '@/lib/auth';
+import { ObjectId } from 'mongodb';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   try {
-    const user = getUser();
+    const rawCookie = cookies().get('user')?.value;
+    const userId = verifyUserToken(rawCookie);
+    let email = '';
+    if (userId) {
+      try {
+        const usersCol = await col('users');
+        const u = await usersCol.findOne({ _id: new ObjectId(userId) }, { projection: { email: 1 } });
+        if (u) email = u.email;
+      } catch {}
+    }
     const ordersCol = await col('orders');
     const customOrdersCol = await col('customOrders');
     const productsCol = await col('products');
@@ -15,9 +26,9 @@ export async function GET(req) {
     let latestOrderTime = '';
     let latestCustomTime = '';
 
-    if (user && user.email) {
-      const latestOrder = await ordersCol.findOne({ email: user.email }, { sort: { _id: -1 }, projection: { _id: 1 } });
-      const latestCustom = await customOrdersCol.findOne({ email: user.email }, { sort: { _id: -1 }, projection: { _id: 1 } });
+    if (email) {
+      const latestOrder = await ordersCol.findOne({ email }, { sort: { _id: -1 }, projection: { _id: 1 } });
+      const latestCustom = await customOrdersCol.findOne({ email }, { sort: { _id: -1 }, projection: { _id: 1 } });
       if (latestOrder) latestOrderTime = String(latestOrder._id);
       if (latestCustom) latestCustomTime = String(latestCustom._id);
     }

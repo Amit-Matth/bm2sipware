@@ -9,6 +9,7 @@ import ProductGallery from './ProductGallery';
 import AddToCartButton from './AddToCartButton';
 import ProductHighlights from './ProductHighlights';
 import RateProductModal from './RateProductModal';
+import SavingsOfferCard from '@/components/SavingsOfferCard';
 import Loading from '@/app/loading';
 
 const PRODUCT_SPECS_MAP = {
@@ -73,22 +74,8 @@ export default function Buy({p}) {
   const {add, buyNow, items = [], setQty, remove} = useCart();
   const r = useRouter();
 
-  const handleCustomizeClick = async () => {
-    setCheckingCustomizeAuth(true);
+  const handleCustomizeClick = () => {
     const targetUrl = `/custom-print?type=${encodeURIComponent(p.product_type || p.name || p.title || '')}`;
-    try {
-      const res = await fetch('/api/users/me');
-      const data = await res.json();
-      if (!data || !data.user) {
-        r.push('/account?return=' + encodeURIComponent(targetUrl));
-        return;
-      }
-    } catch {
-      r.push('/account?return=' + encodeURIComponent(targetUrl));
-      return;
-    } finally {
-      setCheckingCustomizeAuth(false);
-    }
     r.push(targetUrl);
   };
 
@@ -310,49 +297,29 @@ export default function Buy({p}) {
         <ProductGallery images={images} alt={name} />
 
         {/* Product Offers & Savings Card */}
-        <div style={{padding: '12px 14px', background: 'rgba(36, 60, 143, 0.04)', borderRadius: 16, border: '1px solid rgba(36, 60, 143, 0.12)'}}>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 10, borderBottom: '1px dashed rgba(36, 60, 143, 0.15)', paddingBottom: 6, flexWrap: 'wrap', gap: 8}}>
-            <span style={{display: 'flex', alignItems: 'center', gap: 6}}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-              Offers &amp; Savings Included:
-            </span>
-            <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap'}}>
-              <a
-                href="/deals"
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Click to view all active deals in a new tab"
-                style={{display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--blue)', textDecoration: 'none', fontSize: '0.78rem', fontWeight: 700, background: 'rgba(36, 60, 143, 0.08)', padding: '3px 10px', borderRadius: 99}}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                View All Deals
-              </a>
-              <span style={{color: '#059669', background: '#D1FAE5', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', fontWeight: 800}}>Total Savings: {inr(config.gen_discount + config.sale_discount)}</span>
-            </div>
-          </div>
-
-          <div style={{fontSize: '0.82rem', color: 'var(--ink)', display: 'grid', gap: 8}}>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
-              <span style={{minWidth: 0, flex: 1}}>🏷️ Extra Savings on Every Order:</span>
-              <span style={{fontWeight: 700, color: '#059669', flexShrink: 0}}>- {inr(config.gen_discount)}</span>
-            </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
-              <span style={{minWidth: 0, flex: 1}}>🎄 {config.sale_title || 'Christmas Special'}:</span>
-              <span style={{fontWeight: 700, color: '#059669', flexShrink: 0}}>- {inr(config.sale_discount)}</span>
-            </div>
-            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6}}>
-              <span style={{minWidth: 0, flex: 1}}>📦 Bulk Order Savings (2+ units):</span>
-              <span style={{fontWeight: 700, color: 'var(--blue)', flexShrink: 0}}>Save {inr(config.bulk_discount)}/extra unit</span>
-            </div>
-            <div style={{marginTop: 4, paddingTop: 6, borderTop: '1px dashed rgba(36, 60, 143, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#854D0E', fontWeight: 700, flexWrap: 'wrap', gap: 6}}>
-              <span style={{display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1}}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="#EAB308" stroke="#EAB308" strokeWidth="1.5" style={{flexShrink: 0}}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                Review &amp; Earn Cashback (After Delivery):
-              </span>
-              <span style={{background: '#FEF08A', color: '#854D0E', padding: '2px 8px', borderRadius: 99, fontSize: '0.75rem', flexShrink: 0}}>+ ₹50 UPI Back</span>
-            </div>
-          </div>
-        </div>
+        {(() => {
+          const genDisc = config.gen_discount || 30;
+          const saleDisc = config.sale_discount || 70;
+          const bulkDisc = q >= 2 ? (config.bulk_discount || 10) * q : 0;
+          const everydaySavingsTotal = genDisc * q;
+          const saleSavingsTotal = saleDisc * q;
+          const bulkDiscountTotal = bulkDisc;
+          const totalSavings = everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
+          const origSub = originalPrice * q;
+          return (
+            <SavingsOfferCard
+              totalSavings={totalSavings}
+              originalSubtotal={origSub}
+              everydaySavingsTotal={everydaySavingsTotal}
+              saleSavingsTotal={saleSavingsTotal}
+              bulkDiscountTotal={bulkDiscountTotal}
+              saleTitle={config?.sale_title || 'Christmas Special'}
+              reviewCashback={(config?.review_cashback || 50) * q}
+              dealsUrl="/deals"
+              defaultOpen={false}
+            />
+          );
+        })()}
       </div>
 
       {/* Product Details & Actions Column */}

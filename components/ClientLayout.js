@@ -7,6 +7,7 @@ import ImageKitProviderWrapper from './ImageKitProviderWrapper';
 import ActiveTracker from './ActiveTracker';
 import OrderPoller from './OrderPoller';
 
+
 const REVEAL_SELECTOR = [
   'section',
   '.hero > *',
@@ -137,6 +138,7 @@ export default function ClientLayout({children}){
 
   return (
     <ImageKitProviderWrapper>
+
       <OrderPoller />
       <ActiveTracker />
       {!hideHeaderFooter && <Header />}

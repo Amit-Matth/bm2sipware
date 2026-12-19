@@ -78,7 +78,7 @@ function nextUrl() {
 // (a full reload so the navbar, cart and dashboard pick up the new session).
 function goAfterAuth() {
   const n = nextUrl();
-  if (n) window.location.assign(n);
+  if (n) window.location.replace(n);
   else window.location.reload();
 }
 

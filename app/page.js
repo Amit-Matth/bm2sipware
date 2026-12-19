@@ -140,8 +140,15 @@ function IconHeadphones({size=16, color="currentColor"}) {
   );
 }
 
+export const revalidate = 0;
+
 const shuffle = (arr) => {
- return [...arr].sort((a, b) => String(a._id || a.slug || '').localeCompare(String(b._id || b.slug || '')));
+  const res = [...arr];
+  for (let i = res.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [res[i], res[j]] = [res[j], res[i]];
+  }
+  return res;
 };
 
 export default async function Home(){

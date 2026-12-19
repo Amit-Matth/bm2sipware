@@ -256,29 +256,22 @@ export default function CustomPrint() {
     }
   }, [productsList, selectedProduct.id]);
 
-  // Clean up draft and fetch logged-in user profile on mount
+  // Fetch logged-in user profile on mount (without forcing login on view)
   useEffect(() => {
     try {
-      if (localStorage.getItem('customPrintDraft')) {
-        localStorage.removeItem('customPrintDraft');
-      }
       localStorage.setItem('giftPackaging', giftPackaging ? 'true' : 'false');
     } catch {}
 
     fetch('/api/users/me')
       .then(res => res.json())
       .then(d => {
-        if (!d.user) {
-          saveDraftAndLogin();
-          return;
+        if (d && d.user) {
+          setAuthUser(d.user);
+          setCustomerName(d.user.name || '');
+          setCustomerEmail(d.user.email || '');
         }
-        setAuthUser(d.user);
-        setCustomerName(d.user.name || '');
-        setCustomerEmail(d.user.email || '');
       })
-      .catch(() => {
-        saveDraftAndLogin();
-      })
+      .catch(() => {})
       .finally(() => setAuthLoading(false));
   }, []);
 
@@ -298,7 +291,9 @@ export default function CustomPrint() {
         giftPackaging,
       }));
     } catch {}
-    router.push('/account?return=' + encodeURIComponent('/custom-print'));
+    const searchStr = typeof window !== 'undefined' ? window.location.search : '';
+    const returnTarget = '/custom-print' + searchStr;
+    router.replace('/account?return=' + encodeURIComponent(returnTarget));
   };
 
   const handleImageUpload = async (e) => {
@@ -611,80 +606,104 @@ export default function CustomPrint() {
 
           </div>
 
-          <div className="cs-sec">
-            <div className="cs-sec-head">
-              <span className="cs-sec-n">3</span>
-              <h3 className="cs-sec-title">Send us your details</h3>
-            </div>
-
-            <div className="cs-fields">
-              <div className="cs-field">
-                <label className="cs-label" htmlFor="cs-name">Your name</label>
-                <input
-                  id="cs-name"
-                  type="text"
-                  value={customerName}
-                  disabled
-                  readOnly
-                  tabIndex={-1}
-                  className="cs-input cs-input-readonly"
-                  placeholder="Your full name"
-                />
+          {!authUser ? (
+            <div className="cs-sec" style={{ textAlign: 'center', padding: '36px 24px', background: 'linear-gradient(135deg, #f8fafc 0%, #eef2f6 100%)', borderRadius: 24, border: '1.5px dashed var(--line)' }}>
+              <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--blue)', color: '#fff', display: 'grid', placeItems: 'center', margin: '0 auto 16px', fontSize: '1.4rem' }}>
+                🔒
               </div>
-              <div className="cs-field">
-                <label className="cs-label" htmlFor="cs-email">Email</label>
-                <input
-                  id="cs-email"
-                  type="email"
-                  value={customerEmail}
-                  disabled
-                  readOnly
-                  tabIndex={-1}
-                  className="cs-input cs-input-readonly"
-                  placeholder="Your email address"
-                />
-              </div>
-              <div className="cs-field cs-span-2">
-                <label className="cs-label" htmlFor="cs-note">Note for us (optional)</label>
-                <textarea
-                  id="cs-note"
-                  rows={3}
-                  placeholder="E.g. Please print 'Happy Anniversary Riya & Amit' on the back side."
-                  value={customText}
-                  onChange={e => setCustomText(e.target.value)}
-                  className="cs-input"
-                  style={{ resize: 'vertical' }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {submitError && (
-            <p className="cs-fineprint" role="alert" style={{ color: '#b42318', fontWeight: 700 }}>
-              {submitError}
-            </p>
-          )}
-
-          {added ? (
-            <div className="cs-success-card">
-              <h3>✓ Request submitted successfully!</h3>
-              <p>We’ve received your custom print request. You can track your requests anytime in your Account under the Custom Orders tab.</p>
-              <Link href="/account?tab=custom-orders" className="btn" style={{padding: '12px 28px', borderRadius: 99, fontWeight: 700, display: 'inline-block', textDecoration: 'none'}}>
-                View Custom Orders in Account
-              </Link>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 8px', color: 'var(--ink)' }}>
+                Please sign in to submit your request
+              </h3>
+              <p style={{ fontSize: '0.92rem', color: 'var(--mute)', margin: '0 auto 20px', maxWidth: '38ch', lineHeight: 1.5 }}>
+                You need to be logged in first to submit custom print requests. Your design details are saved automatically.
+              </p>
+              <button
+                type="button"
+                onClick={saveDraftAndLogin}
+                className="btn"
+                style={{ padding: '12px 32px', borderRadius: 99, fontWeight: 800, background: 'var(--blue)', color: '#fff', border: 'none', cursor: 'pointer', boxShadow: '0 8px 20px rgba(36,60,143,0.3)' }}
+              >
+                Sign in to Submit &rarr;
+              </button>
             </div>
           ) : (
             <>
-              <button
-                type="submit"
-                className="btn cs-submit"
-                disabled={submitting || uploading || authLoading}
-              >
-                {submitting ? 'Submitting...' : 'Submit request'}
-              </button>
-              <p className="cs-fineprint">
-                Nothing is charged yet. We'll contact you with a preview first.
-              </p>
+              <div className="cs-sec">
+                <div className="cs-sec-head">
+                  <span className="cs-sec-n">3</span>
+                  <h3 className="cs-sec-title">Send us your details</h3>
+                </div>
+
+                <div className="cs-fields">
+                  <div className="cs-field">
+                    <label className="cs-label" htmlFor="cs-name">Your name</label>
+                    <input
+                      id="cs-name"
+                      type="text"
+                      value={customerName}
+                      disabled
+                      readOnly
+                      tabIndex={-1}
+                      className="cs-input cs-input-readonly"
+                      placeholder="Your full name"
+                    />
+                  </div>
+                  <div className="cs-field">
+                    <label className="cs-label" htmlFor="cs-email">Email</label>
+                    <input
+                      id="cs-email"
+                      type="email"
+                      value={customerEmail}
+                      disabled
+                      readOnly
+                      tabIndex={-1}
+                      className="cs-input cs-input-readonly"
+                      placeholder="Your email address"
+                    />
+                  </div>
+                  <div className="cs-field cs-span-2">
+                    <label className="cs-label" htmlFor="cs-note">Note for us (optional)</label>
+                    <textarea
+                      id="cs-note"
+                      rows={3}
+                      placeholder="E.g. Please print 'Happy Anniversary Riya & Amit' on the back side."
+                      value={customText}
+                      onChange={e => setCustomText(e.target.value)}
+                      className="cs-input"
+                      style={{ resize: 'vertical' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {submitError && (
+                <p className="cs-fineprint" role="alert" style={{ color: '#b42318', fontWeight: 700 }}>
+                  {submitError}
+                </p>
+              )}
+
+              {added ? (
+                <div className="cs-success-card">
+                  <h3>✓ Request submitted successfully!</h3>
+                  <p>We’ve received your custom print request. You can track your requests anytime in your Account under the Custom Orders tab.</p>
+                  <Link href="/account?tab=custom-orders" className="btn" style={{padding: '12px 28px', borderRadius: 99, fontWeight: 700, display: 'inline-block', textDecoration: 'none'}}>
+                    View Custom Orders in Account
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="submit"
+                    className="btn cs-submit"
+                    disabled={submitting || uploading || authLoading}
+                  >
+                    {submitting ? 'Submitting...' : 'Submit request'}
+                  </button>
+                  <p className="cs-fineprint">
+                    Nothing is charged yet. We'll contact you with a preview first.
+                  </p>
+                </>
+              )}
             </>
           )}
 
