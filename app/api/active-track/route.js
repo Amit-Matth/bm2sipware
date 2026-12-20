@@ -1,6 +1,22 @@
 import { NextResponse } from 'next/server';
 import { col } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+
+async function logMetricsSample(activeCount, now) {
+  try {
+    const logsCol = await col('activeUserLogs');
+    // Fetch the most recent log sample point
+    const lastSample = await logsCol.findOne({}, { sort: { t: -1 } });
+    // Throttle logging to max 1 sample per 30 seconds unless user count changes
+    if (!lastSample || now - lastSample.t >= 30000 || lastSample.v !== activeCount) {
+      await logsCol.insertOne({ t: now, v: activeCount });
+    }
+  } catch (err) {
+    console.error('Error logging active user metrics sample to MongoDB:', err);
+  }
+}
+
 export async function POST(req) {
   try {
     const { sessionId, path, name, email } = await req.json();
@@ -41,20 +57,39 @@ export async function POST(req) {
       await globalCol.insertOne({ active_count: activeCount, peak_active_count: peakCount });
     }
 
+    // Persist history sample point into MongoDB
+    await logMetricsSample(activeCount, now);
+
     return NextResponse.json({ ok: true, activeCount, peakCount, sessions });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
 
-export async function GET() {
+export async function GET(req) {
   try {
     const sessionsCol = await col('activeSessions');
     const now = Date.now();
     const threshold = now - 90000;
     await sessionsCol.deleteMany({ lastActive: { $lt: threshold } });
     const sessions = await sessionsCol.find({}, { projection: { _id: 0, sessionId: 0 } }).toArray();
-    return NextResponse.json({ ok: true, sessions });
+
+    const globalCol = await col('globalConfigs');
+    const cfg = await globalCol.findOne({});
+    const peakCount = Number(cfg?.peak_active_count) || sessions.length;
+
+    // Fetch metric sample points from MongoDB for historical graphing (default: 365 days / 1 year)
+    const url = new URL(req.url);
+    const days = Number(url.searchParams.get('days') || 365);
+    const since = now - days * 24 * 60 * 60 * 1000;
+
+    const logsCol = await col('activeUserLogs');
+    const historyLogs = await logsCol
+      .find({ t: { $gte: since } }, { projection: { _id: 0, t: 1, v: 1 } })
+      .sort({ t: 1 })
+      .toArray();
+
+    return NextResponse.json({ ok: true, activeCount: sessions.length, peakCount, sessions, history: historyLogs });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

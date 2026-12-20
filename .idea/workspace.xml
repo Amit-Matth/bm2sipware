@@ -6,14 +6,8 @@
   <component name="ChangeListManager">
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/account/AuthScreen.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/AuthScreen.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/account/login.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/login.css" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/admin/Panel.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/admin/Panel.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/contact/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/contact/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/product/[slug]/ProductGallery.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/ProductGallery.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/product/[slug]/RateProductModal.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/RateProductModal.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/shop/loading.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/shop/loading.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/shop/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/shop/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/api/active-track/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/active-track/route.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />

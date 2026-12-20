@@ -140,7 +140,7 @@ function CountUp({ value, duration = 900 }) {
 }
 
 const KEY = 'adm_live_users_history_v1';
-const KEEP = 14 * 864e5;                 // keep 14 days
+const KEEP = 365 * 864e5;                 // keep 365 days in graph memory
 const H = 260, PT = 16, PB = 48, YW = 42, PAD = 14, PPM = 5, GAP = 3 * 60000;
 
 const fT  = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -487,6 +487,7 @@ export default function Panel() {
   const [ratingReviews, setRatingReviews] = useState([]);
   const [productSearch, setProductSearch] = useState('');
   const [activeSessions, setActiveSessions] = useState([]);
+  const [liveHistory, setLiveHistory] = useState([]);
   const [registeredUsers, setRegisteredUsers] = useState([]);
   const [userSearch, setUserSearch] = useState('');
   const [userEmailTarget, setUserEmailTarget] = useState(null);
@@ -501,6 +502,7 @@ export default function Panel() {
         .then(r => r.json())
         .then(d => {
           if (d && d.sessions) setActiveSessions(d.sessions);
+          if (d && Array.isArray(d.history)) setLiveHistory(d.history);
         })
         .catch(() => {});
     };
@@ -970,7 +972,7 @@ export default function Panel() {
           </div>
 
           {/* 2. Users Online + live graph */}
-          <LiveUsersGraph value={activeSessions.length} peakValue={Math.max(globalConfig.peak_active_count || 0, activeSessions.length)} />
+          <LiveUsersGraph value={activeSessions.length} peakValue={Math.max(globalConfig.peak_active_count || 0, activeSessions.length)} history={liveHistory} />
 
           {/* Active Users & Visitors List */}
           <div className="adm-glass-card ov-in" style={{ padding: 24, marginTop: 24, marginBottom: 24, animationDelay: '.15s' }}>
