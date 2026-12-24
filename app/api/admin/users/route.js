@@ -49,6 +49,7 @@ export async function GET(req) {
         created_at: u.created_at || null,
         order_count: stats.count,
         total_spend: stats.totalSpend,
+        cart: u.cart || [],
       };
     });
 

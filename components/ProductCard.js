@@ -18,19 +18,32 @@ const getImgUrl = (s) => {
   }
   str = String(str || '').trim();
   if (!str || str === '[object Object]') return '';
-  if (str.startsWith('http://') || str.startsWith('https://') || str.startsWith('data:')) return str;
-  if (str.includes('ik.imagekit.io')) return str;
-  if (str.startsWith('/')) return `${urlEndpoint}${str}`;
-  return `${urlEndpoint}/${str}`;
+
+  let finalUrl = str;
+  if (!str.startsWith('http://') && !str.startsWith('https://') && !str.startsWith('data:')) {
+    if (str.startsWith('/')) {
+      finalUrl = `${urlEndpoint}${str}`;
+    } else {
+      finalUrl = `${urlEndpoint}/${str}`;
+    }
+  }
+
+  // Optimize ImageKit URLs for ultra-fast loading (450px width, 80% quality, webp/avif auto)
+  if (finalUrl.includes('ik.imagekit.io') && !finalUrl.includes('tr=')) {
+    const separator = finalUrl.includes('?') ? '&' : '?';
+    finalUrl = `${finalUrl}${separator}tr=w-450,q-80,f-auto`;
+  }
+
+  return finalUrl;
 };
 
-export const Img = ({src, alt, fallback, ...p}) => {
+export const Img = ({src, alt, fallback, priority = false, ...p}) => {
   const [err, setErr] = useState(false);
   const resolved = getImgUrl(src);
   if (err || !resolved) {
     if (fallback) {
       const fbResolved = getImgUrl(fallback);
-      if (fbResolved) return <img src={fbResolved} alt={alt} loading="lazy" {...p} />;
+      if (fbResolved) return <img src={fbResolved} alt={alt} loading={priority ? "eager" : "lazy"} {...p} />;
     }
     return null;
   }
@@ -38,7 +51,7 @@ export const Img = ({src, alt, fallback, ...p}) => {
     <img
       src={resolved}
       alt={alt}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
       onError={() => setErr(true)}
       {...p}
     />
@@ -102,7 +115,7 @@ function buildCircleBackground(img, inset = 0.04) {
   }
 }
 
-export default function ProductCard({p}){
+export default function ProductCard({p, priority = false}){
   if(!p)return null;
   const [hovered, setHovered] = useState(false);
   const [dynamicBg, setDynamicBg] = useState(null);
@@ -177,6 +190,7 @@ export default function ProductCard({p}){
             <Img
               src={currentImg}
               alt={title}
+              priority={priority}
               crossOrigin="anonymous"
               onLoad={(e) => {
                 const bg = buildCircleBackground(e.currentTarget);

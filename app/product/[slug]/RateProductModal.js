@@ -441,74 +441,50 @@ export default function RateProductModal({ productSlug, productName, onClose, us
               <p style={{ color: '#15803d', fontSize: '0.88rem', margin: 0, lineHeight: 1.5, fontWeight: 600 }}>Our team will verify your genuine review and send ₹50 cashback directly to your account shortly.</p>
             </div>
           </div>
-        ) : userOrders.length === 0 ? (
-          /* Case 1: User has NO orders at all */
-          <div style={{
-            padding: '36px 24px',
-            textAlign: 'center',
-            background: '#f8fafc',
-            borderRadius: 20,
-            border: '1px solid #e2e8f0',
-            margin: '20px 28px 28px'
-          }}>
-            <div style={{ fontSize: '2.8rem', marginBottom: 12 }}>📦</div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
-              No Orders Found
-            </h3>
-            <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: 1.6, margin: '0 0 20px' }}>
-              You haven&apos;t placed any orders yet. Only verified customers who have purchased <b>{productName || 'this item'}</b> can submit a rating and review.
-            </p>
-            <button
-              type="button"
-              className="rpm-submit"
-              onClick={onClose}
-              style={{ maxWidth: 200, margin: '0 auto' }}
-            >
-              Close
-            </button>
-          </div>
-        ) : matchingOrders.length === 0 ? (
-          /* Case 2: User has orders, BUT has not purchased THIS specific product */
-          <div style={{
-            padding: '36px 24px',
-            textAlign: 'center',
-            background: '#f8fafc',
-            borderRadius: 20,
-            border: '1px solid #e2e8f0',
-            margin: '20px 28px 28px'
-          }}>
-            <div style={{ fontSize: '2.8rem', marginBottom: 12 }}>🛍️</div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
-              Product Not Purchased
-            </h3>
-            <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: 1.6, margin: '0 0 20px' }}>
-              You can only rate products that you have ordered. We couldn&apos;t find <b>{productName || 'this product'}</b> in your order history.
-            </p>
-            <button
-              type="button"
-              className="rpm-submit"
-              onClick={onClose}
-              style={{ maxWidth: 200, margin: '0 auto' }}
-            >
-              Close
-            </button>
-          </div>
         ) : (
-          /* Case 3: User HAS purchased this product -> Show rating form */
+          /* Show rating form (Logged-in or Guest) */
           <form className="rpm-form" onSubmit={handleSubmit}>
-            {/* User Profile Chip (Auto-fetched) */}
-            <div className="rpm-field">
-              <label className="rpm-label">Reviewing As</label>
-              <div className="rpm-user-chip">
-                <div className="rpm-avatar">
-                  {form.name ? form.name.charAt(0).toUpperCase() : 'U'}
-                </div>
-                <div className="rpm-user-info">
-                  <span className="rpm-user-name">{form.name || 'Verified Buyer'}</span>
-                  <span className="rpm-user-email">{form.email}</span>
+            {currentUser && form.name && form.email ? (
+              /* Logged-in User Profile Chip */
+              <div className="rpm-field">
+                <label className="rpm-label">Reviewing As</label>
+                <div className="rpm-user-chip">
+                  <div className="rpm-avatar">
+                    {form.name ? form.name.charAt(0).toUpperCase() : 'U'}
+                  </div>
+                  <div className="rpm-user-info">
+                    <span className="rpm-user-name">{form.name}</span>
+                    <span className="rpm-user-email">{form.email}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              /* Guest User Name & Email Fields */
+              <>
+                <div className="rpm-field">
+                  <label className="rpm-label">Your Name *</label>
+                  <input
+                    type="text"
+                    className="rpm-input"
+                    placeholder="Enter your full name"
+                    value={form.name}
+                    onChange={e => setForm({ ...form, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="rpm-field">
+                  <label className="rpm-label">Your Email *</label>
+                  <input
+                    type="email"
+                    className="rpm-input"
+                    placeholder="Enter your email address"
+                    value={form.email}
+                    onChange={e => setForm({ ...form, email: e.target.value })}
+                    required
+                  />
+                </div>
+              </>
+            )}
 
             {/* Clean Star Rating Selection */}
             <div className="rpm-field">
@@ -533,48 +509,61 @@ export default function RateProductModal({ productSlug, productName, onClose, us
               </div>
             </div>
 
-            {/* Custom Verified Order Dropdown */}
+            {/* Order Selection or Input */}
             <div className="rpm-field" style={{ position: 'relative' }}>
-              <label className="rpm-label">Verified Order *</label>
+              <label className="rpm-label">Order ID *</label>
 
-              <div
-                className={`rpm-select-trigger ${orderDropdownOpen ? 'open' : ''}`}
-                onClick={() => setOrderDropdownOpen(prev => !prev)}
-              >
-                <span>
-                  {selectedOrderObj
-                    ? `Order #${selectedOrderObj.number || selectedOrderObj.id} (${new Date(selectedOrderObj.created_at || Date.now()).toLocaleDateString()})`
-                    : 'Select verified order'}
-                </span>
-                <svg className="rpm-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
-              </div>
+              {matchingOrders.length > 0 ? (
+                <>
+                  <div
+                    className={`rpm-select-trigger ${orderDropdownOpen ? 'open' : ''}`}
+                    onClick={() => setOrderDropdownOpen(prev => !prev)}
+                  >
+                    <span>
+                      {selectedOrderObj
+                        ? `Order #${selectedOrderObj.number || selectedOrderObj.id} (${new Date(selectedOrderObj.created_at || Date.now()).toLocaleDateString()})`
+                        : 'Select verified order'}
+                    </span>
+                    <svg className="rpm-caret" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
 
-              {orderDropdownOpen && (
-                <div className="rpm-select-menu">
-                  {matchingOrders.map((o, idx) => {
-                    const val = o.number || o.id;
-                    const isSel = form.order_id === val;
-                    return (
-                      <div
-                        key={o._id || idx}
-                        className={`rpm-select-opt ${isSel ? 'sel' : ''}`}
-                        onClick={() => {
-                          setForm(f => ({ ...f, order_id: val }));
-                          setOrderDropdownOpen(false);
-                        }}
-                      >
-                        <span>Order #{val} ({new Date(o.created_at || Date.now()).toLocaleDateString()})</span>
-                        {isSel && (
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue,#243c8f)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                  {orderDropdownOpen && (
+                    <div className="rpm-select-menu">
+                      {matchingOrders.map((o, idx) => {
+                        const val = o.number || o.id;
+                        const isSel = form.order_id === val;
+                        return (
+                          <div
+                            key={o._id || idx}
+                            className={`rpm-select-opt ${isSel ? 'sel' : ''}`}
+                            onClick={() => {
+                              setForm(f => ({ ...f, order_id: val }));
+                              setOrderDropdownOpen(false);
+                            }}
+                          >
+                            <span>Order #{val} ({new Date(o.created_at || Date.now()).toLocaleDateString()})</span>
+                            {isSel && (
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue,#243c8f)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12" />
+                              </svg>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <input
+                  type="text"
+                  className="rpm-input"
+                  placeholder="e.g. MUG12345 or Order #"
+                  value={form.order_id}
+                  onChange={e => setForm({ ...form, order_id: e.target.value })}
+                  required
+                />
               )}
             </div>
 

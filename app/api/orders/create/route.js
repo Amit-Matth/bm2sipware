@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { ObjectId } from 'mongodb';
 import { quote } from '@/lib/coupon';
 import { fulfil } from '@/lib/fulfil';
-import { getAuthUser, makeOrderToken } from '@/lib/auth';
+import { getAuthUser, makeOrderToken, makeUserToken } from '@/lib/auth';
 import { sendAdminAlert } from '@/lib/mail';
 import {
   calcDeliveryFee,
@@ -26,7 +26,7 @@ export async function POST(req) {
     if (
       !c?.name ||
       !/^\S+@\S+\.\S+$/.test(String(c.email || '').trim()) ||
-      !/^[6-9]\d{9}$/.test(cleanPhone) ||
+      !/^\d{10}$/.test(cleanPhone) ||
       !/^\d{6}$/.test(String(a?.pincode || '').trim()) ||
       !a?.line1 ||
       !a?.city ||
@@ -66,12 +66,14 @@ export async function POST(req) {
         const sku = String(i.qikink_sku || 'UMCM-Wh-11oz').trim();
         const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
         const unitPrice = Number(i.price || i.original_price || 308);
+        const printedPrice = Number(i.printed_price || i.original_price || unitPrice);
         return {
           id: i.custom_order_id || i.id || 'custom-print',
           custom_order_id: i.custom_order_id || i.id,
           slug: 'custom-print',
           name: i.name || i.title || 'Custom Drinkware (Approved Design)',
           price: unitPrice,
+          printed_price: printedPrice,
           qty: q,
           qikink_sku: sku,
           design_url: i.design_url || i.image,
@@ -88,11 +90,13 @@ export async function POST(req) {
       const sku = String(p.qikink_sku || p.sku || 'UMCM-Wh-11oz').trim();
       const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
       const unitPrice = Number(p.original_price ?? p.price ?? p.printed_price ?? 0);
+      const printedPrice = Number(p.printed_price || unitPrice);
       return {
         id: p._id || p.id,
         slug: p.slug,
         name: p.title || p.name,
         price: unitPrice,
+        printed_price: printedPrice,
         qty: q,
         qikink_sku: sku,
         design_url: p.design_url || p.design_img,
@@ -247,9 +251,63 @@ export async function POST(req) {
       }
     }
 
+    let autoLoginUserId = authUser?._id || null;
+    if (!authUser && c?.email) {
+      try {
+        const cleanEmail = String(c.email).toLowerCase().trim();
+        const usersCol = await col('users');
+        let uDoc = await usersCol.findOne({ email: cleanEmail });
+        if (!uDoc) {
+          const newUser = {
+            name: String(c.name).trim(),
+            email: cleanEmail,
+            phone: cleanPhone,
+            addresses: [{
+              id: 'addr_' + Date.now().toString(36),
+              tag: 'Home',
+              street: String(a.line1).trim(),
+              line2: String(a.line2 || '').trim(),
+              city: String(a.city).trim(),
+              state: String(a.state).trim(),
+              pincode: String(a.pincode).trim(),
+              phone: cleanPhone,
+              isDefault: true
+            }],
+            created_at: now()
+          };
+          const insRes = await usersCol.insertOne(newUser);
+          autoLoginUserId = insRes.insertedId.toString();
+        } else {
+          autoLoginUserId = uDoc._id.toString();
+        }
+
+        if (autoLoginUserId) {
+          await orders.updateOne(
+            { id: o.id },
+            { $set: { user_id: autoLoginUserId } }
+          );
+        }
+      } catch (err) {
+        console.error('Auto-account creation error:', err);
+      }
+    }
+
+    const attachAuthCookie = (res) => {
+      if (!authUser && autoLoginUserId) {
+        res.cookies.set('user', makeUserToken(autoLoginUserId), {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 604800,
+        });
+      }
+      return res;
+    };
+
     if (mode === 'cod') {
       await fulfil(o);
-      return NextResponse.json({ id: o.id, number, token: accessToken, addressSaved });
+      return attachAuthCookie(NextResponse.json({ id: o.id, number, token: accessToken, addressSaved }));
     }
 
     const allowMock = process.env.NODE_ENV === 'test';
@@ -292,7 +350,7 @@ export async function POST(req) {
 
     await orders.updateOne({ id: o.id }, { $set: { razorpay_order_id: roId } });
 
-    return NextResponse.json({
+    return attachAuthCookie(NextResponse.json({
       id: o.id,
       number,
       token: accessToken,
@@ -300,7 +358,7 @@ export async function POST(req) {
       amount: roAmount,
       razorpay_order_id: roId,
       addressSaved,
-    });
+    }));
   } catch (e) {
     console.error('Order creation error:', e);
     sendAdminAlert('Order Creation Server Error', e?.stack || e?.message || String(e)).catch(() => {});

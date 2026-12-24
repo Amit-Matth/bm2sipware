@@ -19,7 +19,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
     }
     const { email, code, purpose = 'signup' } = body || {};
-    const safePurpose = purpose === 'reset' ? 'reset' : 'signup';
+    const safePurpose = purpose === 'reset' ? 'reset' : (purpose === 'checkout' ? 'checkout' : 'signup');
 
     if (!email || !code) {
       return NextResponse.json({ error: 'Email and code are required' }, { status: 400 });

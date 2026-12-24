@@ -151,38 +151,77 @@ const shuffle = (arr) => {
   return res;
 };
 
+function getCanonicalNiche(p) {
+  const n = (p.niche || p.category || p.product_type || '').trim().toLowerCase();
+  if (n.includes('root')) return 'roots';
+  if (n.includes('tech')) return 'technology';
+  if (n.includes('wealth')) return 'wealth';
+  if (n.includes('relat')) return 'relationships';
+  return null;
+}
+
+function isBaseProduct(p) {
+  if (!p) return true;
+  if (p.is_base === true) return true;
+  const combined = `${p.niche || ''} ${p.category || ''} ${p.product_type || ''} ${p.slug || ''} ${p.title || ''} ${p.name || ''}`.toLowerCase();
+  return combined.includes('base') || combined.includes('plain');
+}
+
+function getProductType(p) {
+  if (!p) return 'other';
+  const pt = (p.product_type || p.category || '').trim().toLowerCase();
+  const name = (p.name || p.title || '').trim().toLowerCase();
+
+  if (pt.includes('black ceramic') || name.includes('black ceramic') || name.includes('black mug')) return 'black_mug';
+  if (pt.includes('white ceramic') || name.includes('white ceramic') || name.includes('white mug')) return 'white_mug';
+  if (pt.includes('enamel') || name.includes('enamel')) return 'enamel_mug';
+  if (pt.includes('stainless') || name.includes('stainless') || name.includes('steel bottle')) return 'steel_bottle';
+  if (pt.includes('sipper') || pt.includes('aluminium') || name.includes('sipper') || name.includes('aluminium')) return 'sipper_bottle';
+  return pt || name || 'other';
+}
+
 export default async function Home(){
  const all=await list('products',{active: {$ne: false}});
  const c = await col('RatingReviews');
  const reviews = await c.find({ approved: { $ne: false } }).sort({ created_at: -1 }).limit(6).toArray();
- // Shuffle products and pick 4 products from different niches/designs for variety on every refresh.
+
  const activeProducts = all.filter(p => p && (p.slug || p._id));
- // Filter strictly to our 4 official niches and exclude base/plain products
- const allowedNiches = ['roots', 'technology', 'wealth', 'relationships'];
+ const canonicalNiches = ['roots', 'technology', 'wealth', 'relationships'];
+
+ // Filter strictly to valid non-base products matching our 4 official niches
  const validProducts = activeProducts.filter(p => {
-  const niche = (p.niche || p.category || p.product_type || '').trim().toLowerCase();
-  if (!niche) return false;
-  if (niche.includes('base') || niche.includes('plain')) return false;
-  return allowedNiches.some(allowed => niche.includes(allowed));
+  if (isBaseProduct(p)) return false;
+  return getCanonicalNiche(p) !== null;
  });
 
- const pool = [...shuffle(validProducts.filter(p=>p.featured)), ...shuffle(validProducts.filter(p=>!p.featured))];
  const featured = [];
- const seenNiches = new Set();
- for (const p of pool) {
-  const nicheKey = (p.niche || p.category || p.product_type || 'default').trim().toLowerCase();
-  if (!seenNiches.has(nicheKey)) {
-   seenNiches.add(nicheKey);
-   featured.push(p);
-   if (featured.length === 4) break;
+ const pickedIds = new Set();
+ const pickedTypes = new Set();
+
+ // Pick exactly 1 product for each of the 4 canonical niches, ensuring different product types
+ for (const canonical of canonicalNiches) {
+  const nicheProducts = validProducts.filter(p => getCanonicalNiche(p) === canonical);
+  if (nicheProducts.length > 0) {
+   const featInNiche = nicheProducts.filter(p => p.featured);
+   const pool = featInNiche.length > 0 ? shuffle(featInNiche) : shuffle(nicheProducts);
+   const chosen = pool.find(p => !pickedIds.has(String(p.id || p._id)) && !pickedTypes.has(getProductType(p)))
+               || pool.find(p => !pickedIds.has(String(p.id || p._id)))
+               || pool[0];
+   if (chosen) {
+    pickedIds.add(String(chosen.id || chosen._id));
+    pickedTypes.add(getProductType(chosen));
+    featured.push(chosen);
+   }
   }
  }
+
+ // Fallback safety if any niche has 0 products: fill up to 4 distinct non-base products
  if (featured.length < 4) {
-  for (const p of pool) {
-   if (!featured.includes(p)) {
-    featured.push(p);
-    if (featured.length === 4) break;
-   }
+  const remaining = shuffle(validProducts.filter(p => !pickedIds.has(String(p.id || p._id))));
+  for (const p of remaining) {
+   featured.push(p);
+   pickedIds.add(String(p.id || p._id));
+   if (featured.length === 4) break;
   }
  }
  const cats=[...new Set(all.map(p=>p.category).filter(Boolean))];

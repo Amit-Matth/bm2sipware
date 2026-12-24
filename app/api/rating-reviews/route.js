@@ -28,19 +28,16 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const user = await getAuthUser(req);
-    if (!user) {
-      return NextResponse.json({ error: 'Please login to submit a review.' }, { status: 401 });
-    }
     const body = await req.json();
     const { name, email, order_id, message, photos, product_slug, rating } = body;
-    const safeName = String(name || user.name || '').trim();
-    const safeEmail = String(user.email || email || '').toLowerCase().trim();
+    const safeName = String(name || user?.name || '').trim();
+    const safeEmail = String(user?.email || email || '').toLowerCase().trim();
     if (!safeName || !safeEmail || !message) {
-      return NextResponse.json({ error: 'name, email and message are required' }, { status: 400 });
+      return NextResponse.json({ error: 'Name, email, and review message are required.' }, { status: 400 });
     }
     const c = await col('RatingReviews');
     const review = {
-      user_id: user._id,
+      user_id: user?._id || null,
       product_slug: product_slug || '',
       name: safeName,
       email: safeEmail,

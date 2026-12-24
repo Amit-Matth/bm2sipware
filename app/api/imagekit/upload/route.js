@@ -6,11 +6,6 @@ import { sendAdminAlert } from '@/lib/mail';
 
 export async function POST(req) {
   try {
-    const user = await getAuthUser(req);
-    const admin = isAdmin();
-    if (!user && !admin) {
-      return NextResponse.json({ error: 'Please login to upload.' }, { status: 401 });
-    }
 
     const formData = await req.formData();
     const file = formData.get('file');

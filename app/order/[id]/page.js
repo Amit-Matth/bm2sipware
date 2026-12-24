@@ -1,9 +1,11 @@
-import { one, inr } from '@/lib/db';
+import { one, col, now, inr } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Img } from '@/components/ProductCard';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser, verifyOrderToken } from '@/lib/auth';
+import { getQikinkOrderStatus } from '@/lib/qikink';
+import { shippingUpdateMail, deliveryMail, sendMail } from '@/lib/mail';
 import RetryPaymentButton from '@/components/RetryPaymentButton';
 import OrderPoller from '@/components/OrderPoller';
 
@@ -348,6 +350,49 @@ export default async function Order({ params, searchParams }) {
   const o = await one('orders', { id: params.id });
   if (!o) notFound();
 
+  // Auto-sync with Qikink when customer views order tracking page
+  if (o.qikink_status === 'sent' && o.number && o.status !== 'delivered' && o.status !== 'cancelled') {
+    try {
+      const qData = await getQikinkOrderStatus(o.number);
+      if (qData && qData.status) {
+        const qStatus = String(qData.status).toLowerCase();
+        const trackingUrl = qData.shipping?.tracking_link || qData.tracking_link || null;
+        const nextStatus = qStatus.includes('deliver')
+          ? 'delivered'
+          : qStatus.includes('ship') || qStatus.includes('dispatch') || qStatus.includes('live') || qStatus.includes('picked') || qStatus.includes('transit')
+          ? 'shipped'
+          : o.status;
+
+        if (nextStatus !== o.status || (trackingUrl && !o.tracking_url)) {
+          const updateFields = {
+            qikink_status: qData.status,
+            tracking_url: trackingUrl || o.tracking_url || null,
+            status: nextStatus,
+            qikink_updated_at: now(),
+          };
+          const ordersCol = await col('orders');
+          await ordersCol.updateOne({ id: o.id }, { $set: updateFields });
+
+          o.status = nextStatus;
+          o.qikink_status = qData.status;
+          if (trackingUrl) o.tracking_url = trackingUrl;
+
+          if (nextStatus === 'shipped' && !o.shipping_email_sent) {
+            const mail = shippingUpdateMail(o);
+            const mailRes = await sendMail(o.email, mail.subject, mail.html, { text: mail.text });
+            if (mailRes.ok) await ordersCol.updateOne({ id: o.id }, { $set: { shipping_email_sent: true } });
+          } else if (nextStatus === 'delivered' && !o.delivery_email_sent) {
+            const mail = deliveryMail(o);
+            const mailRes = await sendMail(o.email, mail.subject, mail.html, { text: mail.text });
+            if (mailRes.ok) await ordersCol.updateOne({ id: o.id }, { $set: { delivery_email_sent: true } });
+          }
+        }
+      }
+    } catch (e) {
+      console.error('Order tracking page Qikink sync error:', e);
+    }
+  }
+
   const token = typeof searchParams?.token === 'string' ? searchParams.token : '';
   const hasValidToken =
     !!token && (verifyOrderToken(token, o.id) || (o.access_token && token === o.access_token));
@@ -485,6 +530,29 @@ export default async function Order({ params, searchParams }) {
               </div>
             )}
           </div>
+          {o.tracking_url && (
+            <div style={{ marginTop: 18 }}>
+              <a
+                href={o.tracking_url}
+                target="_blank"
+                rel="noreferrer"
+                className="btn om-btn"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '12px 28px',
+                  borderRadius: 99,
+                  textDecoration: 'none',
+                  fontWeight: 700,
+                  fontSize: '0.92rem',
+                  boxShadow: '0 10px 24px -8px color-mix(in srgb, var(--blue) 60%, transparent)',
+                }}
+              >
+                Track Shipment ↗
+              </a>
+            </div>
+          )}
           {isPaymentPendingOrFailed && (
             <RetryPaymentButton orderId={o.id} token={token || o.access_token} amount={o.total} />
           )}

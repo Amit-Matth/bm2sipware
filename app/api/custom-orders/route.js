@@ -26,10 +26,6 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const user = await getAuthUser(req);
-    if (!user) {
-      return NextResponse.json({ error: 'Please login to submit a custom print request.' }, { status: 401 });
-    }
-
     const body = await req.json();
     const { product_type, design_img_url, name, email, msg_note, quantity, gift_packaging, gift_packing_charge, quoted_price } = body;
     const c = await col('customOrders');
@@ -42,14 +38,14 @@ export async function POST(req) {
       );
     }
 
-    const safeName = String(name || user.name || '').trim();
-    const safeEmail = String(user.email || email || '').toLowerCase().trim();
+    const safeName = String(name || user?.name || '').trim();
+    const safeEmail = String(user?.email || email || '').toLowerCase().trim();
     if (!safeName || !safeEmail) {
       return NextResponse.json({ error: 'Name and email are required.' }, { status: 400 });
     }
 
     const doc = {
-      user_id: user._id,
+      user_id: user?._id || null,
       product_type: String(product_type || ''),
       design_img_url: safeDesignUrl,
       name: safeName,
@@ -208,11 +204,8 @@ export async function PATCH(req) {
             { $set: updateOrderDoc }
           );
         }
-
-        const mail = processingMail(order, qikink_order_id);
-        sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
       } catch (err) {
-        console.error('Error updating linked order doc & sending processing email:', err);
+        console.error('Error updating linked order doc:', err);
       }
     }
 

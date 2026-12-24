@@ -34,7 +34,8 @@ export default function Buy({p}) {
     gen_discount: 30,
     sale_discount: 70,
     bulk_discount: 10,
-    sale_title: 'Christmas Special'
+    sale_title: 'Christmas Special',
+    sale_end_time: ''
   });
 
   useEffect(() => {
@@ -47,7 +48,8 @@ export default function Buy({p}) {
               gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
               sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
               bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
-              sale_title: d.sale_title || 'Christmas Special'
+              sale_title: d.sale_title || 'Christmas Special',
+              sale_end_time: d.sale_end_time || ''
             });
           }
         })
@@ -261,19 +263,16 @@ export default function Buy({p}) {
 
   const handleRateClick = async () => {
     setCheckingRateAuth(true);
-    const currentPath = typeof window !== 'undefined' ? window.location.pathname : `/product/${p.slug}`;
     try {
       const res = await fetch('/api/users/me');
       const data = await res.json();
       if (data && data.user) {
         setCurrentUser(data.user);
-        setShowRate(true);
-      } else {
-        r.push('/account?return=' + encodeURIComponent(currentPath));
       }
     } catch (err) {
-      r.push('/account?return=' + encodeURIComponent(currentPath));
+      // Ignore network errors, proceed to show rate modal for guest input
     } finally {
+      setShowRate(true);
       setCheckingRateAuth(false);
     }
   };
@@ -296,30 +295,39 @@ export default function Buy({p}) {
       <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', position: 'sticky', top: '24px', alignSelf: 'start', display: 'flex', flexDirection: 'column', gap: 16}}>
         <ProductGallery images={images} alt={name} />
 
-        {/* Product Offers & Savings Card */}
-        {(() => {
-          const genDisc = config.gen_discount || 30;
-          const saleDisc = config.sale_discount || 70;
-          const bulkDisc = q >= 2 ? (config.bulk_discount || 10) * q : 0;
-          const everydaySavingsTotal = genDisc * q;
-          const saleSavingsTotal = saleDisc * q;
-          const bulkDiscountTotal = bulkDisc;
-          const totalSavings = everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
-          const origSub = originalPrice * q;
-          return (
-            <SavingsOfferCard
-              totalSavings={totalSavings}
-              originalSubtotal={origSub}
-              everydaySavingsTotal={everydaySavingsTotal}
-              saleSavingsTotal={saleSavingsTotal}
-              bulkDiscountTotal={bulkDiscountTotal}
-              saleTitle={config?.sale_title || 'Christmas Special'}
-              reviewCashback={(config?.review_cashback || 50) * q}
-              dealsUrl="/deals"
-              defaultOpen={false}
-            />
-          );
-        })()}
+        {/* Trust Badges & Review Cashback Offer */}
+        <div style={{
+          background: 'linear-gradient(135deg, rgba(36,60,143,0.05) 0%, rgba(5,150,105,0.05) 100%)',
+          border: '1px solid rgba(36,60,143,0.15)',
+          borderRadius: 18,
+          padding: '18px 20px',
+          display: 'grid',
+          gap: 12,
+          boxShadow: '0 4px 18px rgba(0,0,0,0.02)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#1e293b', fontWeight: 600 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+              <rect x="1" y="3" width="15" height="13"></rect>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+              <circle cx="5.5" cy="18.5" r="2.5"></circle>
+              <circle cx="18.5" cy="18.5" r="2.5"></circle>
+            </svg>
+            <span>Fast delivery in <b>5–8 business days</b> across India</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#1e293b', fontWeight: 600 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+            <span><b>Cash on Delivery (COD)</b> available at checkout</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#047857', fontWeight: 700, borderTop: '1px dashed rgba(36,60,143,0.18)', paddingTop: 12 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span>Leave a genuine review after delivery &amp; get <b>₹50 Cashback!</b></span>
+          </div>
+        </div>
       </div>
 
       {/* Product Details & Actions Column */}
@@ -332,10 +340,14 @@ export default function Buy({p}) {
         <h1 style={{fontSize: 'clamp(1.8rem, 4.5vw, 2.6rem)', fontWeight: 800, margin: '4px 0 12px', lineHeight: 1.2, wordBreak: 'break-word'}}>
           {name}
         </h1>
-        <div style={{fontSize: '1.6rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 16, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap'}}>
+        <div style={{fontSize: '1.6rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
           {inr(originalPrice)}
-          {hasDiscount && <s style={{color: 'var(--mute)', fontSize: '1rem'}}>{inr(printedPrice)}</s>}
-          {hasDiscount && <span style={{background: 'var(--blue)', color: '#fff', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: 99}}>{discountPct}% OFF</span>}
+          {hasDiscount && <s style={{color: 'var(--mute)', fontSize: '1.1rem'}}>{inr(printedPrice)}</s>}
+          {hasDiscount && (
+            <span style={{background: 'linear-gradient(135deg, #243c8f 0%, #172a6b 100%)', color: '#fff', fontSize: '0.78rem', fontWeight: 800, padding: '5px 12px', borderRadius: 99, boxShadow: '0 4px 12px rgba(36,60,143,0.25)'}}>
+              🔥 Festive Sale Offer: Save {inr(printedPrice - originalPrice)} ({discountPct}% OFF)
+            </span>
+          )}
         </div>
         <p style={{color: 'var(--mute)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 16}}>
           {p.description}
@@ -390,23 +402,8 @@ export default function Buy({p}) {
             <button
               type="button"
               disabled={buyingNow}
-              onClick={async () => {
-                setBuyingNow(true);
-                // Save item to buy-now state and sessionStorage BEFORE auth check & redirect
+              onClick={() => {
                 buyNow({...p, name: itemCartName, cartKey, price: currentPrice}, q);
-                try {
-                  const res = await fetch('/api/users/me');
-                  const data = await res.json();
-                  if (!data || !data.user) {
-                    r.push('/account?return=' + encodeURIComponent('/checkout?mode=buynow'));
-                    return;
-                  }
-                } catch {
-                  r.push('/account?return=' + encodeURIComponent('/checkout?mode=buynow'));
-                  return;
-                } finally {
-                  setBuyingNow(false);
-                }
                 r.push('/checkout?mode=buynow');
               }}
               style={{
@@ -520,6 +517,8 @@ export default function Buy({p}) {
               <span>{checkingRateAuth ? 'Please wait…' : 'Rate Product'}</span>
             </button>
           </div>
+
+
         </div>
 
         <style jsx>{`

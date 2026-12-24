@@ -2,6 +2,7 @@ import './globals.css';
 import Script from 'next/script';
 import CartProvider from '@/components/CartProvider';
 import ClientLayout from '@/components/ClientLayout';
+import MetaPixel from '@/components/MetaPixel';
 
 export const metadata = {
   metadataBase: new URL('https://sipware.bm2group.in'),
@@ -67,6 +68,7 @@ export default function Root({children}){
   return (
     <html lang="en">
       <head>
+        <MetaPixel />
         <meta name="google-site-verification" content="JvD2LH2uMENiOJyV_NoXRBfK9gF6CRYuPU0QlA8eGTA" />
 
         {/* Google Analytics */}

@@ -17,6 +17,44 @@ const formatSaleTitle = (val, fallback = '!! Christmas Sale Live !!') => {
   return clean ? `!! ${clean} !!` : fallback;
 };
 
+function SaleCountdown({ endTime }) {
+  const [timeLeft, setTimeLeft] = useState(null);
+
+  useEffect(() => {
+    if (!endTime) return;
+    const target = new Date(endTime).getTime();
+
+    const update = () => {
+      const now = Date.now();
+      const diff = target - now;
+      if (diff <= 0) {
+        setTimeLeft(null);
+        return;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      setTimeLeft({ days, hours, minutes, seconds });
+    };
+
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [endTime]);
+
+  if (!timeLeft) return null;
+
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ef4444', color: '#fff', padding: '4px 10px', borderRadius: 99, fontSize: '0.78rem', fontWeight: 800 }}>
+      <span>
+        {timeLeft.days > 0 ? `${timeLeft.days}d ` : ''}
+        {String(timeLeft.hours).padStart(2, '0')}h : {String(timeLeft.minutes).padStart(2, '0')}m : {String(timeLeft.seconds).padStart(2, '0')}s
+      </span>
+    </span>
+  );
+}
+
 function getPaginationRange(currentPage, totalPages, delta = 1) {
   const range = [];
   const rangeWithDots = [];
@@ -109,7 +147,195 @@ function ActiveChip({ label, onRemove, isExiting }) {
   );
 }
 
+const interleaveByNiche = (arr, activeNiches = [], isSorted = false, seed = 0.5) => {
+  if (!arr || arr.length <= 1) return arr;
+
+  const seededShuffle = (array) => {
+    const res = [...array];
+    let s = Math.floor((seed || 0.5) * 100000) + 1;
+    for (let i = res.length - 1; i > 0; i--) {
+      s = (s * 9301 + 49297) % 233280;
+      const j = Math.floor((s / 233280) * (i + 1));
+      [res[i], res[j]] = [res[j], res[i]];
+    }
+    return res;
+  };
+
+  const isBaseProduct = (p) => {
+    if (!p) return true;
+    if (p.is_base === true) return true;
+    const combined = `${p.niche || ''} ${p.category || ''} ${p.product_type || ''} ${p.slug || ''} ${p.title || ''} ${p.name || ''}`.toLowerCase();
+    return combined.includes('base') || combined.includes('plain');
+  };
+
+  const isBaseExplicitlyFiltered = activeNiches.some(n => {
+    const target = (n || '').toLowerCase().trim();
+    return target.includes('base') || target.includes('plain');
+  });
+
+  let mainItems = arr;
+  let baseItems = [];
+
+  if (!isBaseExplicitlyFiltered) {
+    mainItems = arr.filter(p => !isBaseProduct(p));
+    baseItems = arr.filter(p => isBaseProduct(p));
+  }
+
+  const getNicheKey = (p) => {
+    if (!p) return 'other';
+    const n = (p.niche || p.category || p.product_type || '').trim().toLowerCase();
+    if (n.includes('root')) return 'roots';
+    if (n.includes('tech')) return 'technology';
+    if (n.includes('wealth')) return 'wealth';
+    if (n.includes('relat')) return 'relationships';
+    if (n.includes('base') || n.includes('plain')) return 'base';
+    return n || 'other';
+  };
+
+  const getDesignPrefix = (p) => {
+    if (!p) return '';
+    const name = (p.name || p.title || '').trim();
+    const parts = name.split('|');
+    return (parts[0] || name).trim().toLowerCase();
+  };
+
+  const getProductType = (p) => {
+    if (!p) return 'other';
+    const pt = (p.product_type || p.category || '').trim().toLowerCase();
+    const name = (p.name || p.title || '').trim().toLowerCase();
+
+    if (pt.includes('black ceramic') || name.includes('black ceramic') || name.includes('black mug')) return 'black_mug';
+    if (pt.includes('white ceramic') || name.includes('white ceramic') || name.includes('white mug')) return 'white_mug';
+    if (pt.includes('enamel') || name.includes('enamel')) return 'enamel_mug';
+    if (pt.includes('stainless') || name.includes('stainless') || name.includes('steel bottle')) return 'steel_bottle';
+    if (pt.includes('sipper') || pt.includes('aluminium') || name.includes('sipper') || name.includes('aluminium')) return 'sipper_bottle';
+    return pt || name || 'other';
+  };
+
+  const interleaveSet = (items) => {
+    if (!items || items.length <= 1) return items;
+
+    const canonicalOrder = ['roots', 'technology', 'wealth', 'relationships'];
+    const buckets = {};
+    const extraNiches = [];
+
+    for (const item of items) {
+      const nk = getNicheKey(item);
+      if (!buckets[nk]) {
+        buckets[nk] = [];
+        if (!canonicalOrder.includes(nk) && !extraNiches.includes(nk)) {
+          extraNiches.push(nk);
+        }
+      }
+      buckets[nk].push(item);
+    }
+
+    // Shuffle each bucket when no explicit sorting filter is active
+    if (!isSorted) {
+      for (const nk in buckets) {
+        buckets[nk] = seededShuffle(buckets[nk]);
+      }
+    }
+
+    const result = [];
+    const recentDesigns = [];
+    const recentTypes = [];
+
+    const rowPatterns = [
+      ['roots', 'technology', 'wealth', 'relationships'],
+      ['wealth', 'relationships', 'technology', 'roots'],
+      ['technology', 'relationships', 'roots', 'wealth'],
+      ['relationships', 'roots', 'wealth', 'technology']
+    ];
+
+    while (Object.values(buckets).some(b => b.length > 0)) {
+      const rowIndex = Math.floor(result.length / 4);
+      const basePattern = rowPatterns[rowIndex % rowPatterns.length];
+      const currentNicheOrder = [...basePattern, ...extraNiches];
+
+      const availableNiches = currentNicheOrder.filter(nk => buckets[nk] && buckets[nk].length > 0);
+      if (availableNiches.length === 0) break;
+
+      const lastNiche = result.length > 0 ? getNicheKey(result[result.length - 1]) : null;
+
+      let targetNiche = null;
+      for (const candidateNiche of currentNicheOrder) {
+        if (buckets[candidateNiche] && buckets[candidateNiche].length > 0) {
+          if (candidateNiche !== lastNiche || availableNiches.length === 1) {
+            targetNiche = candidateNiche;
+            break;
+          }
+        }
+      }
+
+      if (!targetNiche) {
+        targetNiche = availableNiches[0];
+      }
+
+      const bucket = buckets[targetNiche];
+      const lastType = result.length > 0 ? getProductType(result[result.length - 1]) : null;
+
+      // Score items in bucket to prioritize different product types & non-repeating designs
+      let bestIndex = 0;
+      let maxScore = -999;
+
+      for (let i = 0; i < bucket.length; i++) {
+        const candidate = bucket[i];
+        const pType = getProductType(candidate);
+        const pDesign = getDesignPrefix(candidate);
+
+        let score = 0;
+
+        // Strongly prefer a different product type from the immediately preceding item
+        if (pType && pType !== lastType) {
+          score += 20;
+        }
+        // Prefer product types not in the recent window
+        if (pType && !recentTypes.includes(pType)) {
+          score += 10;
+        }
+        // Prefer designs not in the recent window
+        if (pDesign && !recentDesigns.includes(pDesign)) {
+          score += 15;
+        }
+
+        if (score > maxScore) {
+          maxScore = score;
+          bestIndex = i;
+        }
+      }
+
+      const chosen = bucket.splice(bestIndex, 1)[0];
+      result.push(chosen);
+
+      const dp = getDesignPrefix(chosen);
+      if (dp) {
+        recentDesigns.push(dp);
+        if (recentDesigns.length > 6) {
+          recentDesigns.shift();
+        }
+      }
+
+      const tp = getProductType(chosen);
+      if (tp) {
+        recentTypes.push(tp);
+        if (recentTypes.length > 3) {
+          recentTypes.shift();
+        }
+      }
+    }
+
+    return result;
+  };
+
+  const interleavedMain = interleaveSet(mainItems);
+  const interleavedBase = interleaveSet(baseItems);
+
+  return [...interleavedMain, ...interleavedBase];
+};
+
 export default function Shop() {
+  const [sessionSeed] = useState(() => Math.random());
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedNiches, setSelectedNiches] = useState([]);
@@ -127,6 +353,7 @@ export default function Shop() {
     subtitle: 'Direct 10% OFF applied automatically on all products!'
   });
   const [shareTag, setShareTag] = useState('');
+  const [saleEndTime, setSaleEndTime] = useState(null);
   const [saleTitle, setSaleTitle] = useState(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -158,6 +385,11 @@ export default function Shop() {
       .then(data => {
         if (data) {
           if (data.shareTag) setShareTag(data.shareTag);
+          if (data.sale_end_time) {
+            setSaleEndTime(data.sale_end_time);
+            const expired = Date.now() > new Date(data.sale_end_time).getTime();
+            if (expired) setSaleEndTime(null);
+          }
           if (data.sale_title) {
             const formatted = formatSaleTitle(data.sale_title);
             setSaleTitle(formatted);
@@ -290,8 +522,9 @@ export default function Shop() {
       high: (a, b) => (b.printed_price || b.original_price || b.price || 0) - (a.printed_price || a.original_price || a.price || 0),
       new: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
     }[sort] : null;
-    return s ? [...l].sort(s) : [...l];
-  }, [all, activeNiches, activeTypes, sort, exitingSort, searchQuery]);
+    const sorted = s ? [...l].sort(s) : [...l];
+    return interleaveByNiche(sorted, activeNiches, Boolean(s), sessionSeed);
+  }, [all, activeNiches, activeTypes, sort, exitingSort, searchQuery, sessionSeed]);
 
   const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
   const paginatedList = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -316,223 +549,169 @@ export default function Shop() {
   }, [list.length, selectedNiches, selectedTypes, sort]);
 
   return (
-    <div className="wrap shop-container" style={{padding: '48px 48px 72px', maxWidth: 'var(--page-width)'}}>
+    <div className="wrap shop-container" style={{padding: '24px 32px 40px', maxWidth: 'var(--page-width)'}}>
 
-      {/* Header Row: Title on Left, Promo Banner in Middle, View Controls on Right */}
+      {/* Two-Row Header Layout */}
       {loading ? (
-        <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
-          <div>
-            <div className="shimmer-box" style={{height: 38, width: 240, borderRadius: 10, marginBottom: 10}} />
-            <div className="shimmer-box" style={{height: 16, width: 300, borderRadius: 6}} />
+        <div className="shop-header-row" style={{marginBottom: 28}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16}}>
+            <div>
+              <div className="shimmer-box" style={{height: 38, width: 240, borderRadius: 10, marginBottom: 8}} />
+              <div className="shimmer-box" style={{height: 16, width: 300, borderRadius: 6}} />
+            </div>
+            <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
+              <div className="shimmer-box" style={{height: 54, width: 220, borderRadius: 12}} />
+              <div className="shimmer-box" style={{height: 54, width: 120, borderRadius: 12}} />
+            </div>
           </div>
-          <div style={{display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center'}}>
-            <div className="shimmer-box" style={{height: 42, width: 150, borderRadius: 99}} />
-            <div className="shimmer-box" style={{height: 42, width: 210, borderRadius: 99}} />
-          </div>
-          <div style={{display: 'flex', gap: 10, alignItems: 'center'}}>
-            <div className="shimmer-box" style={{height: 40, width: 120, borderRadius: 12}} />
-            <div className="shimmer-box" style={{height: 40, width: 40, borderRadius: 12}} />
-          </div>
+          <div className="shimmer-box" style={{height: 50, width: '100%', borderRadius: 12}} />
         </div>
       ) : (
-        <div className="shop-header-row" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28, flexWrap: 'wrap', gap: 16}}>
+        <div className="shop-header-row" style={{marginBottom: 28}}>
+          {/* Row 1: Title & Delivery on Left, Sale Card + Grid/List on Right */}
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 16, flexWrap: 'wrap'}}>
+            <div>
+              <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 4}}>
+                Find Your Vibe.
+              </h1>
+              <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: '0 0 6px'}}>
+                Bring your personality to the little things.
+              </p>
+              <p style={{color: 'var(--ink)', fontSize: '0.82rem', fontWeight: 600, margin: 0, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+                <span style={{color: '#047857', fontWeight: 700}}>Free delivery (launch offer)</span>
+                <span style={{color: '#cbd5e1'}}>•</span>
+                <span>COD available</span>
+                <span style={{color: '#cbd5e1'}}>•</span>
+                <span>5–8 business days</span>
+              </p>
+              {usableLabel(shareTag) && (
+                <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
+                  {usableLabel(shareTag)}
+                </p>
+              )}
+            </div>
 
-        {/* Left Title + Subtitle Section */}
-        <div>
-          <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 4}}>
-            Find Your Vibe.
-          </h1>
-          <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
-            Bring your personality to the little things.
-          </p>
-          {usableLabel(shareTag) && (
-            <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
-              {usableLabel(shareTag)}
-            </p>
-          )}
-        </div>
+            {/* Right Group: Sale Banner + Grid/List Controls */}
+            <div style={{display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
+              {saleTitle && (
+                <div className="sale-banner" style={{
+                  background: 'var(--navy, #14215a)',
+                  color: '#fff',
+                  borderRadius: 12,
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  boxShadow: '0 2px 8px rgba(20,33,90,0.15)',
+                  flexShrink: 0,
+                  height: 46,
+                  boxSizing: 'border-box',
+                  paddingLeft: 18,
+                  paddingRight: 18,
+                }}>
+                  <span>{saleTitle.replace(/[!]/g, '').trim()}</span>
+                  <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
+                    {saleEndTime && <SaleCountdown endTime={saleEndTime} />}
+                    <span style={{opacity: 0.4}}>·</span>
+                    <Link href="/deals" style={{ color: 'var(--mint, #c9f2d9)', textDecoration: 'underline', fontWeight: 800, whiteSpace: 'nowrap' }}>
+                      See offers &rarr;
+                    </Link>
+                  </div>
+                </div>
+              )}
 
-        {/* Promo Banner Section: Static Informative Badge (Left) + Clickable Offers CTA Button (Right) */}
-        <div style={{display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', justifyContent: 'center'}}>
-          {/* Non-Clickable Informative Badge (Guaranteed never empty) */}
-          <div
-            style={{
-              background: 'rgba(36, 60, 143, 0.06)',
-              color: 'var(--blue)',
-              padding: '8px 18px',
-              borderRadius: 99,
-              fontSize: '0.84rem',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              border: '1px solid rgba(36, 60, 143, 0.14)',
-              cursor: 'default',
-              userSelect: 'none',
-              letterSpacing: '-.01em',
-            }}
-          >
-            <span>{saleTitle}</span>
+              <div className="view-toggle" style={{
+                display: 'flex',
+                alignItems: 'center',
+                background: '#fff',
+                border: '1px solid var(--line)',
+                borderRadius: 12,
+                padding: 3,
+                height: 46,
+                boxSizing: 'border-box',
+                flexShrink: 0,
+              }}>
+                <button
+                  onClick={() => setViewMode('grid')}
+                  style={{
+                    padding: '8px 14px',
+                    background: viewMode === 'grid' ? 'var(--blue)' : 'transparent',
+                    color: viewMode === 'grid' ? '#fff' : 'var(--ink)',
+                    border: 0, borderRadius: 9, cursor: 'pointer',
+                    fontWeight: 700, fontSize: '0.88rem',
+                    transition: 'all 0.2s ease',
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    whiteSpace: 'nowrap',
+                    height: '100%',
+                  }}
+                  title="Grid View"
+                >⊞ Grid</button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  style={{
+                    padding: '8px 14px',
+                    background: viewMode === 'list' ? 'var(--blue)' : 'transparent',
+                    color: viewMode === 'list' ? '#fff' : 'var(--ink)',
+                    border: 0, borderRadius: 9, cursor: 'pointer',
+                    fontWeight: 700, fontSize: '0.88rem',
+                    transition: 'all 0.2s ease',
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    whiteSpace: 'nowrap',
+                    height: '100%',
+                  }}
+                  title="List View"
+                >☰ List</button>
+              </div>
+
+              <button
+                className="mob-filter-btn btn ghost"
+                onClick={() => setMobileDrawerOpen(true)}
+                style={{display: 'none', padding: '9px 16px', fontSize: '0.88rem', borderRadius: 12, flexShrink: 0, whiteSpace: 'nowrap', height: 46, boxSizing: 'border-box'}}
+              >
+                Filters ☰
+              </button>
+            </div>
           </div>
 
-          {/* Clickable Offers & Savings Guide CTA Button */}
-          <Link
-            href="/deals"
-            style={{
-              background: 'linear-gradient(135deg, var(--blue) 0%, #16202b 100%)',
-              color: '#fff',
-              padding: '9px 20px',
-              borderRadius: 99,
-              fontSize: '0.85rem',
-              fontWeight: 800,
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              boxShadow: '0 4px 16px rgba(36, 60, 143, 0.28)',
-              transition: 'all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1)',
-              whiteSpace: 'nowrap',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              cursor: 'pointer',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)';
-              e.currentTarget.style.boxShadow = '0 8px 22px rgba(36, 60, 143, 0.4)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.transform = 'translateY(0) scale(1)';
-              e.currentTarget.style.boxShadow = '0 4px 16px rgba(36, 60, 143, 0.28)';
-            }}
-          >
-            <span>Offers &amp; Savings Guide</span>
-            <span style={{fontSize: '0.95rem'}}>→</span>
-          </Link>
-        </div>
-
-        {/* Right Controls: Search + View Switcher & Mobile Filter Button */}
-        <div className="shop-controls-bar" style={{display: 'flex', alignItems: 'center', gap: 10}}>
-
-          {/* Grid / List pill — fades out when search opens */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            background: '#fff',
-            border: '1px solid var(--line)',
-            borderRadius: 12,
-            padding: 3,
-            overflow: 'hidden',
-            maxWidth: searchOpen ? 0 : 160,
-            opacity: searchOpen ? 0 : 1,
-            transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease',
-            pointerEvents: searchOpen ? 'none' : 'auto',
-            flexShrink: 0,
-          }}>
-            <button
-              onClick={() => setViewMode('grid')}
-              style={{
-                padding: '8px 14px',
-                background: viewMode === 'grid' ? 'var(--blue)' : 'transparent',
-                color: viewMode === 'grid' ? '#fff' : 'var(--ink)',
-                border: 0, borderRadius: 9, cursor: 'pointer',
-                fontWeight: 700, fontSize: '0.88rem',
-                transition: 'all 0.2s ease',
-                display: 'flex', alignItems: 'center', gap: 6,
-                whiteSpace: 'nowrap',
-              }}
-              title="Grid View"
-            >⊞ Grid</button>
-            <button
-              onClick={() => setViewMode('list')}
-              style={{
-                padding: '8px 14px',
-                background: viewMode === 'list' ? 'var(--blue)' : 'transparent',
-                color: viewMode === 'list' ? '#fff' : 'var(--ink)',
-                border: 0, borderRadius: 9, cursor: 'pointer',
-                fontWeight: 700, fontSize: '0.88rem',
-                transition: 'all 0.2s ease',
-                display: 'flex', alignItems: 'center', gap: 6,
-                whiteSpace: 'nowrap',
-              }}
-              title="List View"
-            >☰ List</button>
-          </div>
-
-          {/* Search pill — icon always visible, expands leftward when open */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            background: '#fff',
-            border: `1px solid ${searchOpen ? 'var(--blue)' : 'var(--line)'}`,
-            borderRadius: 12,
-            padding: 3,
-            overflow: 'hidden',
-            transition: 'border-color 0.25s ease, box-shadow 0.3s ease',
-            boxShadow: searchOpen ? '0 4px 24px rgba(36,60,143,0.13)' : 'none',
-            flexShrink: 0,
-          }}>
-            {/* Input — grows in from the left */}
+          {/* Row 2: Full-Width Prominent Search Bar */}
+          <div style={{width: '100%'}}>
             <div style={{
               display: 'flex',
               alignItems: 'center',
-              maxWidth: searchOpen ? 'min(220px, 46vw)' : 0,
-              opacity: searchOpen ? 1 : 0,
-              overflow: 'hidden',
-              transition: 'max-width 0.38s cubic-bezier(.4,0,.2,1), opacity 0.25s ease 0.1s',
-              pointerEvents: searchOpen ? 'auto' : 'none',
+              background: '#fff',
+              border: '1px solid var(--line)',
+              borderRadius: 12,
+              padding: '0 16px',
+              height: 50,
+              boxSizing: 'border-box',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.02)',
+              gap: 12,
             }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--mute)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
               <input
                 type="text"
                 value={searchQuery}
-                onChange={e => {
-                    const text = e.target.value.slice(0, 30);
-                    setSearchQuery(text);
-                  }}
-                  maxLength={30}
-                  placeholder="Search products…"
-                  autoFocus={searchOpen}
-                  style={{
-                    border: 0, outline: 0, background: 'transparent',
-                    fontSize: '0.88rem', color: 'var(--ink)',
-                    fontWeight: 500, width: '100%', minWidth: 120,
-                    padding: '0 8px',
-                    whiteSpace: 'nowrap',
-                  }}
-                />
-              </div>
-
-              {/* Search / Close icon button */}
-              <button
-                onClick={() => { setSearchOpen(o => !o); if (searchOpen) setSearchQuery(''); }}
+                onChange={e => setSearchQuery(e.target.value.slice(0, 50))}
+                placeholder="Search across all products (e.g. ceramic mug, stainless steel bottle)..."
                 style={{
-                  width: 36, height: 36, minWidth: 36,
-                  background: searchOpen ? 'var(--blue)' : 'transparent',
-                  border: 0, borderRadius: 9, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'background 0.25s ease, transform 0.35s ease',
-                  transform: searchOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-                  flexShrink: 0,
+                  border: 0, outline: 0, background: 'transparent',
+                  fontSize: '0.92rem', color: 'var(--ink)',
+                  fontWeight: 500, width: '100%',
                 }}
-                title={searchOpen ? 'Close search' : 'Search products'}
-                aria-label="Toggle search"
-              >
-                {searchOpen ? (
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round">
-                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                  </svg>
-                ) : (
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                  </svg>
-                )}
-              </button>
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{border: 0, background: 'transparent', cursor: 'pointer', color: 'var(--mute)', fontWeight: 800, fontSize: '0.9rem'}}
+                  title="Clear search"
+                >
+                  ✕
+                </button>
+              )}
             </div>
-
-            <button
-              className="mob-filter-btn btn ghost"
-              onClick={() => setMobileDrawerOpen(true)}
-              style={{display: 'none', padding: '9px 16px', fontSize: '0.88rem', borderRadius: 12, flexShrink: 0, whiteSpace: 'nowrap'}}
-            >
-              Filters ☰
-            </button>
           </div>
         </div>
       )}
@@ -727,7 +906,7 @@ export default function Shop() {
           ) : paginatedList.length ? (
             viewMode === 'grid' ? (
               <div key={`grid-mode-p${page}`} className="grid shop-product-grid shop-view-container" style={{gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, justifyContent: 'stretch'}}>
-                {paginatedList.map(p => <ProductCard key={p.id || p.slug} p={p}/>)}
+                {paginatedList.map((p, idx) => <ProductCard key={p.id || p.slug} p={p} priority={idx < 8}/>)}
               </div>
             ) : (
               <div key={`list-mode-p${page}`} className="shop-view-container" style={{display: 'grid', gap: 14}}>
@@ -989,6 +1168,18 @@ export default function Shop() {
           background-size: 200% 100%;
           animation: shimmerAnim 1.4s infinite ease-in-out;
         }
+        .sale-banner,
+        .view-toggle,
+        .search-btn {
+          height: 46px;
+          box-sizing: border-box;
+        }
+        .sale-banner { padding-top: 0; padding-bottom: 0; display: flex; align-items: center; }
+        @media (max-width: 1100px) {
+          .shop-header-row { flex-wrap: wrap; }
+          .sale-banner { order: -1; width: 100%; justify-content: center; }
+        }
+
         @media (max-width: 900px) {
           .shop-controls-bar {
             width: 100% !important;

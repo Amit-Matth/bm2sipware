@@ -488,6 +488,7 @@ export default function Panel() {
   const [productSearch, setProductSearch] = useState('');
   const [activeSessions, setActiveSessions] = useState([]);
   const [liveHistory, setLiveHistory] = useState([]);
+  const [dailyVisitsMap, setDailyVisitsMap] = useState({});
   const [registeredUsers, setRegisteredUsers] = useState([]);
   const [userSearch, setUserSearch] = useState('');
   const [userEmailTarget, setUserEmailTarget] = useState(null);
@@ -503,6 +504,7 @@ export default function Panel() {
         .then(d => {
           if (d && d.sessions) setActiveSessions(d.sessions);
           if (d && Array.isArray(d.history)) setLiveHistory(d.history);
+          if (d && d.dailyVisits) setDailyVisitsMap(d.dailyVisits);
         })
         .catch(() => {});
     };
@@ -1011,6 +1013,65 @@ export default function Panel() {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Date-Wise Traffic Summary */}
+          <div className="adm-glass-card ov-in" style={{ padding: 24, marginBottom: 24, animationDelay: '.18s' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+                📅 Date-Wise Visitor & Traffic Summary
+              </h3>
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#2563eb', background: '#eff6ff', padding: '4px 10px', borderRadius: 999 }}>
+                Historical Logs
+              </span>
+            </div>
+            {liveHistory.length === 0 ? (
+              <div style={{ color: '#64748b', fontSize: '0.9rem', padding: '12px 0' }}>No historical logs recorded yet.</div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="adm-table" style={{ width: '100%' }}>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Peak Live Users</th>
+                      <th>Unique Daily Visitors</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(
+                      liveHistory.reduce((acc, cur) => {
+                        const dateObj = new Date(cur.t);
+                        const dateStr = dateObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                        const isoDate = dateObj.toISOString().split('T')[0];
+                        if (!acc[dateStr]) acc[dateStr] = { maxV: 0, isoDate };
+                        if (cur.v > acc[dateStr].maxV) acc[dateStr].maxV = cur.v;
+                        return acc;
+                      }, {})
+                    )
+                      .sort((a, b) => new Date(b[0]) - new Date(a[0]))
+                      .slice(0, 10)
+                      .map(([date, stats]) => {
+                        const uniqueCount = dailyVisitsMap[stats.isoDate] || (stats.maxV > 0 ? stats.maxV : 1);
+                        return (
+                          <tr key={date}>
+                            <td style={{ fontWeight: 700, color: '#0f172a' }}>{date}</td>
+                            <td>
+                              <span style={{ background: '#dcfce7', color: '#15803d', fontSize: '0.8rem', fontWeight: 800, padding: '4px 10px', borderRadius: 99 }}>
+                                ⚡ {stats.maxV} live at peak
+                              </span>
+                            </td>
+                            <td>
+                              <span style={{ background: '#eff6ff', color: '#2563eb', fontSize: '0.82rem', fontWeight: 800, padding: '4px 12px', borderRadius: 99 }}>
+                                👤 {uniqueCount} Unique Visitor{uniqueCount !== 1 ? 's' : ''}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
@@ -2090,6 +2151,7 @@ export default function Panel() {
                 { label: 'General Discount', value: `₹${globalConfig.gen_discount ?? 0}` },
                 { label: 'Sale Discount', value: `₹${globalConfig.sale_discount ?? 0}` },
                 { label: 'Bulk Order Discount', value: `₹${globalConfig.bulk_discount ?? 0}` },
+                { label: 'Sale End Time (IST)', value: globalConfig.sale_end_time ? new Date(globalConfig.sale_end_time).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Not set' },
                 { label: 'Custom Print Surcharge', value: `₹${globalConfig.cstm_print_fee ?? 0}` },
                 { label: 'Gift Packing Fee', value: `₹${globalConfig.gift_packing_charge ?? 0}` },
                 { label: 'Primary Email Provider', value: (globalConfig.email_provider || 'resend').toUpperCase() }
@@ -2149,6 +2211,10 @@ export default function Panel() {
                   <option value="resend">Resend (Default)</option>
                   <option value="nodemailer">Nodemailer (SMTP / Gmail)</option>
                 </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Sale End Date & Time (IST)</label>
+                <input className="adm-input-modern" type="datetime-local" value={globalConfig.sale_end_time || ''} onChange={e => setGlobalConfig({ ...globalConfig, sale_end_time: e.target.value })} />
               </div>
 
               <div style={{ gridColumn: '1 / -1', marginTop: 10, display: 'flex', gap: 10 }}>
@@ -2236,6 +2302,8 @@ export default function Panel() {
                     <tr>
                       <th>User</th>
                       <th>Email</th>
+                      <th>Live Status</th>
+                      <th>Active Cart</th>
                       <th>Status</th>
                       <th>Orders</th>
                       <th>Total Spent</th>
@@ -2252,6 +2320,7 @@ export default function Panel() {
                       )
                       .map((user) => {
                         const initial = (user.name || user.email || 'U')[0].toUpperCase();
+                        const activeSessionForUser = activeSessions.find(s => s.email && user.email && s.email.toLowerCase() === user.email.toLowerCase());
                         return (
                           <tr key={user._id || user.id}>
                             <td>
@@ -2274,6 +2343,25 @@ export default function Panel() {
                               </div>
                             </td>
                             <td style={{ color: '#475569', fontSize: '0.88rem' }}>{user.email}</td>
+                            <td>
+                              {activeSessionForUser ? (
+                                <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', fontWeight: 800, padding: '4px 10px', borderRadius: 99, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                                  Online • {activeSessionForUser.path || '/'}
+                                </span>
+                              ) : (
+                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Offline</span>
+                              )}
+                            </td>
+                            <td>
+                              {user.cart && user.cart.length > 0 ? (
+                                <span style={{ background: '#eff6ff', color: '#2563eb', fontSize: '0.76rem', fontWeight: 800, padding: '6px 12px', borderRadius: 99, display: 'inline-block', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.cart.map(i => `${i.name} (x${i.qty || 1})`).join(', ')}>
+                                  🛒 {user.cart.length} item{user.cart.length > 1 ? 's' : ''} ({user.cart.map(i => i.name).join(', ')})
+                                </span>
+                              ) : (
+                                <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Empty</span>
+                              )}
+                            </td>
                             <td>
                               {user.email_verified ? (
                                 <span style={{ background: '#dcfce7', color: '#15803d', fontSize: '0.74rem', fontWeight: 700, padding: '3px 9px', borderRadius: 9999 }}>

@@ -8,7 +8,7 @@ const FAQ = [
   ['Do you support Cash on Delivery (COD)?', 'Yes! You can choose Cash on Delivery at checkout (a small COD fee applies). Prepaid orders receive priority processing and special discounts.'],
   ['What are the shipping charges?', 'Standard shipping is calculated at checkout. If a pin code requires India Post (₹63.7 for 0.5 Kg or ₹127.4 for northeast pin codes), differential costs are managed transparently.'],
   ['How do I track my order?', 'Once your shipping label is generated, you can track your order live from your dashboard. We support multiple statuses from pickup to delivery.'],
-  ['What if my mug arrives damaged?', 'If your mug arrives damaged, broken, or misprinted, email us or message us within 7 days with photos for a free replacement or full refund.'],
+  ['What if my mug arrives damaged?', 'If your mug arrives damaged, broken, or misprinted, simply email or message us within 7 days with clear photos or an unboxing video showing the shipping label and damaged item. We will dispatch a 100% free replacement or issue a full refund immediately!'],
   ['Can I cancel or modify my order?', 'Orders can be cancelled within 2 hours of placing them before printing begins in our studio. After printing starts, cancellations are not available.'],
   ['Are BM2 Sipware mugs microwave and dishwasher safe?', 'Yes! All our custom ceramic mugs feature high-definition sublimation prints that are pre-tested and 100% safe for daily microwave and dishwasher use.'],
   ['Do you accept bulk or corporate custom orders?', 'Absolutely! You can submit custom artwork or request bulk pricing for corporate gifting, events, and celebrations directly via our Custom Print page or support email.'],

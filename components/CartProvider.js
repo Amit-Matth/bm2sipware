@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { trackAddToCart } from '@/lib/pixel';
 
 function IconCheckCircle({ size = 16, color = '#10B981' }) {
   return (
@@ -137,6 +138,8 @@ export default function CartProvider({ children }) {
 
     setSelectedKeys(prev => (prev.includes(newKey) ? prev : [...prev, newKey]));
 
+    trackAddToCart({ id: newId, name: p.name, price: p.price, qty, slug: p.slug, cartKey });
+
     setCartBump(true);
     setTimeout(() => setCartBump(false), 500);
 
@@ -166,6 +169,7 @@ export default function CartProvider({ children }) {
       qty
     };
     setBuyNowItem(newItem);
+    trackAddToCart({ id: newItem.id, name: p.name, price: p.price, qty, slug: p.slug, cartKey });
     try {
       sessionStorage.setItem('buy_now_item', JSON.stringify(newItem));
     } catch {}

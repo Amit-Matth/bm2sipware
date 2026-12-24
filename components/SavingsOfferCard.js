@@ -49,9 +49,9 @@ export default function SavingsOfferCard({
   const youPay = Math.max(originalSubtotal - totalSavings, 0);
   const pct = (v) => (totalSavings > 0 ? (v / totalSavings) * 100 : 0);
 
+  const combinedSaleAmount = everydaySavingsTotal + saleSavingsTotal;
   const rows = [
-    { key: 'early', label: everydayTitle, amount: everydaySavingsTotal, cls: 'c1' },
-    { key: 'sale', label: saleTitle, amount: saleSavingsTotal, cls: 'c2' },
+    { key: 'sale', label: saleTitle || 'Christmas Special', amount: combinedSaleAmount, cls: 'c2' },
     { key: 'bulk', label: 'Bulk Order Discount', amount: bulkDiscountTotal, cls: 'c3' },
   ].filter(r => r.amount > 0);
 

@@ -16,7 +16,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
     }
     const { email, purpose = 'signup' } = body || {};
-    const safePurpose = purpose === 'reset' ? 'reset' : 'signup';
+    const safePurpose = purpose === 'reset' ? 'reset' : (purpose === 'checkout' ? 'checkout' : 'signup');
 
     if (!email || !/^\S+@\S+\.\S+$/.test(String(email).trim())) {
       return NextResponse.json({ error: 'Valid email address is required' }, { status: 400 });

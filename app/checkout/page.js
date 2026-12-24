@@ -8,6 +8,7 @@ import {useCart} from '@/components/CartProvider';
 import {Img} from '@/components/ProductCard';
 import Loading from '@/app/loading';
 import SavingsOfferCard from '@/components/SavingsOfferCard';
+import { trackInitiateCheckout, trackPurchase } from '@/lib/pixel';
 import {
   inr,
   calcDeliveryFee,
@@ -1701,6 +1702,32 @@ export default function Checkout() {
   const [msg, setMsg] = useState('');
   const [mounted, setMounted] = useState(false);
   const [timeLeft, setTimeLeft] = useState(900); // 15 minutes checkout session
+  const [showOtpModal, setShowOtpModal] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [sendingCode, setSendingCode] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [showVerifiedBadge, setShowVerifiedBadge] = useState(false);
+
+  useEffect(() => {
+    if (emailVerified) {
+      setShowVerifiedBadge(true);
+      const timer = setTimeout(() => {
+        setShowVerifiedBadge(false);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [emailVerified]);
+
+  useEffect(() => {
+    try {
+      if (!accountUser?.email && (f.email || f.phone)) {
+        localStorage.setItem('bm2_guest_profile', JSON.stringify(f));
+      }
+    } catch {}
+  }, [f, accountUser]);
 
   useEffect(() => {
     setTimeLeft(900);
@@ -1816,15 +1843,20 @@ export default function Checkout() {
     const configInterval = setInterval(fetchConfig, 8000);
     window.addEventListener('bm2-sync-refresh', fetchConfig);
 
-    // Check authentication & prefill checkout fields from logged-in account
+    // Check authentication & prefill checkout fields from logged-in account (allow guest checkout)
     fetch('/api/users/me', { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         const u = data?.user;
         if (!u) {
-          const isBuyNow = window.location.search.includes('mode=buynow');
-          const returnTarget = isBuyNow ? '/checkout?mode=buynow' : '/checkout';
-          r.replace(`/account?return=${encodeURIComponent(returnTarget)}`);
+          try {
+            const savedGuest = localStorage.getItem('bm2_guest_profile');
+            if (savedGuest) {
+              const parsed = JSON.parse(savedGuest);
+              setF(prev => ({ ...prev, ...parsed }));
+            }
+          } catch {}
+          setAddrMode('manual');
           return;
         }
         const acctPhone = normalizePhone10(u.phone || '');
@@ -1856,9 +1888,14 @@ export default function Checkout() {
         }
       })
       .catch(() => {
-        const isBuyNow = window.location.search.includes('mode=buynow');
-        const returnTarget = isBuyNow ? '/checkout?mode=buynow' : '/checkout';
-        r.replace(`/account?return=${encodeURIComponent(returnTarget)}`);
+        try {
+          const savedGuest = localStorage.getItem('bm2_guest_profile');
+          if (savedGuest) {
+            const parsed = JSON.parse(savedGuest);
+            setF(prev => ({ ...prev, ...parsed }));
+          }
+        } catch {}
+        setAddrMode('manual');
       });
 
     return () => {
@@ -1922,8 +1959,8 @@ export default function Checkout() {
   const set = k => e => setF({...f, [k]: e.target.value});
 
   const discount = 0;
-  const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(count, mode);
-  const handlingFee = calcHandlingFee(count, mode);
+  const deliveryFee = 0;
+  const handlingFee = 0;
   const giftFee = calcGiftFee(count, giftPackaging, giftPackingCharge);
   const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
   const originalTotal = originalSubtotal + baseDeliveryFee + HANDLING_FEE_PER_UNIT + giftFee;
@@ -1944,8 +1981,8 @@ export default function Checkout() {
       setBusy(false);
       return;
     }
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      setMsg('Please enter a valid 10-digit Indian mobile number.');
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setMsg('Please enter a valid 10-digit mobile number.');
       setBusy(false);
       return;
     }
@@ -1970,6 +2007,125 @@ export default function Checkout() {
       return;
     }
 
+    if (accountUser || emailVerified) {
+      await executeOrderPlacement();
+      return;
+    }
+
+    try {
+      const sendRes = await fetch('/api/users/send-code', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: f.email.trim(), purpose: 'checkout' })
+      });
+      const sendData = await sendRes.json();
+      if (!sendRes.ok) {
+        setMsg(sendData.error || 'Could not send verification code to email.');
+        setBusy(false);
+        return;
+      }
+      setBusy(false);
+      setCodeSent(true);
+      setShowOtpModal(true);
+    } catch (err) {
+      setMsg('Error sending verification code. Please try again.');
+      setBusy(false);
+    }
+  }
+
+  async function sendEmailOtpOnly() {
+    const cleanPhone = normalizePhone10(f.phone);
+    if (!f.name || f.name.trim().length < 2) {
+      setMsg('Please enter your full name first.');
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) {
+      setMsg('Please enter a valid email address first.');
+      return;
+    }
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      setMsg('Please enter a valid 10-digit mobile number first.');
+      return;
+    }
+    setMsg('');
+    setSendingCode(true);
+    setOtpError('');
+    try {
+      const sendRes = await fetch('/api/users/send-code', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: f.email.trim(), purpose: 'checkout' })
+      });
+      const sendData = await sendRes.json();
+      if (!sendRes.ok) {
+        setMsg(sendData.error || 'Could not send verification code.');
+        setSendingCode(false);
+        return;
+      }
+      setCodeSent(true);
+      setSendingCode(false);
+    } catch (err) {
+      setMsg('Error sending verification code. Please try again.');
+      setSendingCode(false);
+    }
+  }
+
+  async function verifyOtpOnly() {
+    if (!otpCode || otpCode.trim().length < 6) {
+      setOtpError('Enter the full 6-digit code.');
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError('');
+    try {
+      const vRes = await fetch('/api/users/verify-code', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: f.email.trim(), code: otpCode.trim(), purpose: 'checkout' })
+      });
+      const vData = await vRes.json();
+      if (!vRes.ok) {
+        setOtpError(vData.error || 'Invalid verification code.');
+        setOtpVerifying(false);
+        return;
+      }
+      setEmailVerified(true);
+      setShowOtpModal(false);
+      setOtpVerifying(false);
+    } catch (err) {
+      setOtpError('Verification failed. Please try again.');
+      setOtpVerifying(false);
+    }
+  }
+
+  async function verifyOtpAndPlace() {
+    setOtpVerifying(true);
+    setOtpError('');
+    try {
+      const vRes = await fetch('/api/users/verify-code', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ email: f.email.trim(), code: otpCode.trim(), purpose: 'checkout' })
+      });
+      const vData = await vRes.json();
+      if (!vRes.ok) {
+        setOtpError(vData.error || 'Invalid verification code.');
+        setOtpVerifying(false);
+        return;
+      }
+      setEmailVerified(true);
+      setShowOtpModal(false);
+      setOtpVerifying(false);
+      setBusy(true);
+      await executeOrderPlacement();
+    } catch (err) {
+      setOtpError('Verification failed. Please try again.');
+      setOtpVerifying(false);
+    }
+  }
+
+  async function executeOrderPlacement() {
+    const cleanPhone = normalizePhone10(f.phone);
     try {
       const res = await fetch('/api/orders/create', {
         method: 'POST',
@@ -1999,7 +2155,10 @@ export default function Checkout() {
         return;
       }
 
+      window.dispatchEvent(new Event('bm2-auth-change'));
+
       const done = () => {
+        trackPurchase(total, j.number || j.id, checkoutItems);
         setIsCodOrder(mode === 'cod');
         setRedirecting(true);
         if (isBuyNowMode) {
@@ -2046,7 +2205,7 @@ export default function Checkout() {
       }).open();
 
     } catch (err) {
-      setMsg('Failed to process request: ' + err.message);
+      setMsg('Network error while placing order. Please try again.');
       setBusy(false);
     }
   }
@@ -2343,8 +2502,12 @@ export default function Checkout() {
                       type="email"
                       placeholder="Email address"
                       value={f.email}
-                      onChange={set('email')}
-                      disabled={!!accountUser?.email}
+                      onChange={e => {
+                        setF({ ...f, email: e.target.value });
+                        setCodeSent(false);
+                        setEmailVerified(false);
+                      }}
+                      disabled={!!accountUser?.email || emailVerified}
                       title={accountUser?.email ? 'Linked to your logged-in account' : undefined}
                     />
 
@@ -2363,6 +2526,139 @@ export default function Checkout() {
                         onChange={e => setF({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
                       />
                     </div>
+
+                    {accountUser?.email ? (
+                      <div style={{ gridColumn: '1 / -1', fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        Verified Logged-in Account
+                      </div>
+                    ) : showVerifiedBadge ? (
+                      <div style={{ gridColumn: '1 / -1', fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        Email Verified with Code
+                      </div>
+                    ) : null}
+
+                    {!emailVerified && (
+                      <div style={{ gridColumn: '1 / -1', marginTop: 4 }}>
+                        {(() => {
+                          const hasName = Boolean(f.name.trim());
+                          const hasEmail = Boolean(/^\S+@\S+\.\S+$/.test(f.email.trim()));
+                          const hasPhone = Boolean(/^\d{10}$/.test(normalizePhone10(f.phone)));
+
+                          const otpPlaceholder = codeSent
+                            ? "Enter 6-digit code sent to email"
+                            : !hasName
+                            ? "Please enter your name above first"
+                            : !hasEmail
+                            ? "Please enter a valid email address above first"
+                            : !hasPhone
+                            ? "Please enter your 10-digit mobile number above first"
+                            : "Click 'Get Code' to verify email";
+                          return (
+                            <>
+                              <div style={{
+                                position: 'relative',
+                                width: '100%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                background: !codeSent ? '#f8fafc' : '#fff',
+                                border: '1.5px solid #cbd5e1',
+                                borderRadius: 16,
+                                overflow: 'hidden',
+                                boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
+                              }}>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={6}
+                                  placeholder={otpPlaceholder}
+                                  value={otpCode}
+                                  disabled={!codeSent}
+                                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                  style={{
+                                    flex: 1,
+                                    border: 'none',
+                                    outline: 'none',
+                                    background: 'transparent',
+                                    padding: '13px 16px',
+                                    fontSize: '0.95rem',
+                                    color: '#0f172a',
+                                    fontWeight: 'normal',
+                                    letterSpacing: otpCode ? '.15em' : 'normal',
+                                    cursor: !codeSent ? 'not-allowed' : 'text'
+                                  }}
+                                />
+
+                                {!codeSent ? (
+                                  <button
+                                    type="button"
+                                    onClick={sendEmailOtpOnly}
+                                    disabled={sendingCode || !f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim()) || !/^\d{10}$/.test(normalizePhone10(f.phone))}
+                                    style={{
+                                      margin: '6px',
+                                      padding: '8px 18px',
+                                      borderRadius: 10,
+                                      background: 'var(--blue)',
+                                      color: '#fff',
+                                      fontSize: '0.85rem',
+                                      fontWeight: 700,
+                                      border: 'none',
+                                      cursor: 'pointer',
+                                      flexShrink: 0,
+                                      opacity: (sendingCode || !f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim()) || !/^\d{10}$/.test(normalizePhone10(f.phone))) ? 0.5 : 1
+                                    }}
+                                  >
+                                    {sendingCode ? 'Sending…' : 'Get Code'}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={verifyOtpOnly}
+                                    disabled={otpVerifying || otpCode.length < 6}
+                                    style={{
+                                      margin: '6px',
+                                      padding: '8px 18px',
+                                      borderRadius: 10,
+                                      background: '#059669',
+                                      color: '#fff',
+                                      fontSize: '0.85rem',
+                                      fontWeight: 800,
+                                      border: 'none',
+                                      cursor: otpCode.length < 6 ? 'not-allowed' : 'pointer',
+                                      flexShrink: 0,
+                                      opacity: otpCode.length < 6 ? 0.6 : 1
+                                    }}
+                                  >
+                                    {otpVerifying ? 'Verifying…' : 'Verify Code'}
+                                  </button>
+                                )}
+                              </div>
+
+                              {codeSent && !otpError && (
+                                <span style={{ color: '#047857', fontSize: '0.76rem', fontWeight: 700, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                    <polyline points="22,6 12,13 2,6"></polyline>
+                                  </svg>
+                                  Verification code sent to your email inbox (check spam if not found).
+                                </span>
+                              )}
+
+                              {otpError && (
+                                <span style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 700, marginTop: 4, display: 'block' }}>
+                                  {otpError}
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+                    )}
                   </div>
 
                   <div style={{position: 'relative', width: '100%'}}>
@@ -2621,7 +2917,14 @@ export default function Checkout() {
                             <div className="ck-item-q">Qty: {i.qty}</div>
                           </div>
                         </div>
-                        <div className="ck-item-p">{inr(i.price * i.qty)}</div>
+                        <div className="ck-item-p" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                          <span style={{ fontWeight: 800, color: 'var(--blue)' }}>{inr(i.price * i.qty)}</span>
+                          {((i.original_price || (i.price + config.gen_discount + config.sale_discount)) > i.price) && (
+                            <s style={{ color: 'var(--mute)', fontSize: '0.82rem', fontWeight: 600 }}>
+                              {inr((i.original_price || (i.price + config.gen_discount + config.sale_discount)) * i.qty)}
+                            </s>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -2643,35 +2946,39 @@ export default function Checkout() {
                   {/* Price Breakdown */}
                   <div key={mode} className="ck-lines ck-mode-anim">
                     <div className="line">
-                      <span className="k">Item Total</span>
+                      <span className="k">Item Total (MRP)</span>
+                      <span className="v">{inr(originalSubtotal)}</span>
+                    </div>
+
+                    {totalSavings > 0 && (
+                      <div className="line" style={{ color: '#059669', fontWeight: 600 }}>
+                        <span className="k">Special Sale Discount</span>
+                        <span className="v">-{inr(totalSavings)}</span>
+                      </div>
+                    )}
+
+                    <div className="line">
+                      <span className="k">Discounted Item Total</span>
                       <span className="v">{inr(subtotal)}</span>
                     </div>
 
                     <div className="line">
                       <span className="k">Delivery Fee</span>
                       <span className="v">
-                        {mode === 'online' ? (
-                          <>
-                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(baseDeliveryFee)}</s>
-                            <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
-                          </>
-                        ) : (
-                          <span>{inr(deliveryFee)}</span>
-                        )}
+                        <>
+                          <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(baseDeliveryFee)}</s>
+                          <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
+                        </>
                       </span>
                     </div>
 
                     <div className="line">
                       <span className="k">Handling Charge</span>
                       <span className="v">
-                        {mode === 'cod' ? (
-                          <span>{inr(handlingFee)}</span>
-                        ) : (
-                          <>
-                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(HANDLING_FEE_PER_UNIT)}</s>
-                            <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
-                          </>
-                        )}
+                        <>
+                          <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(HANDLING_FEE_PER_UNIT)}</s>
+                          <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
+                        </>
                       </span>
                     </div>
 
@@ -2685,13 +2992,24 @@ export default function Checkout() {
                     <div className="line tot ck-total">
                       <span>Total Amount</span>
                       <span>
-                        {originalSubtotal > total && (
-                          <s style={{color: 'var(--mute)', fontSize: '0.92rem', fontWeight: 600, marginRight: 8}}>{inr(originalSubtotal)}</s>
+                        {originalTotal > total && (
+                          <s style={{color: 'var(--mute)', fontSize: '0.92rem', fontWeight: 600, marginRight: 8}}>{inr(originalTotal)}</s>
                         )}
                         <strong style={{color: 'var(--blue)', fontSize: '1.2rem'}}>{inr(total)}</strong>
                       </span>
                     </div>
                   </div>
+
+                  {/* Launch Offer Notice for COD (Shown ONLY when COD is selected) */}
+                  {mode === 'cod' && (
+                    <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(217,119,6,0.06) 100%)', border: '1.5px solid rgba(245,158,11,0.3)', borderRadius: 14, padding: '12px 16px', marginTop: 14, fontSize: '0.84rem', color: '#92400e', display: 'flex', alignItems: 'flex-start', gap: 10, lineHeight: 1.5 }}>
+                      <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>⚡</span>
+                      <div>
+                        <b style={{ display: 'block', marginBottom: 2, color: '#b45309' }}>Limited-Time COD Launch Offer:</b>
+                        Delivery fees ({inr(baseDeliveryFee)}) and Handling charges ({inr(HANDLING_FEE_PER_UNIT)}) are <b>100% FREE</b> on Cash on Delivery orders for this launch period only! Regular delivery &amp; handling fees will apply after the launch window.
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Error message banner */}
@@ -2727,7 +3045,7 @@ export default function Checkout() {
 
                   <div className="ck-secure">
                     <IconShieldCheck size={16} color="var(--blue)" />
-                    <span>100% RBI-Compliant &amp; Secure Checkout</span>
+                    <span>Secure &amp; Encrypted Checkout</span>
                   </div>
                 </div>
               </div>
@@ -2842,6 +3160,7 @@ export default function Checkout() {
           </div>
         </div>
       )}
+
     </>
   );
 }

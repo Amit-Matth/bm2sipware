@@ -15,7 +15,8 @@ export async function GET() {
     gift_packing_charge: 0,
     active_count: 0,
     checkout_visits: 0,
-    email_provider: 'resend'
+    email_provider: 'resend',
+    sale_end_time: ''
   });
 }
 
@@ -32,7 +33,8 @@ export async function POST(req) {
     gift_packing_charge: Number(b.gift_packing_charge) || 0,
     active_count: Number(b.active_count) || 0,
     checkout_visits: Number(b.checkout_visits) || 0,
-    email_provider: String(b.email_provider || 'resend').toLowerCase()
+    email_provider: String(b.email_provider || 'resend').toLowerCase(),
+    sale_end_time: String(b.sale_end_time || '')
   };
   const c = await col('globalConfigs');
   const existing = await c.findOne({});

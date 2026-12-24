@@ -989,8 +989,24 @@ export default function Cart() {
                     <Link href={itemHref} className="ct-item-name">
                       {i.name}
                     </Link>
-                    <div className="ct-price">
-                      {inr(i.price)} &times; {i.qty} <span className="ct-price-sub">({inr(i.price * i.qty)})</span>
+                    <div className="ct-price" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 800, color: 'var(--blue)' }}>{inr(i.price)}</span>
+                      {(() => {
+                        const itemMrp = i.printed_price || i.original_price || (i.price + (config?.gen_discount || 30) + (config?.sale_discount || 70));
+                        return itemMrp > i.price ? (
+                          <s style={{ color: 'var(--mute)', fontSize: '0.85rem' }}>
+                            {inr(itemMrp)}
+                          </s>
+                        ) : null;
+                      })()}
+                      <span style={{ color: 'var(--mute)', fontSize: '0.86rem', fontWeight: 600 }}>
+                        &times; {i.qty}
+                      </span>
+                      {i.qty > 1 && (
+                        <span className="ct-price-sub" style={{ fontWeight: 700, color: 'var(--ink)' }}>
+                          = {inr(i.price * i.qty)}
+                        </span>
+                      )}
                     </div>
 
                     {/* Quantity Controller */}
@@ -1043,8 +1059,18 @@ export default function Cart() {
               ) : (
                 <div style={{display: 'grid', gap: 8, fontSize: '0.9rem', color: 'var(--ink)'}}>
                   <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                    <span style={{color: 'var(--mute)'}}>Selected Items ({selectedItemCount} item{selectedItemCount === 1 ? '' : 's'}, {selectedCount} units):</span>
-                    <span style={{fontWeight: 700}}>{inr(selectedSubtotal)}</span>
+                    <span style={{color: 'var(--mute)'}}>Item Total (MRP):</span>
+                    <span style={{fontWeight: 600, color: 'var(--mute)'}}>{inr(originalSubtotal)}</span>
+                  </div>
+                  {totalSavings > 0 && (
+                    <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                      <span>Offer Discounts Applied:</span>
+                      <span style={{fontWeight: 700}}>−{inr(totalSavings)}</span>
+                    </div>
+                  )}
+                  <div style={{display: 'flex', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px dashed rgba(15,23,42,0.1)'}}>
+                    <span style={{fontWeight: 700}}>Subtotal ({selectedCount} unit{selectedCount === 1 ? '' : 's'}):</span>
+                    <span style={{fontWeight: 800, color: 'var(--blue)'}}>{inr(selectedSubtotal)}</span>
                   </div>
                 </div>
               )}
@@ -1084,18 +1110,7 @@ export default function Cart() {
               <button
                 type="button"
                 className="btn ct-checkout"
-                onClick={async () => {
-                  try {
-                    const res = await fetch('/api/users/me');
-                    const data = await res.json();
-                    if (!data || !data.user) {
-                      window.location.replace('/account?return=' + encodeURIComponent('/checkout'));
-                      return;
-                    }
-                  } catch {
-                    window.location.replace('/account?return=' + encodeURIComponent('/checkout'));
-                    return;
-                  }
+                onClick={() => {
                   window.location.href = '/checkout';
                 }}
               >

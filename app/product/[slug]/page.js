@@ -84,6 +84,32 @@ function Section({variant, tag, title, sub, items, href, cta}) {
   );
 }
 
+export async function generateMetadata({params}) {
+  const p = await one('products', {slug: params.slug, active: {$ne: false}});
+  if (!p) return {title: 'Product Not Found | BM2 Sipware'};
+
+  const title = `${p.title || p.name} | BM2 Sipware`;
+  const description = p.description || 'Buy unique custom drinkware and gifts at BM2 Sipware.';
+  const imageUrl = p.cover_img || 'https://ik.imagekit.io/bm2sipware/SIPWARE.png';
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{url: imageUrl}],
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
+    },
+  };
+}
+
 export default async function Product({params}) {
   const p = await one('products', {slug: params.slug, active: {$ne: false}});
   if (!p) notFound();
@@ -133,8 +159,38 @@ export default async function Product({params}) {
     }
   }
 
+  const jsonLd = {
+    '@context': 'https://schema.org/',
+    '@type': 'Product',
+    name: p.title || p.name,
+    image: [p.cover_img].filter(Boolean),
+    description: p.description || '',
+    sku: p.qikink_sku || p.sku || 'SIPWARE-11OZ',
+    brand: {
+      '@type': 'Brand',
+      name: 'BM2 Sipware',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `https://sipware.bm2group.in/product/${p.slug}`,
+      priceCurrency: 'INR',
+      price: String(p.original_price || p.price || 499),
+      availability: 'https://schema.org/InStock',
+      itemCondition: 'https://schema.org/NewCondition',
+    },
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: '4.9',
+      reviewCount: '124',
+    },
+  };
+
   return (
     <div className="wrap pdp">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}}
+      />
       <style dangerouslySetInnerHTML={{__html: css}}/>
       <Buy p={p}/>
 

@@ -75,18 +75,16 @@ export default function DealsPage() {
   const cashback = config.review_cashback || 50;
   const perItem = config.gen_discount + config.sale_discount;
 
-  const earlyTotal = config.gen_discount * qty;
-  const saleTotal = config.sale_discount * qty;
+  const saleTotalCombined = perItem * qty;
   const bulkTotal = qty >= 2 ? config.bulk_discount * qty : 0;
   const cashbackTotal = cashback * qty;
-  const instantTotal = earlyTotal + saleTotal + bulkTotal;
+  const instantTotal = saleTotalCombined + bulkTotal;
   const totalSaved = instantTotal + cashbackTotal;
   const pct = v => (totalSaved ? (v / totalSaved) * 100 : 0);
 
   const shownTotal = useCountUp(totalSaved, 700);
   const shownInstant = useCountUp(instantTotal, 700);
-  const shownEarly = useCountUp(earlyTotal, 700);
-  const shownSale = useCountUp(saleTotal, 700);
+  const shownSaleCombined = useCountUp(saleTotalCombined, 700);
   const shownBulk = useCountUp(bulkTotal, 700);
   const shownCashback = useCountUp(cashbackTotal, 700);
 
@@ -96,7 +94,7 @@ export default function DealsPage() {
 
   const LADDER = [1, 2, 3, 5, 10];
   const maxBulk = config.bulk_discount * LADDER[LADDER.length - 1] || 1;
-  const MARQUEE = ['Early Bird Sale', saleTitle, 'Bulk Order Discount', 'Review & Earn Cashback'];
+  const MARQUEE = [saleTitle, 'Bulk Order Discount', 'Review & Earn Cashback'];
 
   return (
     <div className="dl">
@@ -110,11 +108,7 @@ export default function DealsPage() {
           <div className="dl-hero-num">
             <div className="dl-eq">
               <div className="dl-eq-row">
-                <b>₹{config.gen_discount}</b>
-                <span>Early Bird Sale</span>
-              </div>
-              <div className="dl-eq-row">
-                <b>₹{config.sale_discount}</b>
+                <b>₹{perItem}</b>
                 <span>{saleTitle}</span>
               </div>
             </div>
@@ -142,27 +136,15 @@ export default function DealsPage() {
       {/* ===== BENTO OFFERS ===== */}
       <section className="wrap dl-bento">
         {/* MAIN OFFERS: flat off on every item */}
-        <article className="dl-tile dl-a dl-main">
-          <div className="dl-tile-top">
-            <p className="dl-label">Early Bird Sale</p>
-            <span className="dl-chip dl-chip-solid">Flat off · every item</span>
-          </div>
-          <div>
-            <p className="dl-big">₹{config.gen_discount}</p>
-            <p className="dl-cap">flat off on every item you buy. Instant, automatic, always on.</p>
-          </div>
-        </article>
-
-        <article className="dl-tile dl-b dl-main">
+        <article className="dl-tile dl-a dl-main" style={{ gridColumn: '1 / -1' }}>
           <div className="dl-tile-top">
             <p className="dl-label">{saleTitle}</p>
             <span className="dl-chip dl-chip-solid">Flat off · every item</span>
           </div>
           <div>
-            <p className="dl-big">₹{config.sale_discount}</p>
-            <p className="dl-cap">flat off on every item while the sale is live. Instant and automatic.</p>
+            <p className="dl-big">₹{perItem}</p>
+            <p className="dl-cap">flat off on every item you buy. Instant, automatic, always on.</p>
           </div>
-          <span className="dl-dots" aria-hidden="true" />
         </article>
 
         {/* CONDITIONAL OFFERS: apply only when a condition is met */}
@@ -210,15 +192,13 @@ export default function DealsPage() {
           </div>
 
           <div className="dl-stack" aria-hidden="true">
-            <span className="dl-seg dl-s1" style={{ width: `${pct(earlyTotal)}%` }} />
-            <span className="dl-seg dl-s2" style={{ width: `${pct(saleTotal)}%` }} />
+            <span className="dl-seg dl-s2" style={{ width: `${pct(saleTotalCombined)}%` }} />
             <span className="dl-seg dl-s3" style={{ width: `${pct(bulkTotal)}%` }} />
             <span className="dl-seg dl-s4" style={{ width: `${pct(cashbackTotal)}%` }} />
           </div>
 
           <ul className="dl-legend">
-            <li><i className="dl-s1" />Early Bird Sale<b>−₹{shownEarly}</b></li>
-            <li><i className="dl-s2" />{saleTitle}<b>−₹{shownSale}</b></li>
+            <li><i className="dl-s2" />{saleTitle}<b>−₹{shownSaleCombined}</b></li>
             <li className={bulkTotal === 0 ? 'dl-dim' : ''}>
               <i className="dl-s3" />
               <span className="dl-leg-name">

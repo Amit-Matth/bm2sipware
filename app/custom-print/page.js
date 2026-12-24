@@ -201,6 +201,83 @@ export default function CustomPrint() {
   const [submitError, setSubmitError] = useState('');
   const [giftPackingCharge, setGiftPackingCharge] = useState(47);
 
+  const [customOtpCode, setCustomOtpCode] = useState('');
+  const [customSendingCode, setCustomSendingCode] = useState(false);
+  const [customCodeSent, setCustomCodeSent] = useState(false);
+  const [customEmailVerified, setCustomEmailVerified] = useState(false);
+  const [customOtpError, setCustomOtpError] = useState('');
+  const [customOtpVerifying, setCustomOtpVerifying] = useState(false);
+  const [customShowVerifiedBadge, setCustomShowVerifiedBadge] = useState(false);
+
+  useEffect(() => {
+    if (customEmailVerified) {
+      setCustomShowVerifiedBadge(true);
+      const timer = setTimeout(() => {
+        setCustomShowVerifiedBadge(false);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [customEmailVerified]);
+
+  const sendCustomEmailOtp = async () => {
+    if (!customerName || customerName.trim().length < 2) {
+      setSubmitError('Please enter your full name first.');
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(customerEmail.trim())) {
+      setSubmitError('Please enter a valid email address first.');
+      return;
+    }
+    setSubmitError('');
+    setCustomSendingCode(true);
+    setCustomOtpError('');
+    try {
+      const res = await fetch('/api/users/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: customerEmail.trim(), purpose: 'checkout' })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || 'Could not send verification code.');
+        setCustomSendingCode(false);
+        return;
+      }
+      setCustomCodeSent(true);
+      setCustomSendingCode(false);
+    } catch (err) {
+      setSubmitError('Error sending verification code. Please try again.');
+      setCustomSendingCode(false);
+    }
+  };
+
+  const verifyCustomOtp = async () => {
+    if (!customOtpCode || customOtpCode.trim().length < 6) {
+      setCustomOtpError('Enter the full 6-digit code.');
+      return;
+    }
+    setCustomOtpVerifying(true);
+    setCustomOtpError('');
+    try {
+      const res = await fetch('/api/users/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: customerEmail.trim(), code: customOtpCode.trim(), purpose: 'checkout' })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCustomOtpError(data.error || 'Invalid verification code.');
+        setCustomOtpVerifying(false);
+        return;
+      }
+      setCustomEmailVerified(true);
+      setCustomOtpVerifying(false);
+    } catch (err) {
+      setCustomOtpError('Verification failed. Please try again.');
+      setCustomOtpVerifying(false);
+    }
+  };
+
   // Fetch gift packing charge from global configs
   useEffect(() => {
     fetch('/api/globalConfigs')
@@ -300,15 +377,10 @@ export default function CustomPrint() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const authRes = await fetch('/api/users/me');
-    const authData = await authRes.json();
-    if (!authData.user) {
-      saveDraftAndLogin();
-      e.target.value = '';
-      return;
-    }
-
-    setAuthUser(authData.user);
+    fetch('/api/users/me')
+      .then(res => res.json())
+      .then(data => { if (data && data.user) setAuthUser(data.user); })
+      .catch(() => {});
 
     // Set immediate local data-url preview
     const reader = new FileReader();
@@ -379,16 +451,14 @@ export default function CustomPrint() {
     setSubmitting(true);
 
     try {
-      const authRes = await fetch('/api/users/me');
-      const authData = await authRes.json();
-      if (!authData.user) {
-        saveDraftAndLogin();
+      if (!customerName.trim() || !customerEmail.trim()) {
+        setSubmitError('Please enter your name and email address.');
         setSubmitting(false);
         return;
       }
 
-      if (!customerName.trim() || !customerEmail.trim()) {
-        setSubmitError('Please enter your name and email address.');
+      if (!authUser && !customEmailVerified) {
+        setSubmitError('Please verify your email address with the 6-digit verification code first.');
         setSubmitting(false);
         return;
       }
@@ -606,75 +676,186 @@ export default function CustomPrint() {
 
           </div>
 
-          {!authUser ? (
-            <div className="cs-sec" style={{ textAlign: 'center', padding: '36px 24px', background: 'linear-gradient(135deg, #f8fafc 0%, #eef2f6 100%)', borderRadius: 24, border: '1.5px dashed var(--line)' }}>
-              <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--blue)', color: '#fff', display: 'grid', placeItems: 'center', margin: '0 auto 16px', fontSize: '1.4rem' }}>
-                🔒
-              </div>
-              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 8px', color: 'var(--ink)' }}>
-                Please sign in to submit your request
-              </h3>
-              <p style={{ fontSize: '0.92rem', color: 'var(--mute)', margin: '0 auto 20px', maxWidth: '38ch', lineHeight: 1.5 }}>
-                You need to be logged in first to submit custom print requests. Your design details are saved automatically.
-              </p>
-              <button
-                type="button"
-                onClick={saveDraftAndLogin}
-                className="btn"
-                style={{ padding: '12px 32px', borderRadius: 99, fontWeight: 800, background: 'var(--blue)', color: '#fff', border: 'none', cursor: 'pointer', boxShadow: '0 8px 20px rgba(36,60,143,0.3)' }}
-              >
-                Sign in to Submit &rarr;
-              </button>
+          <div className="cs-sec">
+            <div className="cs-sec-head">
+              <span className="cs-sec-n">3</span>
+              <h3 className="cs-sec-title">Send us your details</h3>
             </div>
-          ) : (
-            <>
-              <div className="cs-sec">
-                <div className="cs-sec-head">
-                  <span className="cs-sec-n">3</span>
-                  <h3 className="cs-sec-title">Send us your details</h3>
-                </div>
 
-                <div className="cs-fields">
-                  <div className="cs-field">
-                    <label className="cs-label" htmlFor="cs-name">Your name</label>
-                    <input
-                      id="cs-name"
-                      type="text"
-                      value={customerName}
-                      disabled
-                      readOnly
-                      tabIndex={-1}
-                      className="cs-input cs-input-readonly"
-                      placeholder="Your full name"
-                    />
-                  </div>
-                  <div className="cs-field">
-                    <label className="cs-label" htmlFor="cs-email">Email</label>
-                    <input
-                      id="cs-email"
-                      type="email"
-                      value={customerEmail}
-                      disabled
-                      readOnly
-                      tabIndex={-1}
-                      className="cs-input cs-input-readonly"
-                      placeholder="Your email address"
-                    />
-                  </div>
-                  <div className="cs-field cs-span-2">
-                    <label className="cs-label" htmlFor="cs-note">Note for us (optional)</label>
-                    <textarea
-                      id="cs-note"
-                      rows={3}
-                      placeholder="E.g. Please print 'Happy Anniversary Riya & Amit' on the back side."
-                      value={customText}
-                      onChange={e => setCustomText(e.target.value)}
-                      className="cs-input"
-                      style={{ resize: 'vertical' }}
-                    />
-                  </div>
-                </div>
+            <div className="cs-fields">
+              <div className="cs-field">
+                <label className="cs-label" htmlFor="cs-name">Your name</label>
+                <input
+                  id="cs-name"
+                  type="text"
+                  value={customerName}
+                  onChange={e => setCustomerName(e.target.value)}
+                  disabled={Boolean(authUser?.name)}
+                  readOnly={Boolean(authUser?.name)}
+                  className={`cs-input ${authUser?.name ? 'cs-input-readonly' : ''}`}
+                  placeholder="Your full name"
+                />
               </div>
+              <div className="cs-field">
+                <label className="cs-label" htmlFor="cs-email">Email</label>
+                <input
+                  id="cs-email"
+                  type="email"
+                  value={customerEmail}
+                  onChange={e => {
+                    setCustomerEmail(e.target.value);
+                    setCustomCodeSent(false);
+                    setCustomEmailVerified(false);
+                  }}
+                  disabled={Boolean(authUser?.email) || customEmailVerified}
+                  className={`cs-input ${Boolean(authUser?.email) || customEmailVerified ? 'cs-input-readonly' : ''}`}
+                  placeholder="Your email address"
+                />
+              </div>
+
+              {authUser?.email ? (
+                <div className="cs-field cs-span-2" style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Verified Logged-in Account
+                </div>
+              ) : customShowVerifiedBadge ? (
+                <div className="cs-field cs-span-2" style={{ fontSize: '0.8rem', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                  Email Verified with Code
+                </div>
+              ) : null}
+
+              {!customEmailVerified && (
+                <div className="cs-field cs-span-2">
+                  {(() => {
+                    const hasCustomName = Boolean(customerName.trim());
+                    const hasCustomEmail = Boolean(/^\S+@\S+\.\S+$/.test(customerEmail.trim()));
+
+                    const customOtpPlaceholder = customCodeSent
+                      ? "Enter 6-digit code sent to email"
+                      : !hasCustomName
+                      ? "Please enter your name above first"
+                      : !hasCustomEmail
+                      ? "Please enter a valid email address above first"
+                      : "Click 'Get Code' to verify email";
+                    return (
+                      <>
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          background: !customCodeSent ? 'rgba(0,0,0,0.03)' : '#fff',
+                          border: '1.5px solid var(--line)',
+                          borderRadius: 16,
+                          overflow: 'hidden'
+                        }}>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            placeholder={customOtpPlaceholder}
+                            value={customOtpCode}
+                            disabled={!customCodeSent}
+                            onChange={e => setCustomOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                            className="cs-input"
+                            style={{
+                              flex: 1,
+                              border: 'none',
+                              outline: 'none',
+                              background: 'transparent',
+                              padding: '13px 16px',
+                              fontSize: '0.95rem',
+                              color: '#0f172a',
+                              fontWeight: 'normal',
+                              letterSpacing: customOtpCode ? '.15em' : 'normal',
+                              boxShadow: 'none',
+                              cursor: !customCodeSent ? 'not-allowed' : 'text'
+                            }}
+                          />
+
+                          {!customCodeSent ? (
+                            <button
+                              type="button"
+                              onClick={sendCustomEmailOtp}
+                              disabled={customSendingCode || !customerName.trim() || !/^\S+@\S+\.\S+$/.test(customerEmail.trim())}
+                              style={{
+                                margin: '6px',
+                                padding: '8px 18px',
+                                borderRadius: 10,
+                                background: 'var(--blue)',
+                                color: '#fff',
+                                fontSize: '0.85rem',
+                                fontWeight: 700,
+                                border: 'none',
+                                cursor: 'pointer',
+                                flexShrink: 0,
+                                opacity: (customSendingCode || !customerName.trim() || !/^\S+@\S+\.\S+$/.test(customerEmail.trim())) ? 0.5 : 1
+                              }}
+                            >
+                              {customSendingCode ? 'Sending…' : 'Get Code'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={verifyCustomOtp}
+                              disabled={customOtpVerifying || customOtpCode.length < 6}
+                              style={{
+                                margin: '6px',
+                                padding: '8px 18px',
+                                borderRadius: 10,
+                                background: '#059669',
+                                color: '#fff',
+                                fontSize: '0.85rem',
+                                fontWeight: 800,
+                                border: 'none',
+                                cursor: customOtpCode.length < 6 ? 'not-allowed' : 'pointer',
+                                flexShrink: 0,
+                                opacity: customOtpCode.length < 6 ? 0.6 : 1
+                              }}
+                            >
+                              {customOtpVerifying ? 'Verifying…' : 'Verify Code'}
+                            </button>
+                          )}
+                        </div>
+
+                        {customCodeSent && !customOtpError && (
+                          <span style={{ color: '#047857', fontSize: '0.76rem', fontWeight: 700, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                              <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            Verification code sent to your email inbox (check spam if not found).
+                          </span>
+                        )}
+
+                        {customOtpError && (
+                          <span style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 700, marginTop: 4, display: 'block' }}>
+                            {customOtpError}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              <div className="cs-field cs-span-2">
+                <label className="cs-label" htmlFor="cs-note">Note for us (optional)</label>
+                <textarea
+                  id="cs-note"
+                  rows={3}
+                  placeholder="E.g. Please print 'Happy Anniversary Riya & Amit' on the back side."
+                  value={customText}
+                  onChange={e => setCustomText(e.target.value)}
+                  className="cs-input"
+                  style={{ resize: 'vertical' }}
+                />
+              </div>
+            </div>
+          </div>
 
               {submitError && (
                 <p className="cs-fineprint" role="alert" style={{ color: '#b42318', fontWeight: 700 }}>
@@ -704,8 +885,6 @@ export default function CustomPrint() {
                   </p>
                 </>
               )}
-            </>
-          )}
 
           <div className="cs-next">
             <span className="cs-next-label">After you submit</span>

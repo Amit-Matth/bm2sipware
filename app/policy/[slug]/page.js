@@ -327,13 +327,13 @@ export default function Policy({params}){
               </div>
               <div className="rp-tile" style={{'--c': '#6a5cff'}}>
                 <h3><IconClipboard size={18} color="var(--blue)" /> Required Proof of Defect</h3>
-                <p style={{marginBottom: 10}}>You must provide clear visual evidence to process a claim:</p>
+                <p style={{marginBottom: 10}}>We make it easy and hassle-free to claim a replacement or refund. Simply provide:</p>
                 <ul>
-                  <li>An <b>unboxing video</b> showing the unopened package, the shipping label, and the product being removed.</li>
-                  <li>Clear photos of the damaged/defective product and the original packaging.</li>
+                  <li>Clear photos of the damaged/defective product and original packaging showing the shipping label, OR</li>
+                  <li>A short unboxing video showing the shipping label and the item being opened.</li>
                 </ul>
                 <div className="rp-note">
-                  <i>Note: If an unboxing video is not provided and we cannot independently verify the cause, BM2 Sipware cannot issue a refund or replacement.</i>
+                  <i>Note: Providing clear photos or an unboxing video helps our support team verify your claim instantly and dispatch your 100% free replacement without any delay!</i>
                 </div>
               </div>
               <div className="rp-tile" style={{'--c': '#2ee6a6'}}>
@@ -591,15 +591,15 @@ export default function Policy({params}){
               <div className="flow-step">
                 <div className="flow-node"><IconClock size={24} color="var(--blue, #243c8f)" /></div>
                 <small className="flow-tag">Step 1</small>
-                <h3 className="flow-name">Processing</h3>
-                <p className="flow-desc">Orders are processed for shipping within 2-3 days.</p>
+                <h3 className="flow-name">Studio Production</h3>
+                <p className="flow-desc">Orders are printed &amp; quality checked within 1-3 business days.</p>
               </div>
 
               <div className="flow-step">
                 <div className="flow-node"><IconPackage size={24} color="var(--blue, #243c8f)" /></div>
                 <small className="flow-tag">Step 2</small>
                 <h3 className="flow-name">Delivery</h3>
-                <p className="flow-desc">Delivery takes 2-5 days, depending on the shipping method &amp; pin code.</p>
+                <p className="flow-desc">Standard courier delivery takes 4-7 business days across India (5-8 business days total delivery time; up to 15 days for remote India Post pin codes).</p>
               </div>
             </div>
           </div>
@@ -1646,14 +1646,15 @@ export default function Policy({params}){
           <ul>
             <li><b>Pricing:</b> All prices listed on <a href="https://sipware.bm2group.in" target="_blank" rel="noopener noreferrer" style={{color: 'var(--blue)', fontWeight: 600}}>sipware.bm2group.in</a> are displayed in Indian Rupees (INR) and are inclusive or exclusive of applicable Goods and Services Tax (GST) as specified during checkout.</li>
             <li><b>Price Modifications:</b> BM2 Sipware reserves the right to update product pricing, shipping fees, or promotional discounts at any time without prior notice.</li>
-            <li><b>Payment Processing:</b> Full payment must be completed at the time of order placement. We accept standard payment methods including UPI, Credit/Debit Cards, Net Banking, and digital wallets via secure, RBI-compliant payment gateways. Orders will not enter production until payment is confirmed.</li>
+            <li><b>Payment Processing:</b> We accept Cash on Delivery (COD) as well as online prepaid payment methods including UPI, Credit/Debit Cards, Net Banking, and digital wallets via secure, RBI-compliant payment gateways. For online prepaid orders, payment is completed at checkout. For Cash on Delivery (COD) orders, payment is collected in cash by the courier delivery partner upon delivery.</li>
           </ul>
         </Row>
 
         <Row icon={<IconTruck size={24} color="var(--blue)" />} num="6." title="Shipping & Delivery Policy">
           <ul>
-            <li><b>Fulfillment Time:</b> Standard print-on-demand production and quality inspection typically take <b>1 to 5 business days</b> prior to dispatch.</li>
-            <li><b>Domestic Delivery:</b> Physical deliveries across India are handled via courier partners and <b>India Post</b>. Estimated delivery times range between <b>2 to 9 business days</b> after dispatch depending on the destination pin code.</li>
+            <li><b>Production &amp; Fulfillment Time:</b> Print-on-demand studio production and quality inspection take <b>1 to 3 business days</b> prior to dispatch.</li>
+            <li><b>Domestic Courier Delivery:</b> Deliveries across India via standard courier partners (Delhivery, Blue Dart, Xpressbees, etc.) typically take <b>4 to 7 business days</b> after dispatch (total standard delivery timeline: <b>5 to 8 business days</b>, up to 9 business days max).</li>
+            <li><b>India Post (Remote Pin Codes):</b> For remote pin codes serviced via India Post, delivery timeline ranges between <b>3 to 15 working days</b>.</li>
             <li><b>Delivery Delays &amp; Address Accuracy:</b> BM2 Sipware is not responsible for shipping delays caused by incorrect delivery addresses provided at checkout, weather events, natural disasters, or unexpected logistics carrier disruptions.</li>
             <li><b>Re-shipment Fees:</b> If a package is returned to us due to an incorrect address or uncollected delivery attempt, the buyer will be responsible for the cost of re-shipping the order.</li>
           </ul>
@@ -1679,8 +1680,8 @@ export default function Policy({params}){
             </p>
             <ol>
               <li>Contact our support team within <b>7 days of delivery</b> at <a href="mailto:support@bm2group.in" style={{color: 'var(--blue)', fontWeight: 600}}>support@bm2group.in</a>.</li>
-              <li>Provide your order number, clear photographs, and an unboxing video showing the shipping label and the damaged/defective item.</li>
-              <li>Upon verification, BM2 Sipware will issue a replacement at no additional charge or process a store credit/refund.</li>
+              <li>Provide your order number along with clear photographs or a short unboxing video showing the shipping label and the damaged/defective item.</li>
+              <li>Upon verification, BM2 Sipware will issue a replacement at no additional charge or process a full refund/store credit immediately.</li>
             </ol>
           </div>
         </Row>
