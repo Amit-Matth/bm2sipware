@@ -181,7 +181,14 @@ function getProductType(p) {
 }
 
 export default async function Home(){
- const all=await list('products',{active: {$ne: false}});
+ const all = await list('products', {
+  active: { $ne: false },
+  $or: [
+    { assigned_user_email: { $exists: false } },
+    { assigned_user_email: '' },
+    { assigned_user_email: null }
+  ]
+ });
  const c = await col('RatingReviews');
  const reviews = await c.find({ approved: { $ne: false } }).sort({ created_at: -1 }).limit(6).toArray();
 

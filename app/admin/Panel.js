@@ -481,6 +481,7 @@ export default function Panel() {
   const [productTypeDropdownOpen, setProductTypeDropdownOpen] = useState(false);
   const [formHighlights, setFormHighlights] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [convertingCustomProduct, setConvertingCustomProduct] = useState(false);
   const [editingGlobal, setEditingGlobal] = useState(false);
   const [queries, setQueries] = useState([]);
   const [customOrders, setCustomOrders] = useState([]);
@@ -590,8 +591,8 @@ export default function Panel() {
     gen_discount: 0,
     sale_title: '',
     bulk_discount: 0,
+    prepaid_discount: 20,
     cstm_print_fee: 0,
-    gift_packing_charge: 0,
     active_count: 0,
     checkout_visits: 0,
     email_provider: 'resend'
@@ -650,7 +651,9 @@ export default function Panel() {
   );
   const rev = paid.reduce((a, o) => a + (Number(o.total) || 0), 0);
 
-  const successfulCount = orders.filter(o => o.qikink_status === 'sent').length;
+  const successfulCount = orders.filter(
+    o => o.qikink_sent || (o.qikink_status && !o.qikink_status.startsWith('failed') && o.qikink_status !== 'pending_manual_review')
+  ).length;
   const codCount = orders.filter(o => o.payment_mode === 'cod').length;
   const onlineCount = orders.filter(o => o.payment_mode === 'online').length;
   const failedCount = orders.filter(o => o.qikink_status?.startsWith('failed')).length;
@@ -665,7 +668,9 @@ export default function Panel() {
     if (!matchesSearch) return false;
     if (orderFilter === 'cod') return o.payment_mode === 'cod';
     if (orderFilter === 'online') return o.payment_mode === 'online';
-    if (orderFilter === 'success') return o.qikink_status === 'sent';
+    if (orderFilter === 'success') {
+      return o.qikink_sent || (o.qikink_status && !o.qikink_status.startsWith('failed') && o.qikink_status !== 'pending_manual_review');
+    }
     if (orderFilter === 'failed') return o.qikink_status?.startsWith('failed');
     return true;
   });
@@ -1460,6 +1465,31 @@ export default function Panel() {
                   <input className="adm-input-modern" name="printed_price" type="number" step="any" required placeholder="Printed Price ₹" defaultValue={edit.printed_price ?? ''} />
                 </div>
 
+                {/* Visibility & Customer Assignment */}
+                <div style={{ background: '#f8fafc', padding: 14, borderRadius: 12, border: '1px solid #e2e8f0', display: 'grid', gap: 10 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', fontWeight: 700, color: '#1e293b', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      name="show_in_shop_checkbox"
+                      defaultChecked={edit.show_in_shop !== false}
+                      onChange={e => {
+                        const hiddenInput = document.getElementById('adm_show_in_shop_input');
+                        if (hiddenInput) hiddenInput.value = e.target.checked ? 'true' : 'false';
+                      }}
+                      style={{ width: 16, height: 16, accentColor: '#243c8f' }}
+                    />
+                    Show in Public Shop Catalog (Visible to all users)
+                  </label>
+                  <input type="hidden" id="adm_show_in_shop_input" name="show_in_shop" defaultValue={edit.show_in_shop !== false ? 'true' : 'false'} />
+                  <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                    If unchecked, this product will be hidden from the main store catalog and only visible to the assigned user below.
+                  </div>
+                  <div>
+                    <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', display: 'block', marginBottom: 4 }}>Assign to Customer Email (Optional for Private Product)</label>
+                    <input className="adm-input-modern" name="assigned_user_email" placeholder="customer@example.com" defaultValue={edit.assigned_user_email || ''} style={{ fontSize: '0.84rem' }} />
+                  </div>
+                </div>
+
                 {/* Media options */}
                 <div style={{ background: '#f8fafc', padding: 16, borderRadius: 12, border: '1px solid #e2e8f0', display: 'grid', gap: 12 }}>
                   <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>Images</div>
@@ -1978,6 +2008,80 @@ export default function Panel() {
                     </div>
                   </div>
 
+                  {querySubTab === 'custom' && (
+                    <div style={{ background: '#f0fdf4', padding: 16, borderRadius: 14, border: '1px solid #bbf7d0', display: 'grid', gap: 10 }}>
+                      <div style={{ fontWeight: 800, color: '#166534', fontSize: '0.92rem' }}>
+                        ✨ Convert to Private Custom Product
+                      </div>
+                      <div style={{ fontSize: '0.8rem', color: '#15803d' }}>
+                        Create a private product assigned to this customer so they can buy it directly via standard checkout.
+                      </div>
+                      {activeInspectorItem.linked_product_id || activeInspectorItem.status === 'ready_to_buy' ? (
+                        <div style={{ padding: '10px 14px', background: '#dcfce7', borderRadius: 8, fontSize: '0.84rem', fontWeight: 700, color: '#15803d' }}>
+                          ✓ Private Product Created &amp; Linked! Customer status is Ready to Buy.
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={convertingCustomProduct}
+                          onClick={async () => {
+                            setConvertingCustomProduct(true);
+                            try {
+                              const previewImg = activeInspectorItem.selected_preview || activeInspectorItem.proof_images?.[0] || activeInspectorItem.design_img_url;
+                              const pType = activeInspectorItem.product_type || 'White Ceramic Mug';
+                              const defaultSku = {
+                                'White Ceramic Mug': 'UMCM-Wh-11oz',
+                                'Black Ceramic Mug': 'BMCM-Bk-11oz',
+                                'White Enamel Mug': 'WEM-Wh-11oz',
+                                'Aluminium Sipper Bottle': 'ALSB-750',
+                                'Stainless Steel Bottle': 'STSB-750',
+                                'Steel Bottle': 'STSB-750'
+                              }[pType] || 'UMCM-Wh-11oz';
+
+                              const title = `Custom ${pType} - ${activeInspectorItem.name || 'Customer'}`;
+                              const fd = new FormData();
+                              fd.append('title', title);
+                              fd.append('product_type', pType);
+                              fd.append('printed_price', String(activeInspectorItem.quoted_price || 299));
+                              fd.append('qikink_sku', defaultSku);
+                              fd.append('cover_image_url', previewImg);
+                              fd.append('design_url', activeInspectorItem.design_img_url || previewImg);
+                              fd.append('assigned_user_email', activeInspectorItem.email || '');
+                              fd.append('custom_order_id', activeInspectorItem._id || activeInspectorItem.id);
+                              fd.append('show_in_shop', 'false');
+
+                              const prodRes = await fetch('/api/admin/products', { method: 'POST', body: fd });
+                              const prodData = await prodRes.json();
+                              const pId = prodData._id;
+                              if (pId) {
+                                const patchRes = await api('/api/custom-orders', 'PATCH', {
+                                  orderId: activeInspectorItem._id || activeInspectorItem.id,
+                                  status: 'ready_to_buy',
+                                  linked_product_id: pId
+                                });
+                                if (patchRes.success) {
+                                  notify('Private product created! Customer can now buy it in their Account tab.');
+                                  load();
+                                  setActiveInspectorItem({ ...activeInspectorItem, status: 'ready_to_buy', linked_product_id: pId });
+                                }
+                              } else {
+                                notify(prodData.error || 'Failed to create private product', 'error');
+                              }
+                            } catch (err) {
+                              notify('Error: ' + err.message, 'error');
+                            } finally {
+                              setConvertingCustomProduct(false);
+                            }
+                          }}
+                          className="adm-tab-pill active"
+                          style={{ textAlign: 'center', justifyContent: 'center', padding: '10px 16px', fontWeight: 800, background: '#166534', color: '#ffffff' }}
+                        >
+                          {convertingCustomProduct ? 'Creating Product...' : '⚡ Create Private Product & Enable Customer Checkout'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {activeInspectorItem.email && (
                     <div style={{ background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0', display: 'grid', gap: 10 }}>
                       <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>
@@ -2151,10 +2255,10 @@ export default function Panel() {
                 { label: 'General Discount', value: `₹${globalConfig.gen_discount ?? 0}` },
                 { label: 'Sale Discount', value: `₹${globalConfig.sale_discount ?? 0}` },
                 { label: 'Bulk Order Discount', value: `₹${globalConfig.bulk_discount ?? 0}` },
+                { label: 'Prepaid Discount / COD Fee', value: `₹${globalConfig.prepaid_discount ?? 20}` },
                 { label: 'Sale End Time (IST)', value: globalConfig.sale_end_time ? new Date(globalConfig.sale_end_time).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Not set' },
                 { label: 'Custom Print Surcharge', value: `₹${globalConfig.cstm_print_fee ?? 0}` },
-                { label: 'Gift Packing Fee', value: `₹${globalConfig.gift_packing_charge ?? 0}` },
-                { label: 'Primary Email Provider', value: (globalConfig.email_provider || 'resend').toUpperCase() }
+                            { label: 'Primary Email Provider', value: (globalConfig.email_provider || 'resend').toUpperCase() }
               ].map(item => (
                 <div key={item.label} style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: 14, border: '1px solid #e2e8f0' }}>
                   <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{item.label}</div>
@@ -2198,12 +2302,12 @@ export default function Panel() {
                 <input className="adm-input-modern" type="number" step="any" value={globalConfig.bulk_discount ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, bulk_discount: e.target.value === '' ? '' : Number(e.target.value) })} />
               </div>
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Custom Print Fee (₹)</label>
-                <input className="adm-input-modern" type="number" step="any" value={globalConfig.cstm_print_fee ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, cstm_print_fee: e.target.value === '' ? '' : Number(e.target.value) })} />
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Prepaid Discount / COD Fee (₹)</label>
+                <input className="adm-input-modern" type="number" step="any" value={globalConfig.prepaid_discount ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, prepaid_discount: e.target.value === '' ? '' : Number(e.target.value) })} />
               </div>
               <div>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Gift Packing Charge (₹)</label>
-                <input className="adm-input-modern" type="number" step="any" value={globalConfig.gift_packing_charge ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, gift_packing_charge: e.target.value === '' ? '' : Number(e.target.value) })} />
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Custom Print Fee (₹)</label>
+                <input className="adm-input-modern" type="number" step="any" value={globalConfig.cstm_print_fee ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, cstm_print_fee: e.target.value === '' ? '' : Number(e.target.value) })} />
               </div>
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Primary Email Provider</label>

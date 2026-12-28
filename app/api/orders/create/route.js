@@ -9,15 +9,14 @@ import { getAuthUser, makeOrderToken, makeUserToken } from '@/lib/auth';
 import { sendAdminAlert } from '@/lib/mail';
 import {
   calcDeliveryFee,
-  calcHandlingFee,
-  calcGiftFee
+  calcHandlingFee
 } from '@/lib/format';
 
 const bad = (m, s = 400) => NextResponse.json({ error: m }, { status: s });
 
 export async function POST(req) {
   try {
-    const { customer: c, address: a, items, coupon, mode, giftPackaging } = await req.json();
+    const { customer: c, address: a, items, coupon, mode } = await req.json();
 
     const cleanPhone = String(c?.phone || '')
       .replace(/[\s\-()]/g, '')
@@ -57,6 +56,11 @@ export async function POST(req) {
       {}
     );
 
+    const gc = await (await col('globalConfigs')).findOne({}) || {};
+    const genDiscount = Number(gc.gen_discount ?? 30);
+    const saleDiscount = Number(gc.sale_discount ?? 70);
+    const defaultDiscountSum = genDiscount + saleDiscount;
+
     const missingSkuProducts = [];
     const lines = items.map(i => {
       const idStr = String(i.id || '').trim();
@@ -66,7 +70,7 @@ export async function POST(req) {
         const sku = String(i.qikink_sku || 'UMCM-Wh-11oz').trim();
         const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
         const unitPrice = Number(i.price || i.original_price || 308);
-        const printedPrice = Number(i.printed_price || i.original_price || unitPrice);
+        const printedPrice = Number(i.printed_price && i.printed_price > unitPrice ? i.printed_price : (unitPrice + defaultDiscountSum));
         return {
           id: i.custom_order_id || i.id || 'custom-print',
           custom_order_id: i.custom_order_id || i.id,
@@ -90,7 +94,7 @@ export async function POST(req) {
       const sku = String(p.qikink_sku || p.sku || 'UMCM-Wh-11oz').trim();
       const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
       const unitPrice = Number(p.original_price ?? p.price ?? p.printed_price ?? 0);
-      const printedPrice = Number(p.printed_price || unitPrice);
+      const printedPrice = Number(p.printed_price && p.printed_price > unitPrice ? p.printed_price : (unitPrice + defaultDiscountSum));
       return {
         id: p._id || p.id,
         slug: p.slug,
@@ -135,14 +139,14 @@ export async function POST(req) {
       discount = Number(qRes.discount || 0);
     }
 
-    const gc = await (await col('globalConfigs')).findOne({});
-    const giftFeePerUnit = Number(gc?.gift_packing_charge ?? 47);
+    const prepaidDiscountValue = mode === 'online' ? Number(gc.prepaid_discount ?? 20) : 0;
+    const codFeeValue = mode === 'cod' ? Number(gc.prepaid_discount ?? 20) : 0;
 
     const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(totalQty, mode);
     const handlingFee = calcHandlingFee(totalQty, mode);
-    const giftFee = calcGiftFee(totalQty, giftPackaging, giftFeePerUnit);
+    const giftFee = 0;
 
-    const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
+    const total = Math.max(0, Math.round(subtotal - discount - prepaidDiscountValue + deliveryFee + handlingFee + giftFee + codFeeValue));
     const number = 'MUG' + Date.now().toString(36).toUpperCase();
     const orderId = crypto.randomUUID();
     const accessToken = makeOrderToken(orderId);
@@ -169,8 +173,10 @@ export async function POST(req) {
       subtotal,
       delivery_fee: deliveryFee,
       handling_fee: handlingFee,
-      gift_fee: giftFee,
-      gift_packaging: !!giftPackaging,
+      gift_fee: 0,
+      gift_packaging: false,
+      prepaid_discount: prepaidDiscountValue,
+      cod_fee: codFeeValue,
       discount,
       total,
       coupon: couponCode,

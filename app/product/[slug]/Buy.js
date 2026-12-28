@@ -21,7 +21,7 @@ const PRODUCT_SPECS_MAP = {
   'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' }
 };
 
-export default function Buy({p}) {
+export default function Buy({p, initialConfig}) {
   if (!p) return null;
   const [q, setQ] = useState(1);
   const [showRate, setShowRate] = useState(false);
@@ -30,11 +30,11 @@ export default function Buy({p}) {
   const [checkingRateAuth, setCheckingRateAuth] = useState(false);
   const [navigatingPlain, setNavigatingPlain] = useState(false);
   const [checkingCustomizeAuth, setCheckingCustomizeAuth] = useState(false);
-  const [config, setConfig] = useState({
+  const [config, setConfig] = useState(initialConfig || {
     gen_discount: 30,
     sale_discount: 70,
     bulk_discount: 10,
-    sale_title: 'Christmas Special',
+    sale_title: '',
     sale_end_time: ''
   });
 
@@ -48,7 +48,7 @@ export default function Buy({p}) {
               gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
               sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
               bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
-              sale_title: d.sale_title || 'Christmas Special',
+              sale_title: d.sale_title || '',
               sale_end_time: d.sale_end_time || ''
             });
           }
@@ -56,14 +56,16 @@ export default function Buy({p}) {
         .catch(() => {});
     };
 
-    fetchConfig();
+    if (!initialConfig?.sale_title) {
+      fetchConfig();
+    }
     const interval = setInterval(fetchConfig, 8000);
     window.addEventListener('bm2-sync-refresh', fetchConfig);
     return () => {
       clearInterval(interval);
       window.removeEventListener('bm2-sync-refresh', fetchConfig);
     };
-  }, []);
+  }, [initialConfig]);
 
   const name = p.name || p.title || 'Mug';
   const basePrice = p.original_price || p.price || 499;
@@ -124,8 +126,9 @@ export default function Buy({p}) {
   };
   const currentPrice = selSize.price;
 
-  const originalPrice = p.original_price || p.price || 0;
-  const printedPrice = p.printed_price || p.price || 0;
+  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+  const originalPrice = selSize.price || p.original_price || p.price || 0;
+  const printedPrice = originalPrice + discountSum;
   const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
   const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
   const images = [p.cover_img, p.design_img, p.dimensions_img, ...(p.other_pics || [])].filter(Boolean);
@@ -312,7 +315,7 @@ export default function Buy({p}) {
               <circle cx="5.5" cy="18.5" r="2.5"></circle>
               <circle cx="18.5" cy="18.5" r="2.5"></circle>
             </svg>
-            <span>Fast delivery in <b>5–8 business days</b> across India</span>
+            <span>Fast delivery in <b>3–8 business days</b> across India</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#1e293b', fontWeight: 600 }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
@@ -332,10 +335,12 @@ export default function Buy({p}) {
 
       {/* Product Details & Actions Column */}
       <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%'}}>
-        {p.niche && (
+        {config.sale_title ? (
           <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--blue)', background: 'rgba(36, 60, 143, 0.08)', padding: '4px 12px', borderRadius: 99, letterSpacing: '.04em', textTransform: 'uppercase', display: 'inline-flex', alignSelf: 'flex-start', width: 'fit-content', marginBottom: 8}}>
-            {p.niche}
+            {config.sale_title}
           </span>
+        ) : (
+          <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'transparent', background: 'rgba(36, 60, 143, 0.06)', padding: '4px 20px', borderRadius: 99, display: 'inline-flex', alignSelf: 'flex-start', width: 110, height: 24, marginBottom: 8, animation: 'pulse 1.5s infinite'}} />
         )}
         <h1 style={{fontSize: 'clamp(1.8rem, 4.5vw, 2.6rem)', fontWeight: 800, margin: '4px 0 12px', lineHeight: 1.2, wordBreak: 'break-word'}}>
           {name}
@@ -345,7 +350,7 @@ export default function Buy({p}) {
           {hasDiscount && <s style={{color: 'var(--mute)', fontSize: '1.1rem'}}>{inr(printedPrice)}</s>}
           {hasDiscount && (
             <span style={{background: 'linear-gradient(135deg, #243c8f 0%, #172a6b 100%)', color: '#fff', fontSize: '0.78rem', fontWeight: 800, padding: '5px 12px', borderRadius: 99, boxShadow: '0 4px 12px rgba(36,60,143,0.25)'}}>
-              🔥 Festive Sale Offer: Save {inr(printedPrice - originalPrice)} ({discountPct}% OFF)
+              🔥 {config.sale_title || 'Sale Offer'}: Save {inr(printedPrice - originalPrice)} ({discountPct}% OFF)
             </span>
           )}
         </div>

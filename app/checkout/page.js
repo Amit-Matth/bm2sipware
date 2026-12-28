@@ -13,10 +13,8 @@ import {
   inr,
   calcDeliveryFee,
   calcHandlingFee,
-  calcGiftFee,
   DELIVERY_FEE_PER_UNIT,
-  HANDLING_FEE_PER_UNIT,
-  GIFT_PACKAGING_PER_UNIT
+  HANDLING_FEE_PER_UNIT
 } from '@/lib/format';
 
 // Predefined list of Indian States
@@ -730,6 +728,49 @@ function CheckoutStyles() {
         box-shadow: none !important;
       }
 
+      /* Email input with info icon */
+      .ck-page .ck-email-wrap {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        width: 100%;
+        height: 50px;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: #fff;
+        border: 1.5px solid rgba(36, 60, 143, 0.14);
+        border-radius: 16px;
+        box-shadow: 0 8px 18px -14px var(--ck-glow);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      .ck-page .ck-email-wrap.is-disabled {
+        background: var(--bg);
+      }
+      .ck-page .ck-email-wrap:focus-within {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 4px rgba(36, 60, 143, 0.14);
+      }
+      .ck-page .ck-email-wrap input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: 0 !important;
+        border-radius: 14px 0 0 14px !important;
+        box-shadow: none !important;
+        background: transparent !important;
+      }
+      .ck-page .ck-email-info {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 0 14px;
+        cursor: pointer;
+        color: var(--blue);
+        flex-shrink: 0;
+        user-select: none;
+      }
+
       /* ───────── Option tiles (payment + packaging) ───────── */
       .ck-opts {
         display: grid;
@@ -1058,6 +1099,7 @@ function CheckoutStyles() {
         justify-content: center;
         padding: 20px;
         text-align: center;
+        overflow: hidden;
         background:
           radial-gradient(640px 360px at 50% 15%, rgba(36, 60, 143, 0.14), transparent 70%),
           radial-gradient(520px 320px at 50% 85%, rgba(16, 185, 129, 0.14), transparent 70%),
@@ -1688,12 +1730,11 @@ export default function Checkout() {
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
   const [citySearch, setCitySearch] = useState('');
   const [mode, setMode] = useState('online'); // 'online' | 'cod'
-  const [giftPackaging, setGiftPackaging] = useState(false);
-  const [giftPackingCharge, setGiftPackingCharge] = useState(GIFT_PACKAGING_PER_UNIT);
   const [config, setConfig] = useState({
     gen_discount: 30,
     sale_discount: 70,
     bulk_discount: 10,
+    prepaid_discount: 20,
     sale_title: 'Christmas Special'
   });
   const [busy, setBusy] = useState(false);
@@ -1703,9 +1744,67 @@ export default function Checkout() {
   const [mounted, setMounted] = useState(false);
   const [timeLeft, setTimeLeft] = useState(900); // 15 minutes checkout session
   const [showOtpModal, setShowOtpModal] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
+
+  useEffect(() => {
+    if (showOtpModal) {
+      const prevBody = document.body.style.overflow;
+      const prevHtml = document.documentElement.style.overflow;
+      document.body.style.overflow = 'hidden';
+      document.documentElement.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevBody;
+        document.documentElement.style.overflow = prevHtml;
+      };
+    }
+  }, [showOtpModal]);
+
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
+  const otpCode = otpDigits.join('');
+  const otpRefs = useRef([]);
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpError, setOtpError] = useState('');
+
+  const handleOtpChange = (index, value) => {
+    const digit = value.replace(/\D/g, '').slice(-1);
+    const newDigits = [...otpDigits];
+    newDigits[index] = digit;
+    setOtpDigits(newDigits);
+    setOtpError('');
+
+    if (digit && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.key === 'Backspace') {
+      if (!otpDigits[index] && index > 0) {
+        otpRefs.current[index - 1]?.focus();
+      } else {
+        const newDigits = [...otpDigits];
+        newDigits[index] = '';
+        setOtpDigits(newDigits);
+      }
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e) => {
+    e.preventDefault();
+    const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (pastedData) {
+      const newDigits = ['', '', '', '', '', ''];
+      for (let i = 0; i < pastedData.length; i++) {
+        newDigits[i] = pastedData[i];
+      }
+      setOtpDigits(newDigits);
+      const nextIndex = Math.min(pastedData.length, 5);
+      otpRefs.current[nextIndex]?.focus();
+    }
+  };
   const [sendingCode, setSendingCode] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
@@ -1811,7 +1910,6 @@ export default function Checkout() {
   useEffect(() => {
     setMounted(true);
     try {
-      setGiftPackaging(localStorage.getItem('giftPackaging') === 'true');
       const params = new URLSearchParams(window.location.search);
       setIsBuyNowMode(params.get('mode') === 'buynow');
       const saved = sessionStorage.getItem('buy_now_item');
@@ -1825,13 +1923,11 @@ export default function Checkout() {
         .then(res => res.json())
         .then(d => {
           if (d) {
-            if (d.gift_packing_charge !== undefined) {
-              setGiftPackingCharge(Number(d.gift_packing_charge) || GIFT_PACKAGING_PER_UNIT);
-            }
             setConfig({
               gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
               sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
               bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
+              prepaid_discount: d.prepaid_discount !== undefined ? Number(d.prepaid_discount) : 20,
               sale_title: d.sale_title || 'Christmas Special'
             });
           }
@@ -1948,89 +2044,63 @@ export default function Checkout() {
     }));
   };
 
-  const handleGiftToggle = (e) => {
-    const checked = e.target.checked;
-    setGiftPackaging(checked);
-    try {
-      localStorage.setItem('giftPackaging', checked ? 'true' : 'false');
-    } catch {}
-  };
-
   const set = k => e => setF({...f, [k]: e.target.value});
+
+  const prepaidDiscountValue = Number(config.prepaid_discount ?? 20);
+  const prepaidDiscount = mode === 'online' ? prepaidDiscountValue : 0;
+  const codFee = mode === 'cod' ? prepaidDiscountValue : 0;
 
   const discount = 0;
   const deliveryFee = 0;
   const handlingFee = 0;
-  const giftFee = calcGiftFee(count, giftPackaging, giftPackingCharge);
-  const total = Math.max(0, Math.round(subtotal - discount + deliveryFee + handlingFee + giftFee));
-  const originalTotal = originalSubtotal + baseDeliveryFee + HANDLING_FEE_PER_UNIT + giftFee;
+  const giftFee = 0;
+  const total = Math.max(0, Math.round(subtotal - discount - prepaidDiscount + deliveryFee + handlingFee + giftFee + codFee));
+  const originalTotal = originalSubtotal + baseDeliveryFee + HANDLING_FEE_PER_UNIT;
 
   async function place(e) {
     e.preventDefault();
-    setBusy(true);
     setMsg('');
 
     const cleanPhone = normalizePhone10(f.phone);
     if (!f.name || f.name.trim().length < 2 || f.name.length > 60) {
       setMsg('Please enter a valid full name (2 to 60 characters).');
-      setBusy(false);
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) {
       setMsg('Please enter a valid email address.');
-      setBusy(false);
       return;
     }
     if (!/^\d{10}$/.test(cleanPhone)) {
       setMsg('Please enter a valid 10-digit mobile number.');
-      setBusy(false);
       return;
     }
     if (!f.line1 || f.line1.trim().length < 5 || f.line1.length > 150) {
       setMsg('Address Line 1 is required (between 5 and 150 characters).');
-      setBusy(false);
       return;
     }
     if (!f.city || f.city.trim().length < 2) {
       setMsg('Please enter a valid city name.');
-      setBusy(false);
       return;
     }
     if (!f.state) {
       setMsg('Please select your state.');
-      setBusy(false);
       return;
     }
     if (!/^\d{6}$/.test(f.pincode.trim())) {
       setMsg('Please enter a valid 6-digit postal pincode.');
-      setBusy(false);
       return;
     }
 
-    if (accountUser || emailVerified) {
+    if (accountUser) {
+      setBusy(true);
       await executeOrderPlacement();
       return;
     }
 
-    try {
-      const sendRes = await fetch('/api/users/send-code', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ email: f.email.trim(), purpose: 'checkout' })
-      });
-      const sendData = await sendRes.json();
-      if (!sendRes.ok) {
-        setMsg(sendData.error || 'Could not send verification code to email.');
-        setBusy(false);
-        return;
-      }
-      setBusy(false);
-      setCodeSent(true);
-      setShowOtpModal(true);
-    } catch (err) {
-      setMsg('Error sending verification code. Please try again.');
-      setBusy(false);
-    }
+    setCodeSent(false);
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpError('');
+    setShowOtpModal(true);
   }
 
   async function sendEmailOtpOnly() {
@@ -2142,8 +2212,7 @@ export default function Checkout() {
             design_url: i.design_url || i.image || i.cover_img,
             custom_order_id: i.custom_order_id
           })),
-          mode,
-          giftPackaging
+          mode
         })
       });
 
@@ -2167,7 +2236,6 @@ export default function Checkout() {
           removeItemsByKey(checkoutItems.map(i => i.cartKey || i.id));
         }
         try {
-          localStorage.removeItem('giftPackaging');
           sessionStorage.removeItem('checkout_session_time');
         } catch {}
         r.push(`/order/${j.id}${j.token ? `?token=${encodeURIComponent(j.token)}` : ''}`);
@@ -2497,19 +2565,24 @@ export default function Checkout() {
                   />
 
                   <div className="f2">
-                    <input
-                      required
-                      type="email"
-                      placeholder="Email address"
-                      value={f.email}
-                      onChange={e => {
-                        setF({ ...f, email: e.target.value });
-                        setCodeSent(false);
-                        setEmailVerified(false);
-                      }}
-                      disabled={!!accountUser?.email || emailVerified}
-                      title={accountUser?.email ? 'Linked to your logged-in account' : undefined}
-                    />
+                    <div className={'ck-email-wrap' + (accountUser?.email ? ' is-disabled' : '')}>
+                      <input
+                        required
+                        type="email"
+                        placeholder="Email address"
+                        value={f.email}
+                        onChange={e => setF({ ...f, email: e.target.value })}
+                        disabled={!!accountUser?.email}
+                        title={accountUser?.email ? 'Linked to your logged-in account' : undefined}
+                      />
+                      <span className="ck-email-info" title="A verification code will be sent to this email before payment.">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="10"></circle>
+                          <line x1="12" y1="16" x2="12" y2="12"></line>
+                          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                        </svg>
+                      </span>
+                    </div>
 
                     {/* Mobile Input with fixed +91 prefix */}
                     <div className={'ck-phone' + (accountUser?.phone ? ' is-disabled' : '')}>
@@ -2527,136 +2600,12 @@ export default function Checkout() {
                       />
                     </div>
 
-                    {accountUser?.email ? (
+                    {accountUser?.email && (
                       <div style={{ gridColumn: '1 / -1', fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                         Verified Logged-in Account
-                      </div>
-                    ) : showVerifiedBadge ? (
-                      <div style={{ gridColumn: '1 / -1', fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        Email Verified with Code
-                      </div>
-                    ) : null}
-
-                    {!emailVerified && (
-                      <div style={{ gridColumn: '1 / -1', marginTop: 4 }}>
-                        {(() => {
-                          const hasName = Boolean(f.name.trim());
-                          const hasEmail = Boolean(/^\S+@\S+\.\S+$/.test(f.email.trim()));
-                          const hasPhone = Boolean(/^\d{10}$/.test(normalizePhone10(f.phone)));
-
-                          const otpPlaceholder = codeSent
-                            ? "Enter 6-digit code sent to email"
-                            : !hasName
-                            ? "Please enter your name above first"
-                            : !hasEmail
-                            ? "Please enter a valid email address above first"
-                            : !hasPhone
-                            ? "Please enter your 10-digit mobile number above first"
-                            : "Click 'Get Code' to verify email";
-                          return (
-                            <>
-                              <div style={{
-                                position: 'relative',
-                                width: '100%',
-                                display: 'flex',
-                                alignItems: 'center',
-                                background: !codeSent ? '#f8fafc' : '#fff',
-                                border: '1.5px solid #cbd5e1',
-                                borderRadius: 16,
-                                overflow: 'hidden',
-                                boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
-                              }}>
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  maxLength={6}
-                                  placeholder={otpPlaceholder}
-                                  value={otpCode}
-                                  disabled={!codeSent}
-                                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                  style={{
-                                    flex: 1,
-                                    border: 'none',
-                                    outline: 'none',
-                                    background: 'transparent',
-                                    padding: '13px 16px',
-                                    fontSize: '0.95rem',
-                                    color: '#0f172a',
-                                    fontWeight: 'normal',
-                                    letterSpacing: otpCode ? '.15em' : 'normal',
-                                    cursor: !codeSent ? 'not-allowed' : 'text'
-                                  }}
-                                />
-
-                                {!codeSent ? (
-                                  <button
-                                    type="button"
-                                    onClick={sendEmailOtpOnly}
-                                    disabled={sendingCode || !f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim()) || !/^\d{10}$/.test(normalizePhone10(f.phone))}
-                                    style={{
-                                      margin: '6px',
-                                      padding: '8px 18px',
-                                      borderRadius: 10,
-                                      background: 'var(--blue)',
-                                      color: '#fff',
-                                      fontSize: '0.85rem',
-                                      fontWeight: 700,
-                                      border: 'none',
-                                      cursor: 'pointer',
-                                      flexShrink: 0,
-                                      opacity: (sendingCode || !f.name.trim() || !/^\S+@\S+\.\S+$/.test(f.email.trim()) || !/^\d{10}$/.test(normalizePhone10(f.phone))) ? 0.5 : 1
-                                    }}
-                                  >
-                                    {sendingCode ? 'Sending…' : 'Get Code'}
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={verifyOtpOnly}
-                                    disabled={otpVerifying || otpCode.length < 6}
-                                    style={{
-                                      margin: '6px',
-                                      padding: '8px 18px',
-                                      borderRadius: 10,
-                                      background: '#059669',
-                                      color: '#fff',
-                                      fontSize: '0.85rem',
-                                      fontWeight: 800,
-                                      border: 'none',
-                                      cursor: otpCode.length < 6 ? 'not-allowed' : 'pointer',
-                                      flexShrink: 0,
-                                      opacity: otpCode.length < 6 ? 0.6 : 1
-                                    }}
-                                  >
-                                    {otpVerifying ? 'Verifying…' : 'Verify Code'}
-                                  </button>
-                                )}
-                              </div>
-
-                              {codeSent && !otpError && (
-                                <span style={{ color: '#047857', fontSize: '0.76rem', fontWeight: 700, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#047857" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                                    <polyline points="22,6 12,13 2,6"></polyline>
-                                  </svg>
-                                  Verification code sent to your email inbox (check spam if not found).
-                                </span>
-                              )}
-
-                              {otpError && (
-                                <span style={{ color: '#dc2626', fontSize: '0.78rem', fontWeight: 700, marginTop: 4, display: 'block' }}>
-                                  {otpError}
-                                </span>
-                              )}
-                            </>
-                          );
-                        })()}
                       </div>
                     )}
                   </div>
@@ -2827,7 +2776,14 @@ export default function Checkout() {
                     />
                     <span className="ck-ico"><IconCreditCard size={18} color="var(--blue)" /></span>
                     <span className="ck-opt-txt">
-                      <b>Pay Online (Prepaid)</b>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <b>Pay Online (Prepaid)</b>
+                        {prepaidDiscountValue > 0 && (
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, background: '#d1fae5', color: '#065f46', padding: '2px 8px', borderRadius: 99 }}>
+                            Save ₹{prepaidDiscountValue} extra
+                          </span>
+                        )}
+                      </div>
                       <small>UPI, Cards, Netbanking</small>
                     </span>
                     {mode === 'online' ? (
@@ -2865,6 +2821,15 @@ export default function Checkout() {
                     <IconAlert size={18} color="#DC2626" /> Cash on Delivery (COD) is available for up to 2 items only. Please select Online (Prepaid) for orders with 3 or more items.
                   </div>
                 )}
+
+                {/* Launch Offer Notice (Always shown for both Prepaid & COD) */}
+                <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(217,119,6,0.06) 100%)', border: '1.5px solid rgba(245,158,11,0.3)', borderRadius: 14, padding: '12px 16px', marginTop: 14, fontSize: '0.84rem', color: '#92400e', display: 'flex', alignItems: 'flex-start', gap: 10, lineHeight: 1.5 }}>
+                  <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>⚡</span>
+                  <div>
+                    <b style={{ display: 'block', marginBottom: 2, color: '#b45309' }}>Limited-Time Launch Offer:</b>
+                    Delivery fees ({inr(baseDeliveryFee)}) and Handling charges ({inr(HANDLING_FEE_PER_UNIT)}) are <b>100% FREE</b> on all orders (Prepaid &amp; COD) for this launch period only! Regular delivery &amp; handling fees will apply after the launch window.
+                  </div>
+                </div>
               </div>
 
             </div>
@@ -2872,28 +2837,6 @@ export default function Checkout() {
             {/* RIGHT COLUMN */}
             <div className="ck-col">
 
-              {/* Packaging Preference */}
-              <div className="ck-card">
-                <CardHead icon={<IconGift size={18} color="#fff" />}>Packaging Preference</CardHead>
-
-                <label className={'ck-opt' + (giftPackaging ? ' on' : '')}>
-                  <input
-                    type="checkbox"
-                    checked={giftPackaging}
-                    onChange={handleGiftToggle}
-                  />
-                  <span className="ck-ico"><IconGift size={18} color="var(--blue)" /></span>
-                  <span className="ck-opt-txt">
-                    <b>Custom Gift Packaging (+{inr(giftPackingCharge)} / product)</b>
-                    <small>Individually wrapped in vibrant festival gift paper.</small>
-                  </span>
-                  {giftPackaging ? (
-                    <span className="ck-check-badge">✓</span>
-                  ) : (
-                    <span className="ck-uncheck-badge" />
-                  )}
-                </label>
-              </div>
 
               {/* Order Summary + Pay CTA */}
               <div className="ck-card ck-summary">
@@ -2937,6 +2880,8 @@ export default function Checkout() {
                       everydaySavingsTotal={everydaySavingsTotal}
                       saleSavingsTotal={saleSavingsTotal}
                       bulkDiscountTotal={bulkDiscountTotal}
+                      prepaidDiscount={prepaidDiscountValue}
+                      isOnline={mode === 'online'}
                       saleTitle={config?.sale_title || 'Christmas Special'}
                       reviewCashback={config?.review_cashback || 50}
                       dealsUrl="/deals"
@@ -2952,7 +2897,7 @@ export default function Checkout() {
 
                     {totalSavings > 0 && (
                       <div className="line" style={{ color: '#059669', fontWeight: 600 }}>
-                        <span className="k">Special Sale Discount</span>
+                        <span className="k">{config?.sale_title || 'Christmas Special'}</span>
                         <span className="v">-{inr(totalSavings)}</span>
                       </div>
                     )}
@@ -2982,12 +2927,6 @@ export default function Checkout() {
                       </span>
                     </div>
 
-                    {giftPackaging && (
-                      <div className="line">
-                        <span className="k">Gift Packaging ({inr(giftPackingCharge)} / prod)</span>
-                        <span className="v">{inr(giftFee)}</span>
-                      </div>
-                    )}
 
                     <div className="line tot ck-total">
                       <span>Total Amount</span>
@@ -3000,16 +2939,7 @@ export default function Checkout() {
                     </div>
                   </div>
 
-                  {/* Launch Offer Notice for COD (Shown ONLY when COD is selected) */}
-                  {mode === 'cod' && (
-                    <div style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(217,119,6,0.06) 100%)', border: '1.5px solid rgba(245,158,11,0.3)', borderRadius: 14, padding: '12px 16px', marginTop: 14, fontSize: '0.84rem', color: '#92400e', display: 'flex', alignItems: 'flex-start', gap: 10, lineHeight: 1.5 }}>
-                      <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>⚡</span>
-                      <div>
-                        <b style={{ display: 'block', marginBottom: 2, color: '#b45309' }}>Limited-Time COD Launch Offer:</b>
-                        Delivery fees ({inr(baseDeliveryFee)}) and Handling charges ({inr(HANDLING_FEE_PER_UNIT)}) are <b>100% FREE</b> on Cash on Delivery orders for this launch period only! Regular delivery &amp; handling fees will apply after the launch window.
-                      </div>
-                    </div>
-                  )}
+                  {/* Launch Offer Notice moved to Payment Method card */}
                 </div>
 
                 {/* Error message banner */}
@@ -3055,6 +2985,153 @@ export default function Checkout() {
           </form>
         </div>
       </div>
+
+      {showOtpModal && (
+        <div className="ck-overlay" role="dialog" aria-modal="true">
+          <div className="ck-overlay-card" style={{maxWidth: 440, width: '100%', padding: '32px 30px', borderRadius: 28, textAlign: 'center', boxSizing: 'border-box', overflow: 'hidden'}}>
+
+            {/* Top Verification Icon */}
+            <div style={{width: 52, height: 52, borderRadius: '50%', background: 'rgba(36, 60, 143, 0.08)', color: 'var(--blue)', display: 'grid', placeItems: 'center', margin: '0 auto 14px'}}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </div>
+
+            <h3 style={{fontSize: '1.35rem', fontWeight: 900, color: 'var(--ink)', marginBottom: 4, letterSpacing: '-0.02em'}}>Verify Your Email</h3>
+            <p style={{fontSize: '0.9rem', color: '#64748b', fontWeight: 600, marginBottom: 20}}>One quick step before completing your order.</p>
+
+            {!codeSent ? (
+              <div style={{display: 'grid', gap: 20, width: '100%', textAlign: 'center'}}>
+                <p style={{color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, margin: 0}}>
+                  A 6-digit confirmation code will be sent to <span style={{display: 'inline-block', background: '#f1f5f9', padding: '2px 8px', borderRadius: 8, fontWeight: 800, color: 'var(--ink)'}}>{f.email}</span> to verify and complete your checkout.
+                </p>
+
+                {otpError && (
+                  <span style={{color: '#dc2626', fontSize: '0.82rem', fontWeight: 700, display: 'block', textAlign: 'center'}}>
+                    {otpError}
+                  </span>
+                )}
+
+                <div style={{display: 'grid', gap: 10, marginTop: 4}}>
+                  <button
+                    type="button"
+                    disabled={sendingCode}
+                    onClick={sendEmailOtpOnly}
+                    className="btn"
+                    style={{width: '100%', padding: '14px 20px', borderRadius: 99, fontWeight: 800, fontSize: '0.95rem', opacity: sendingCode ? 0.7 : 1, textAlign: 'center'}}
+                  >
+                    {sendingCode ? 'Sending...' : 'Send Verification Code'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOtpModal(false);
+                      setCodeSent(false);
+                      setOtpDigits(['', '', '', '', '', '']);
+                      setOtpError('');
+                    }}
+                    style={{width: '100%', padding: '12px 18px', borderRadius: 99, background: '#f1f5f9', color: '#475569', border: 0, fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', textAlign: 'center'}}
+                  >
+                    &larr; Back to Checkout
+                  </button>
+                </div>
+
+                <div style={{textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600, marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6}}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{color: '#94a3b8'}}>
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0110 0v4"></path>
+                  </svg>
+                  <span>Your email helps us keep your order secure.</span>
+                </div>
+              </div>
+            ) : (
+              <div style={{display: 'grid', gap: 16, width: '100%', textAlign: 'left'}}>
+                <p style={{color: '#475569', fontSize: '0.92rem', lineHeight: 1.5, margin: 0, textAlign: 'center'}}>
+                  A 6-digit verification code has been sent to <span style={{display: 'inline-block', background: '#f1f5f9', padding: '2px 8px', borderRadius: 8, fontWeight: 800, color: 'var(--ink)'}}>{f.email}</span>. Please enter the code below to complete your order.
+                </p>
+
+                <div onPaste={handleOtpPaste}>
+                  <div style={{display: 'flex', gap: 8, justifyContent: 'center'}}>
+                    {otpDigits.map((digit, idx) => (
+                      <input
+                        key={idx}
+                        ref={el => otpRefs.current[idx] = el}
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={1}
+                        value={digit}
+                        onChange={e => handleOtpChange(idx, e.target.value)}
+                        onKeyDown={e => handleOtpKeyDown(idx, e.key)}
+                        style={{
+                          width: 44,
+                          height: 50,
+                          borderRadius: 12,
+                          border: '1.5px solid ' + (digit ? 'var(--blue)' : 'var(--line)'),
+                          background: '#fff',
+                          fontSize: '1.3rem',
+                          fontWeight: 800,
+                          textAlign: 'center',
+                          color: 'var(--ink)',
+                          outline: 'none',
+                          boxShadow: digit ? '0 0 0 3px rgba(36,60,143,0.12)' : 'none',
+                          transition: 'all 0.15s ease'
+                        }}
+                        autoFocus={idx === 0}
+                      />
+                    ))}
+                  </div>
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', fontSize: '0.81rem', color: '#64748b', marginTop: 14 }}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}>
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                      <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                    <span>Can’t find the email? Please check your <b>spam folder</b>.</span>
+                  </div>
+                  {otpError && (
+                    <span style={{color: '#dc2626', fontSize: '0.82rem', fontWeight: 700, marginTop: 8, display: 'block', textAlign: 'center'}}>
+                      {otpError}
+                    </span>
+                  )}
+                </div>
+
+                <div style={{display: 'grid', gap: 10, marginTop: 4}}>
+                  <button
+                    type="button"
+                    disabled={otpVerifying || otpCode.length < 6}
+                    onClick={verifyOtpAndPlace}
+                    className="btn"
+                    style={{width: '100%', padding: '14px 20px', borderRadius: 99, fontWeight: 800, fontSize: '0.95rem', opacity: otpCode.length < 6 ? 0.6 : 1, textAlign: 'center'}}
+                  >
+                    {otpVerifying ? 'Verifying...' : 'Verify & Place Order'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOtpModal(false);
+                      setCodeSent(false);
+                      setOtpDigits(['', '', '', '', '', '']);
+                      setOtpError('');
+                    }}
+                    style={{width: '100%', padding: '12px 18px', borderRadius: 99, background: '#f1f5f9', color: '#475569', border: 0, fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', textAlign: 'center'}}
+                  >
+                    &larr; Back to Checkout
+                  </button>
+                </div>
+
+                <div style={{textAlign: 'center', fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600, marginTop: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6}}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{color: '#94a3b8'}}>
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                    <path d="M7 11V7a5 5 0 0110 0v4"></path>
+                  </svg>
+                  <span>Your email helps us keep your order secure.</span>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      )}
 
       {sessionExpired && (
         <div className="ck-overlay" role="dialog" aria-modal="true">

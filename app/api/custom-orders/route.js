@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { col, now } from '@/lib/db';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser } from '@/lib/auth';
-import { sendMail, customPrintMail, proofsReadyMail, processingMail, changesRequestedMail, sendAdminAlert } from '@/lib/mail';
+import { sendMail, customPrintMail, proofsReadyMail, processingMail, changesRequestedMail, privateProductReadyMail, sendAdminAlert } from '@/lib/mail';
 import { ObjectId } from 'mongodb';
 
 export async function GET(req) {
@@ -27,7 +27,7 @@ export async function POST(req) {
   try {
     const user = await getAuthUser(req);
     const body = await req.json();
-    const { product_type, design_img_url, name, email, msg_note, quantity, gift_packaging, gift_packing_charge, quoted_price } = body;
+    const { product_type, design_img_url, name, email, msg_note, quantity, quoted_price } = body;
     const c = await col('customOrders');
     const safeDesignUrl = String(design_img_url || '').trim();
 
@@ -52,8 +52,8 @@ export async function POST(req) {
       email: safeEmail,
       msg_note: String(msg_note || '').trim(),
       quantity: Math.max(1, Number(quantity || 1)),
-      gift_packaging: !!gift_packaging,
-      gift_packing_charge: Number(gift_packing_charge || 47),
+      gift_packaging: false,
+      gift_packing_charge: 0,
       quoted_price: Number(quoted_price || 0),
       status: 'pending_review',
       created_at: now(),
@@ -96,7 +96,7 @@ export async function PATCH(req) {
     }
 
     const body = await req.json();
-    const { orderId, status, user_feedback, proof_images, selected_preview, qikink_order_id } = body;
+    const { orderId, status, user_feedback, proof_images, selected_preview, qikink_order_id, linked_product_id } = body;
     if (!orderId) {
       return NextResponse.json({ error: 'Order ID required' }, { status: 400 });
     }
@@ -123,6 +123,7 @@ export async function PATCH(req) {
     if (user_feedback !== undefined) updateFields.user_feedback = String(user_feedback);
     if (proof_images !== undefined) updateFields.proof_images = proof_images;
     if (selected_preview !== undefined) updateFields.selected_preview = selected_preview;
+    if (linked_product_id !== undefined) updateFields.linked_product_id = String(linked_product_id);
     if (qikink_order_id !== undefined) {
       updateFields.qikink_order_id = String(qikink_order_id);
       updateFields.qikink_status = 'sent';
@@ -133,6 +134,11 @@ export async function PATCH(req) {
 
     if (admin && status === 'proof_sent') {
       const mail = proofsReadyMail(order);
+      sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
+    }
+
+    if (admin && (status === 'ready_to_buy' || linked_product_id)) {
+      const mail = privateProductReadyMail(order);
       sendMail(order.email, mail.subject, mail.html, { text: mail.text }).catch(() => {});
     }
 
@@ -173,8 +179,8 @@ export async function PATCH(req) {
         subtotal: order.quoted_price,
         shipping_fee: 0,
         handling_fee: 0,
-        gift_fee: order.gift_packaging ? order.gift_packing_charge * order.quantity : 0,
-        gift_packaging: order.gift_packaging,
+        gift_fee: 0,
+        gift_packaging: false,
         mode: 'online',
         status: 'placed',
         qikink_status: 'pending_manual_review',

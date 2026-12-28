@@ -283,10 +283,10 @@ export default function CartProvider({ children }) {
   const itemCount = mounted ? items.length : 0;
   const subtotal = mounted ? items.reduce((a, i) => a + i.qty * i.price, 0) : 0;
 
-  const selectedItems = mounted ? items.filter(i => selectedKeys.includes(itemKey(i))) : [];
-  const selectedCount = selectedItems.reduce((a, i) => a + i.qty, 0);
-  const selectedItemCount = selectedItems.length;
-  const rawSubtotal = selectedItems.reduce((a, i) => a + i.qty * i.price, 0);
+  const selectedItems = mounted ? items : [];
+  const selectedCount = count;
+  const selectedItemCount = itemCount;
+  const rawSubtotal = subtotal;
 
   const bulkDiscountTotal = selectedItems.reduce((acc, i) => {
     if (i.qty >= 2) {

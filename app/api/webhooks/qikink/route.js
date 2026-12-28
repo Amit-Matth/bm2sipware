@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { col, now } from '@/lib/db';
 import { NextResponse } from 'next/server';
-import { sendMail, shippingUpdateMail, deliveryMail, sendAdminAlert } from '@/lib/mail';
+import { sendMail, deliveryMail, sendAdminAlert } from '@/lib/mail';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,21 +65,7 @@ export async function POST(req) {
       status: nextStatus,
     };
 
-    if (nextStatus === 'shipped' && !order.shipping_email_sent) {
-      const mail = shippingUpdateMail(updatedOrder);
-      const mailRes = await sendMail(order.email, mail.subject, mail.html, { text: mail.text });
-      await orders.updateOne(
-        { id: order.id },
-        {
-          $set: {
-            shipping_email_sent: mailRes.ok,
-            email_status: mailRes.ok ? (mailRes.fallbackUsed ? 'sent_fallback' : 'sent') : 'failed',
-            email_provider: mailRes.provider || 'none',
-            email_error: mailRes.ok ? null : mailRes.error || null,
-          },
-        }
-      );
-    } else if (nextStatus === 'delivered' && !order.delivery_email_sent) {
+    if (nextStatus === 'delivered' && !order.delivery_email_sent) {
       const mail = deliveryMail(updatedOrder);
       const mailRes = await sendMail(order.email, mail.subject, mail.html, { text: mail.text });
       await orders.updateOne(

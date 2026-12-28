@@ -4,7 +4,7 @@ import {useState, useEffect} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useCart} from '@/components/CartProvider';
-import {inr, calcDeliveryFee, calcGiftFee, GIFT_PACKAGING_PER_UNIT, DELIVERY_FEE_PER_UNIT, HANDLING_FEE_PER_UNIT} from '@/lib/format';
+import {inr, calcDeliveryFee, DELIVERY_FEE_PER_UNIT, HANDLING_FEE_PER_UNIT} from '@/lib/format';
 import {Img} from '@/components/ProductCard';
 import Loading from '@/app/loading';
 import SavingsOfferCard from '@/components/SavingsOfferCard';
@@ -383,7 +383,7 @@ function CartStyles() {
       .wrap.ct-wrap .ct-item {
         position: relative;
         display: grid;
-        grid-template-columns: auto 88px minmax(0, 1fr) auto;
+        grid-template-columns: 88px minmax(0, 1fr) auto;
         gap: 18px;
         align-items: center;
         padding: 12px 18px 12px 12px;
@@ -699,40 +699,32 @@ function CartStyles() {
         box-shadow: 0 28px 42px -16px rgba(0, 0, 0, 0.55);
       }
 
-      .ct-trust {
-        grid-column: 1 / -1;
-        margin: 0;
-        padding: 16px 28px;
-        border-radius: 0;
-        background: var(--ct-soft);
-        display: flex;
-        flex-wrap: wrap;
-        gap: 14px 30px;
-        font-size: 0.8rem;
-        color: var(--mute);
-        border-top: 1px solid color-mix(in srgb, var(--blue) 10%, var(--line));
+      .ct-stub-trust {
+        display: grid;
+        gap: 12px;
+        margin-top: 6px;
+        padding-top: 18px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.22);
       }
 
-      .ct-trust-row {
+      .ct-stub-trust-row {
         display: flex;
         align-items: center;
         gap: 12px;
+        font-size: 0.82rem;
+        color: rgba(255, 255, 255, 0.88);
       }
 
-      .ct-trust-row b {
-        color: var(--ink);
-      }
-
-      .ct-trust-ico {
-        width: 34px;
-        height: 34px;
-        border-radius: 11px;
+      .ct-stub-trust-ico {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
         background: #fff;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        box-shadow: 0 8px 16px -10px var(--ct-glow);
+        box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.25);
       }
 
       @media (max-width: 900px) {
@@ -759,7 +751,7 @@ function CartStyles() {
           border-radius: 30px;
         }
         .wrap.ct-wrap .ct-item {
-          grid-template-columns: auto 72px minmax(0, 1fr) auto;
+          grid-template-columns: 72px minmax(0, 1fr) auto;
           gap: 12px;
           padding: 10px 12px 10px 10px;
         }
@@ -820,24 +812,17 @@ export default function Cart() {
     setQty,
     count,
     itemCount,
-    selectedKeys,
-    selectedItems,
-    selectedCount,
-    selectedItemCount,
     selectedSubtotal,
     originalSubtotal,
     everydaySavingsTotal,
     saleSavingsTotal,
     bulkDiscountTotal,
     totalSavings,
-    config,
-    toggleSelect,
-    selectAll
+    config
   } = useCart();
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const [checkingCartCustomAuth, setCheckingCartCustomAuth] = useState(false);
-  const originalCartTotal = originalSubtotal + DELIVERY_FEE_PER_UNIT + HANDLING_FEE_PER_UNIT;
 
   const handleOrderCustomPrint = (e) => {
     e.preventDefault();
@@ -851,11 +836,6 @@ export default function Cart() {
   if (!mounted) {
     return <Loading />;
   }
-
-  const allSelected = items.length > 0 && items.every(i => selectedKeys.includes(i.cartKey || i.id));
-  const toggleSelectAll = () => {
-    selectAll(!allSelected);
-  };
 
   // Ultra-Cool Empty Cart State
   if (!items.length) {
@@ -934,22 +914,13 @@ export default function Cart() {
               <div className="ct-ico">
                 <IconPackage size={18} color="var(--blue)" />
               </div>
-              <h2 className="ct-sec-title">Selected Items</h2>
+              <h2 className="ct-sec-title">Your Items</h2>
             </div>
-            <label style={{display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 700, cursor: 'pointer', userSelect: 'none'}}>
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleSelectAll}
-              />
-              Select All
-            </label>
           </div>
 
           <div className="ct-items">
             {items.map(i => {
               const key = i.cartKey || i.id;
-              const isSelected = selectedKeys.includes(key);
               const isCustom = i.slug === 'custom-print' || i.custom_order_id || (i.name && i.name.toLowerCase().includes('custom'));
               const itemSlug = (() => {
                 if (isCustom) return null;
@@ -964,7 +935,7 @@ export default function Cart() {
                 const cleanName = n.includes('|') ? n.split('|')[1] : n;
                 return cleanName.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || '#';
               })();
-              const itemHref = isCustom ? '/custom-print' : `/product/${itemSlug}`;
+              const itemHref = isCustom ? '/custom-print' : (itemSlug && itemSlug !== '#' ? `/product/${itemSlug}` : '/shop');
 
               return (
                 <div
@@ -972,15 +943,10 @@ export default function Cart() {
                   className="cart-item-row ct-item"
                   style={{ cursor: 'pointer' }}
                   onClick={(e) => {
-                    if (e.target.closest('input[type="checkbox"]') || e.target.closest('button')) return;
+                    if (e.target.closest('button')) return;
                     router.push(itemHref);
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onChange={() => toggleSelect(key)}
-                  />
                   <Link href={itemHref} className="ct-thumb">
                     <Img src={i.image} alt={i.name}/>
                   </Link>
@@ -992,7 +958,8 @@ export default function Cart() {
                     <div className="ct-price" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 800, color: 'var(--blue)' }}>{inr(i.price)}</span>
                       {(() => {
-                        const itemMrp = i.printed_price || i.original_price || (i.price + (config?.gen_discount || 30) + (config?.sale_discount || 70));
+                        const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+                        const itemMrp = i.price + discountSum;
                         return itemMrp > i.price ? (
                           <s style={{ color: 'var(--mute)', fontSize: '0.85rem' }}>
                             {inr(itemMrp)}
@@ -1049,35 +1016,29 @@ export default function Cart() {
                 <div className="ct-ico">
                   <IconClipboard size={18} color="var(--blue)" />
                 </div>
-                <h2 className="ct-sec-title">Order Summary ({selectedItemCount})</h2>
+                <h2 className="ct-sec-title">Order Summary ({itemCount})</h2>
               </div>
 
-              {selectedItems.length === 0 ? (
-                <div style={{padding: '14px 16px', background: 'var(--bg)', borderRadius: 12, color: 'var(--mute)', fontSize: '0.88rem'}}>
-                  Select at least one item from your cart to proceed to checkout.
+              <div style={{display: 'grid', gap: 8, fontSize: '0.9rem', color: 'var(--ink)'}}>
+                <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                  <span style={{color: 'var(--mute)'}}>Item Total (MRP):</span>
+                  <span style={{fontWeight: 600, color: 'var(--mute)'}}>{inr(originalSubtotal)}</span>
                 </div>
-              ) : (
-                <div style={{display: 'grid', gap: 8, fontSize: '0.9rem', color: 'var(--ink)'}}>
-                  <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                    <span style={{color: 'var(--mute)'}}>Item Total (MRP):</span>
-                    <span style={{fontWeight: 600, color: 'var(--mute)'}}>{inr(originalSubtotal)}</span>
+                {totalSavings > 0 && (
+                  <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                    <span>Offer Discounts Applied:</span>
+                    <span style={{fontWeight: 700}}>−{inr(totalSavings)}</span>
                   </div>
-                  {totalSavings > 0 && (
-                    <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
-                      <span>Offer Discounts Applied:</span>
-                      <span style={{fontWeight: 700}}>−{inr(totalSavings)}</span>
-                    </div>
-                  )}
-                  <div style={{display: 'flex', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px dashed rgba(15,23,42,0.1)'}}>
-                    <span style={{fontWeight: 700}}>Subtotal ({selectedCount} unit{selectedCount === 1 ? '' : 's'}):</span>
-                    <span style={{fontWeight: 800, color: 'var(--blue)'}}>{inr(selectedSubtotal)}</span>
-                  </div>
+                )}
+                <div style={{display: 'flex', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px dashed rgba(15,23,42,0.1)'}}>
+                  <span style={{fontWeight: 700}}>Total Amount ({count} unit{count === 1 ? '' : 's'}):</span>
+                  <span style={{fontWeight: 800, color: 'var(--blue)'}}>{inr(selectedSubtotal)}</span>
                 </div>
-              )}
+              </div>
             </div>
 
             {/* Savings Offer Card Component */}
-            {selectedItems.length > 0 && totalSavings > 0 && (
+            {totalSavings > 0 && (
               <div style={{margin: '0 24px 20px'}}>
                 <SavingsOfferCard
                   totalSavings={totalSavings}
@@ -1096,9 +1057,8 @@ export default function Cart() {
           {/* Dark stub: total + checkout */}
           <div className="ct-stub">
             <div className="ct-total">
-              <span>Estimated Total</span>
               <span>
-                {selectedCount > 0 && originalSubtotal > selectedSubtotal && (
+                {originalSubtotal > selectedSubtotal && (
                   <s style={{color: 'rgba(255,255,255,0.65)', fontSize: '0.95rem', fontWeight: 600, marginRight: 8}}>{inr(originalSubtotal)}</s>
                 )}
                 {inr(selectedSubtotal)}
@@ -1106,41 +1066,37 @@ export default function Cart() {
             </div>
 
             {/* Checkout Button */}
-            {selectedItems.length > 0 ? (
-              <button
-                type="button"
-                className="btn ct-checkout"
-                onClick={() => {
-                  window.location.href = '/checkout';
-                }}
-              >
-                Proceed to Checkout &rarr;
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn ct-checkout"
-                disabled
-                style={{opacity: 0.55, cursor: 'not-allowed'}}
-              >
-                Select Items to Checkout
-              </button>
-            )}
-          </div>
+            <button
+              type="button"
+              className="btn ct-checkout"
+              onClick={() => {
+                window.location.href = '/checkout';
+              }}
+            >
+              Proceed to Checkout &rarr;
+            </button>
 
-          {/* Trust Badges */}
-          <div className="ct-trust">
-            <div className="ct-trust-row">
-              <div className="ct-trust-ico">
-                <IconShieldCheck size={18} color="var(--blue)" />
+            {/* Embedded Trust Badges inside Blue Card */}
+            <div className="ct-stub-trust">
+              <div className="ct-stub-trust-row">
+                <div className="ct-stub-trust-ico">
+                  <IconShieldCheck size={16} color="var(--blue)" />
+                </div>
+                <div>
+                  <b style={{color: '#fff', fontSize: '0.85rem', fontWeight: 800}}>100% RBI-Compliant</b>
+                  <span style={{color: 'rgba(255,255,255,0.78)', fontSize: '0.76rem'}}>Secure 256-bit Checkout</span>
+                </div>
               </div>
-              <span><b>100% RBI-Compliant</b> Secure Checkout</span>
-            </div>
-            <div className="ct-trust-row">
-              <div className="ct-trust-ico">
-                <IconTruck size={18} color="var(--blue)" />
+
+              <div className="ct-stub-trust-row">
+                <div className="ct-stub-trust-ico">
+                  <IconTruck size={16} color="var(--blue)" />
+                </div>
+                <div>
+                  <b style={{color: '#fff', fontSize: '0.85rem', fontWeight: 800}}>Pan-India Delivery</b>
+                  <span style={{color: 'rgba(255,255,255,0.78)', fontSize: '0.76rem'}}>via Premier Logistics</span>
+                </div>
               </div>
-              <span><b>Pan-India Delivery</b> via Premier Logistics</span>
             </div>
           </div>
         </aside>

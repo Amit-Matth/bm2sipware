@@ -5,7 +5,13 @@ export default async function sitemap() {
 
   let products = [];
   try {
-    products = await list('products', {}, { limit: 1000 }) || [];
+    products = await list('products', {
+      $or: [
+        { assigned_user_email: { $exists: false } },
+        { assigned_user_email: '' },
+        { assigned_user_email: null }
+      ]
+    }, { limit: 1000 }) || [];
   } catch (e) {
     products = [];
   }

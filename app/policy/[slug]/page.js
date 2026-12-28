@@ -133,22 +133,8 @@ function IconHeadphones({size=20, color="currentColor"}) {
 
 export default function Policy({params}){
   const {slug}=params;
-  const [giftPackingCharge, setGiftPackingCharge] = useState(47.2);
   const [openShipping, setOpenShipping] = useState({0: true});
   const toggleShipping = (idx) => setOpenShipping(prev => ({...prev, [idx]: !prev[idx]}));
-
-  useEffect(() => {
-    if (slug === 'shipping') {
-      fetch('/api/globalConfigs')
-        .then(r => r.json())
-        .then(data => {
-          if (data && data.gift_packing_charge !== undefined) {
-            setGiftPackingCharge(data.gift_packing_charge);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [slug]);
 
   if (slug === 'returns') {
     const css = `
@@ -546,32 +532,7 @@ export default function Policy({params}){
             </div>
           </article>
 
-          {/* Gift Packaging */}
-          <article className="pk-item alt">
-            <div className="pk-visual">
-              <div className="pk-ring" />
-              <div className="pk-disc" />
-              <span className="pk-tag">CUSTOM UPGRADE</span>
-              <img src="/gift-packaging.png" alt="Gift Packaging" className="pk-img" />
-            </div>
-            <div className="pk-info">
-              <span className="pk-price">₹{Math.round(Number(giftPackingCharge) || 47)} / product (Incl. GST)</span>
-              <h3 className="pk-name">Gift Packaging</h3>
-              <span className="pk-index" aria-hidden="true">02</span>
-              <p className="pk-desc">
-                Custom gift wrapping available for an extra charge. Perfect for birthdays, anniversaries, celebrations, and special occasions.
-              </p>
-              <ul className="pk-feats">
-                <li>Vibrant, premium festival &amp; occasion wrappers</li>
-                <li>Products individually gift-wrapped with care</li>
-                <li>Adds a personal and thoughtful touch</li>
-              </ul>
-              <div className="pk-why">
-                <b>Why gift packaging?</b>
-                <p>Presents products beautifully, creating an unforgettable unboxing moment.</p>
-              </div>
-            </div>
-          </article>
+
         </section>
 
         {/* ── SHIPPING FLOW ── */}
@@ -599,7 +560,7 @@ export default function Policy({params}){
                 <div className="flow-node"><IconPackage size={24} color="var(--blue, #243c8f)" /></div>
                 <small className="flow-tag">Step 2</small>
                 <h3 className="flow-name">Delivery</h3>
-                <p className="flow-desc">Standard courier delivery takes 4-7 business days across India (5-8 business days total delivery time; up to 15 days for remote India Post pin codes).</p>
+                <p className="flow-desc">Standard courier delivery takes 4-7 business days across India (3-8 business days total delivery time; up to 15 days for remote India Post pin codes).</p>
               </div>
             </div>
           </div>

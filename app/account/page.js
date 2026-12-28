@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/components/CartProvider';
 import Loading from '../loading';
 import AuthScreen from './AuthScreen';
+import MyShop from './MyShop';
 
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 
@@ -284,6 +286,7 @@ export default function Account() {
   const router = useRouter();
   const cart = useCart();
 
+
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
@@ -294,6 +297,35 @@ export default function Account() {
   const [selectedPreviewImg, setSelectedPreviewImg] = useState('');
   const [modalSuccessMessage, setModalSuccessMessage] = useState('');
   const [isSubmittingStatus, setIsSubmittingStatus] = useState(false);
+  const [lightboxModal, setLightboxModal] = useState(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!lightboxModal) return;
+    const origBody = document.body.style.overflow;
+    const origHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setLightboxModal(null);
+      else if (e.key === 'ArrowLeft') {
+        setLightboxModal(prev => prev ? { ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length } : null);
+      } else if (e.key === 'ArrowRight') {
+        setLightboxModal(prev => prev ? { ...prev, index: (prev.index + 1) % prev.images.length } : null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = origBody;
+      document.documentElement.style.overflow = origHtml;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [lightboxModal]);
 
   const handleUpdateCustomOrderStatus = async (orderId, newStatus, feedback = '', previewImg = '') => {
     setIsSubmittingStatus(true);
@@ -306,7 +338,9 @@ export default function Account() {
       const data = await res.json();
       if (res.ok) {
         load();
-        if (newStatus === 'order_placed') {
+        if (newStatus === 'approved') {
+          setModalSuccessMessage("✨ Design Approved Successfully!\n\nOur design & production team will process your approved design and set up your custom item shortly.\n\n📍 Where to find & order your product:\nGo to Account ➔ Custom ➔ Products (under 'Your Private Shop').\n\nOnce your private product is live for checkout, we will also send you an email notification with a direct 'Order Now' button so you can place your order with one click!");
+        } else if (newStatus === 'order_placed') {
           setModalSuccessMessage("Your order is placed successfully! Our team will check the thing again and ensure your preferred design, and then take it for processing & shipping.");
         } else {
           setFeedbackInputOpen(prev => ({ ...prev, [orderId]: false }));
@@ -359,9 +393,6 @@ export default function Account() {
         sessionStorage.setItem('buy_now_item', JSON.stringify({ ...itemToBuy, qty: Number(co.quantity || 1), cartKey: `buynow-${co._id}` }));
       }
 
-      if (co.gift_packaging) {
-        localStorage.setItem('giftPackaging', 'true');
-      }
 
       setApprovalModalOrder(null);
       router.push('/checkout?mode=buynow');
@@ -384,12 +415,13 @@ export default function Account() {
 
   // Authenticated tab & editing state
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'queries' | 'custom-orders' | 'personal' | 'addresses'
+  const [customSubTab, setCustomSubTab] = useState('custom-orders'); // 'custom-orders' | 'products'
   const [navDropdownOpen, setNavDropdownOpen] = useState(false);
 
   const ACCOUNT_TABS = [
     { id: 'orders', label: 'Orders & History', Icon: IconPackage },
     { id: 'queries', label: 'My Queries', Icon: IconMessage },
-    { id: 'custom-orders', label: 'Custom Orders', Icon: IconSparkles },
+    { id: 'custom-orders', label: 'Custom', Icon: IconSparkles },
     { id: 'personal', label: 'Personal Information', Icon: IconUser },
     { id: 'addresses', label: 'Manage Addresses', Icon: IconMapPin },
   ];
@@ -400,6 +432,12 @@ export default function Account() {
   const [savingPersonal, setSavingPersonal] = useState(false);
   const [personalMsg, setPersonalMsg] = useState('');
   const [isEditingPersonal, setIsEditingPersonal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [pwStep, setPwStep] = useState('request'); // 'request' | 'verify'
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwMsg, setPwMsg] = useState('');
 
   // Address State
   const [addresses, setAddresses] = useState([]);
@@ -574,6 +612,12 @@ export default function Account() {
     setIsDefault(!!a.isDefault);
     setShowAddrForm(true);
   };
+
+  const customOrdersList = user?.customOrders || [];
+  const customProductsList = (user?.customProducts || []).filter(p =>
+    !p.custom_order_id && !customOrdersList.some(co => co.linked_product_id === p._id || co._id === p.custom_order_id)
+  );
+  const totalCustomCount = customOrdersList.length + customProductsList.length;
 
   if (loading) {
     return <Loading />;
@@ -826,7 +870,17 @@ export default function Account() {
                             </div>
                           </div>
                           <div style={{fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', flexShrink: 0, textAlign: 'right'}}>
-                            {inr(item.price * item.qty)}
+                            {(() => {
+                              const mrp = Number(item.printed_price || item.original_price || (Number(item.price || 0) + 100));
+                              const selling = Number(item.price || 0);
+                              const hasDisc = mrp > selling;
+                              return (
+                                <div>
+                                  {hasDisc && <s style={{color: 'var(--mute)', fontSize: '0.78rem', display: 'block', fontWeight: 500}}>{inr(mrp * item.qty)}</s>}
+                                  <div>{inr(selling * item.qty)}</div>
+                                </div>
+                              );
+                            })()}
                           </div>
                         </div>
                       ))}
@@ -836,16 +890,16 @@ export default function Account() {
                         {/* Calculate total savings from product MRP vs selling price + coupon discounts */}
                         {(() => {
                           const productSavings = (o.items || []).reduce((acc, item) => {
-                            const mrp = Number(item.printed_price || 0);
+                            const mrp = Number(item.printed_price || item.original_price || (Number(item.price || 0) + 100));
                             const selling = Number(item.price || 0);
                             return acc + (mrp > selling ? (mrp - selling) * (Number(item.qty) || 1) : 0);
                           }, 0);
                           const totalSavings = (Number(o.discount) || 0) + productSavings;
 
                           return totalSavings > 0 ? (
-                            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ecfdf5', color: '#047857', padding: '6px 10px', borderRadius: 8, fontWeight: 700, fontSize: '0.84rem', marginBottom: 4}}>
-                              <span>🎉 Total Savings on this order</span>
-                              <span>{inr(totalSavings)}</span>
+                            <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                              <span>Offer discounts</span>
+                              <span style={{fontWeight: 600, color: '#059669'}}>−{inr(totalSavings)}</span>
                             </div>
                           ) : null;
                         })()}
@@ -856,21 +910,10 @@ export default function Account() {
                             <span style={{fontWeight: 600}}>−{inr(o.discount)}</span>
                           </div>
                         )}
-                        {o.gift_packaging && (
-                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                            <span>Gift packaging</span>
-                            <span style={{fontWeight: 600, color: 'var(--ink)'}}>{inr(o.gift_fee || 0)}</span>
-                          </div>
-                        )}
-                        {o.delivery_fee > 0 ? (
+                        {o.delivery_fee > 0 && (
                           <div style={{display: 'flex', justifyContent: 'space-between'}}>
                             <span>Delivery fee</span>
                             <span style={{fontWeight: 600, color: 'var(--ink)'}}>{inr(o.delivery_fee)}</span>
-                          </div>
-                        ) : (
-                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                            <span>Delivery</span>
-                            <span style={{fontWeight: 600, color: '#059669'}}>Free</span>
                           </div>
                         )}
                         <div style={{display: 'flex', justifyContent: 'space-between', marginTop: 4, paddingTop: 6, borderTop: '1px solid rgba(15,23,42,0.06)', fontWeight: 800, fontSize: '0.92rem', color: 'var(--ink)'}}>
@@ -970,10 +1013,10 @@ export default function Account() {
         </div>
       )}
 
-      {/* Tab 3: Custom Orders */}
+      {/* Tab 3: Custom */}
       {activeTab === 'custom-orders' && (
         <div className="ac-tab-pane">
-          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 20}}>
+          <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16}}>
             <h2 style={{fontSize: '1.35rem', fontWeight: 800, color: 'var(--ink)', margin: 0}}>
               My Custom Orders &amp; Designs
             </h2>
@@ -987,276 +1030,426 @@ export default function Account() {
               whiteSpace: 'nowrap',
               flexShrink: 0
             }}>
-              {(user.customOrders || []).length} {(user.customOrders || []).length === 1 ? 'Custom Order' : 'Custom Orders'}
+              {totalCustomCount} {totalCustomCount === 1 ? 'Custom Item' : 'Custom Items'}
             </span>
           </div>
 
-          {(user.customOrders || []).length === 0 ? (
-            <div className="box ac-empty-box" style={{padding: '52px 24px', textAlign: 'center', borderRadius: 24}}>
-              <div className="ac-empty-ic" style={{width: 60, height: 60, background: 'var(--bg)', borderRadius: '50%', display: 'grid', placeItems: 'center', margin: '0 auto 16px', color: 'var(--mute)'}}>
-                <IconSparkles size={26} />
-              </div>
-              <h3 style={{fontSize: '1.25rem', fontWeight: 700, marginBottom: 8, color: 'var(--ink)'}}>No custom orders created yet</h3>
-              <p style={{color: 'var(--mute)', marginBottom: 24, fontSize: '0.95rem', maxWidth: '42ch', margin: '0 auto 24px'}}>
-                Create personalized mugs and custom artwork sipware with our custom studio!
-              </p>
-              <Link href="/custom-print" className="btn" style={{padding: '12px 32px', borderRadius: 99, fontWeight: 700}}>
-                Create Custom Order <IconArrowRight size={16} />
-              </Link>
-            </div>
-          ) : (
-            <div style={{display: 'grid', gap: 20}}>
-              {(user.customOrders || []).map((co, idx) => {
-                const dateStr = co.created_at ? new Date(co.created_at).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'}) : 'Recent';
-                const status = co.status || 'pending_review';
-                const isFeedbackOpen = feedbackInputOpen[co._id];
+          {/* Sub-tabs: Custom Orders vs Products */}
+          <div style={{display: 'flex', gap: 10, marginBottom: 20, borderBottom: '1px solid var(--line)', paddingBottom: 14}}>
+            <button
+              type="button"
+              onClick={() => setCustomSubTab('custom-orders')}
+              style={{
+                padding: '9px 20px',
+                borderRadius: 99,
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                border: '1.5px solid ' + (customSubTab === 'custom-orders' ? 'var(--blue)' : 'var(--line)'),
+                background: customSubTab === 'custom-orders' ? 'var(--blue)' : '#fff',
+                color: customSubTab === 'custom-orders' ? '#fff' : 'var(--ink)',
+                boxShadow: customSubTab === 'custom-orders' ? '0 4px 14px rgba(36,60,143,0.22)' : 'none',
+                transition: 'all 0.2s ease',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8
+              }}
+            >
+              <IconSparkles size={16} color={customSubTab === 'custom-orders' ? '#fff' : 'var(--blue)'} />
+              Custom Orders ({customOrdersList.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCustomSubTab('products')}
+              style={{
+                padding: '9px 20px',
+                borderRadius: 99,
+                fontWeight: 700,
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                border: '1.5px solid ' + (customSubTab === 'products' ? 'var(--blue)' : 'var(--line)'),
+                background: customSubTab === 'products' ? 'var(--blue)' : '#fff',
+                color: customSubTab === 'products' ? '#fff' : 'var(--ink)',
+                boxShadow: customSubTab === 'products' ? '0 4px 14px rgba(36,60,143,0.22)' : 'none',
+                transition: 'all 0.2s ease',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8
+              }}
+            >
+              <IconShoppingBag size={16} color={customSubTab === 'products' ? '#fff' : 'var(--blue)'} />
+              Products ({(user.customProducts || []).length})
+            </button>
+          </div>
 
-                return (
-                  <div key={co._id || idx} className="box ac-card-hover" style={{padding: 24, borderRadius: 24, border: '1px solid var(--line)'}}>
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
-                      <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
-                        {co.design_img_url ? (
-                          <a href={co.design_img_url} target="_blank" rel="noopener noreferrer" title="View full design">
-                            <img
-                              src={co.design_img_url}
-                              alt="Custom Design"
-                              style={{width: 56, height: 56, objectFit: 'cover', borderRadius: 12, background: '#eee', border: '1px solid var(--line)'}}
-                            />
-                          </a>
-                        ) : (
-                          <div style={{width: 56, height: 56, background: 'var(--bg)', borderRadius: 12, display: 'grid', placeItems: 'center', color: 'var(--mute)'}}>
-                            <IconSparkles size={22} />
-                          </div>
-                        )}
-                        <div>
-                          <div style={{fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink)'}}>{co.product_type || 'Custom Ceramic Mug'}</div>
-                          <span style={{fontSize: '0.85rem', color: 'var(--mute)'}}>Created on {dateStr} · Qty: {co.quantity || 1}</span>
-                        </div>
-                      </div>
-                      <div style={{textAlign: 'right'}}>
-                        <div style={{fontWeight: 800, fontSize: '1.1rem', color: 'var(--ink)'}}>{inr(co.quoted_price)}</div>
-                        <span style={{fontSize: '0.8rem', color: co.gift_packaging ? '#2e7d32' : 'var(--mute)', fontWeight: 600}}>
-                          {co.gift_packaging ? '🎁 Gift Packaging Included' : 'Standard Packaging'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {co.msg_note && (
-                      <div style={{paddingTop: 16, fontSize: '0.94rem', color: 'var(--ink)'}}>
-                        <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 4}}>Additional Note Provided:</b>
-                        {co.msg_note}
-                      </div>
-                    )}
-
-                    {co.user_feedback && (
-                      <div style={{marginTop: 12, padding: '10px 14px', borderRadius: 12, background: '#fef2f2', fontSize: '0.9rem', color: '#991b1b'}}>
-                        <b>Your Revision Feedback:</b> {co.user_feedback}
-                      </div>
-                    )}
-
-                    {/* Design Previews Gallery at the bottom */}
-                    {((co.proof_images && co.proof_images.length > 0) || co.design_img_url) && (
-                      <div style={{marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)'}}>
-                        <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 8}}>
-                          {co.proof_images && co.proof_images.length > 0 ? 'Design Previews:' : 'Submitted Design:'}
-                        </b>
-                        <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center'}}>
-                          {(co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url]).map((img, i) => (
-                            <a
-                              key={i}
-                              href={img}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title={`View Preview ${i+1}`}
-                              style={{
-                                display: 'block',
-                                width: 68,
-                                height: 68,
-                                borderRadius: 10,
-                                overflow: 'hidden',
-                                border: '2px solid var(--line)',
-                                background: '#f8fafc',
-                                flexShrink: 0
-                              }}
-                            >
-                              <img src={img} alt={`Preview ${i+1}`} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
-                            </a>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {status === 'processing' ? (
-                      <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
-                          <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dbeafe', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
-                            <IconPackage size={18} color="#1e40af" />
-                          </div>
-                          <div style={{flex: 1}}>
-                            <b>Order Processing &amp; Printing!</b> {co.qikink_order_id ? `Linked Qikink ID: ${co.qikink_order_id}. ` : ''}Your order is currently being printed and prepared for dispatch.
-                          </div>
-                        </div>
-                        {co.order_id ? (
-                          <Link href={`/order/${co.order_id}`} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
-                            Track Order ↗
-                          </Link>
-                        ) : (
-                          <button type="button" onClick={() => setActiveTab('orders')} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
-                            Track Order ↗
-                          </button>
-                        )}
-                      </div>
-                    ) : (status === 'order_placed' || Boolean(co.order_id)) ? (
-                      <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
-                          <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dcfce7', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
-                            <IconPackage size={18} color="#166534" />
-                          </div>
-                          <div style={{flex: 1}}>
-                            <b>Order Confirmed!</b> We&apos;re carefully preparing your Sipware and getting it ready for dispatch.
-                          </div>
-                        </div>
-                        {co.order_id ? (
-                          <Link href={`/order/${co.order_id}`} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
-                            Track Order ↗
-                          </Link>
-                        ) : (
-                          <button type="button" onClick={() => setActiveTab('orders')} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
-                            Track Order ↗
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <>
-                        {status === 'pending_review' && (
-                          <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#fef9c3', border: '1px solid #fef08a', color: '#854d0e', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
-                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#fef08a', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
-                              <IconClock size={18} color="#854d0e" />
-                            </div>
-                            <div style={{flex: 1}}>
-                              <b>Waiting for Admin Proofs:</b> Our design team is preparing your preview proofs (Center, Left, Right angles). Once sent to your email, action buttons will be enabled.
-                            </div>
-                          </div>
-                        )}
-
-                        {status === 'proof_sent' && (
-                          <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#ede9fe', border: '1px solid #ddd6fe', color: '#6d28d9', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
-                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#ddd6fe', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
-                              <IconSparkles size={18} color="#6d28d9" />
-                            </div>
-                            <div style={{flex: 1}}>
-                              <b>Design Previews Ready!</b> Please review your design previews below and choose your preferred option to approve or request changes.
-                            </div>
-                          </div>
-                        )}
-
-                        {status === 'changes_requested' && (
-                          <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
-                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#fee2e2', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
-                              <IconRefresh size={18} color="#991b1b" />
-                            </div>
-                            <div style={{flex: 1}}>
-                              <b>Changes Requested:</b> Your revision feedback has been sent to our design team. We are updating your design previews and will notify you soon.
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="ac-custom-status" style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
-                          <div style={{display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap'}}>
-                            {(() => {
-                              const isWaiting = status === 'pending_review' || status === 'changes_requested';
-                              return (
-                                <>
-                                  <button
-                                    type="button"
-                                    disabled={isWaiting}
-                                    title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
-                                    onClick={() => {
-                                      if (isWaiting) return;
-                                      setApprovalModalOrder(co);
-                                      setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
-                                    }}
-                                    className="btn"
-                                    style={{
-                                      padding: '10px 20px',
-                                      borderRadius: 99,
-                                      fontSize: '0.86rem',
-                                      background: isWaiting ? '#94a3b8' : '#16a34a',
-                                      color: '#fff',
-                                      border: 0,
-                                      fontWeight: 700,
-                                      cursor: isWaiting ? 'not-allowed' : 'pointer',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: 8,
-                                      opacity: isWaiting ? 0.65 : 1
-                                    }}
-                                  >
-                                    <IconCheck size={16} color="#fff" /> Approve Design &amp; Place Order
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={isWaiting}
-                                    title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
-                                    onClick={() => {
-                                      if (isWaiting) return;
-                                      setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
-                                    }}
-                                    style={{
-                                      padding: '10px 20px',
-                                      borderRadius: 99,
-                                      fontSize: '0.86rem',
-                                      background: '#f1f5f9',
-                                      color: isWaiting ? '#94a3b8' : '#334155',
-                                      border: '1px solid var(--line)',
-                                      fontWeight: 700,
-                                      cursor: isWaiting ? 'not-allowed' : 'pointer',
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: 8,
-                                      opacity: isWaiting ? 0.65 : 1
-                                    }}
-                                  >
-                                    <IconRefresh size={16} color={isWaiting ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
-                                  </button>
-                                </>
-                              );
-                            })()}
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {isFeedbackOpen && (
-                      <div style={{marginTop: 14, padding: 14, borderRadius: 14, background: '#f8fafc', border: '1px solid var(--line)', display: 'grid', gap: 10}}>
-                        <label style={{fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink)'}}>What changes would you like in your design?</label>
-                        <textarea
-                          rows={2}
-                          value={orderFeedback[co._id] || ''}
-                          onChange={e => setOrderFeedback({ ...orderFeedback, [co._id]: e.target.value })}
-                          placeholder="E.g. Please make the text slightly larger or center the logo..."
-                          style={{width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: '0.9rem'}}
-                        />
-                        <div style={{textAlign: 'right'}}>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateCustomOrderStatus(co._id, 'changes_requested', orderFeedback[co._id] || '')}
-                            className="btn"
-                            style={{padding: '8px 20px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700}}
-                          >
-                            Submit Change Request
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+          {customSubTab === 'products' && (
+            <MyShop
+              products={user.customProducts || []}
+              onBuy={(p, price) => {
+                cart.buyNow({
+                  id: p._id,
+                  name: p.title || p.name || 'Custom Product',
+                  price,
+                  image: p.cover_img || p.design_img,
+                  slug: p.slug || 'custom-print',
+                  qikink_sku: p.qikink_sku || 'UMCM-Wh-11oz'
+                }, 1);
+                router.push('/checkout?mode=buynow');
+              }}
+            />
           )}
 
-          {approvalModalOrder && (
-            <div style={{position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 16, boxSizing: 'border-box'}}>
+          {customSubTab === 'custom-orders' && (
+            <>
+              {customOrdersList.length === 0 ? (
+                <div className="box ac-empty-box" style={{padding: '52px 24px', textAlign: 'center', borderRadius: 24}}>
+                  <div className="ac-empty-ic" style={{width: 60, height: 60, background: 'var(--bg)', borderRadius: '50%', display: 'grid', placeItems: 'center', margin: '0 auto 16px', color: 'var(--mute)'}}>
+                    <IconSparkles size={26} />
+                  </div>
+                  <h3 style={{fontSize: '1.25rem', fontWeight: 700, marginBottom: 8, color: 'var(--ink)'}}>No custom orders created yet</h3>
+                  <p style={{color: 'var(--mute)', marginBottom: 24, fontSize: '0.95rem', maxWidth: '42ch', margin: '0 auto 24px'}}>
+                    Create personalized mugs and custom artwork sipware with our custom studio!
+                  </p>
+                  <Link href="/custom-print" className="btn" style={{padding: '12px 32px', borderRadius: 99, fontWeight: 700}}>
+                    Create Custom Order <IconArrowRight size={16} />
+                  </Link>
+                </div>
+              ) : (
+                <div style={{display: 'grid', gap: 20}}>
+                  {/* Render Custom Orders */}
+                  {customOrdersList.map((co, idx) => {
+                  const dateStr = co.created_at ? new Date(co.created_at).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'}) : 'Recent';
+                  const status = co.status || 'pending_review';
+                  const isFeedbackOpen = feedbackInputOpen[co._id];
+
+                  return (
+                    <div key={co._id || idx} className="box ac-card-hover" style={{padding: 24, borderRadius: 24, border: '1px solid var(--line)'}}>
+                      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 12}}>
+                          {co.design_img_url ? (
+                            <a href={co.design_img_url} target="_blank" rel="noopener noreferrer" title="View full design">
+                              <img
+                                src={co.design_img_url}
+                                alt="Custom Design"
+                                style={{width: 56, height: 56, objectFit: 'cover', borderRadius: 12, background: '#eee', border: '1px solid var(--line)'}}
+                              />
+                            </a>
+                          ) : (
+                            <div style={{width: 56, height: 56, background: 'var(--bg)', borderRadius: 12, display: 'grid', placeItems: 'center', color: 'var(--mute)'}}>
+                              <IconSparkles size={22} />
+                            </div>
+                          )}
+                          <div>
+                            <div style={{fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink)'}}>{co.product_type || 'Custom Ceramic Mug'}</div>
+                            <span style={{fontSize: '0.85rem', color: 'var(--mute)'}}>Created on {dateStr} · Qty: {co.quantity || 1}</span>
+                          </div>
+                        </div>
+                        <div style={{textAlign: 'right'}}>
+                          {(() => {
+                            const discountSum = Number(cart?.config?.gen_discount || 30) + Number(cart?.config?.sale_discount || 70);
+                            return (
+                              <div style={{fontWeight: 800, fontSize: '1.1rem', color: 'var(--ink)', display: 'flex', alignItems: 'baseline', gap: 6, justifyContent: 'flex-end'}}>
+                                <span>{inr(co.quoted_price)}</span>
+                                {Number(co.quoted_price) > 0 && (
+                                  <s style={{color: 'var(--mute)', fontSize: '0.85rem', fontWeight: 500}}>
+                                    {inr(Number(co.quoted_price) + discountSum)}
+                                  </s>
+                                )}
+                              </div>
+                            );
+                          })()}
+                          <span style={{fontSize: '0.8rem', color: 'var(--mute)', fontWeight: 600}}>
+                            Standard Packaging
+                          </span>
+                        </div>
+                      </div>
+
+                      {co.msg_note && (
+                        <div style={{paddingTop: 16, fontSize: '0.94rem', color: 'var(--ink)'}}>
+                          <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 4}}>Additional Note Provided:</b>
+                          {co.msg_note}
+                        </div>
+                      )}
+
+                      {co.user_feedback && (
+                        <div style={{marginTop: 12, padding: '10px 14px', borderRadius: 12, background: '#fef2f2', fontSize: '0.9rem', color: '#991b1b'}}>
+                          <b>Your Revision Feedback:</b> {co.user_feedback}
+                        </div>
+                      )}
+
+                      {/* Design Previews Gallery at the bottom */}
+                      {((co.proof_images && co.proof_images.length > 0) || co.design_img_url) && (
+                        <div style={{marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)'}}>
+                          <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 8}}>
+                            {co.proof_images && co.proof_images.length > 0 ? 'Design Previews (✨ Highlighted Chosen Design):' : 'Submitted Design:'}
+                          </b>
+                          <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center'}}>
+                            {(co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url]).map((img, i) => {
+                              const isSelected = co.selected_preview && co.selected_preview === img;
+                              return (
+                                <div
+                                  key={i}
+                                  onClick={() => {
+                                    const images = co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url].filter(Boolean);
+                                    const idx = images.indexOf(img);
+                                    setLightboxModal({ images, index: idx >= 0 ? idx : 0 });
+                                  }}
+                                  title={isSelected ? '✨ Chosen / Finalized Design (Click to preview)' : `View Preview ${i+1} (Click to preview)`}
+                                  style={{
+                                    display: 'block',
+                                    width: 68,
+                                    height: 68,
+                                    borderRadius: 10,
+                                    overflow: 'hidden',
+                                    border: isSelected ? '3px solid #16a34a' : '2px solid var(--line)',
+                                    background: '#f8fafc',
+                                    flexShrink: 0,
+                                    position: 'relative',
+                                    cursor: 'pointer',
+                                    boxShadow: isSelected ? '0 4px 12px rgba(22, 163, 74, 0.3)' : 'none'
+                                  }}
+                                >
+                                  <img src={img} alt={`Preview ${i+1}`} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+                                  {isSelected && (
+                                    <span style={{
+                                      position: 'absolute',
+                                      bottom: 0,
+                                      left: 0,
+                                      right: 0,
+                                      background: '#16a34a',
+                                      color: '#fff',
+                                      fontSize: '0.55rem',
+                                      fontWeight: 800,
+                                      textAlign: 'center',
+                                      padding: '2px 0'
+                                    }}>
+                                      CHOSEN
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {status === 'ready_to_buy' || Boolean(co.linked_product_id) ? (
+                        <div style={{marginTop: 14, padding: '16px 20px', borderRadius: 16, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.92rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', lineHeight: 1.5}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
+                            <div style={{width: 42, height: 42, borderRadius: '50%', background: '#dcfce7', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                              <IconSparkles size={22} color="#166534" />
+                            </div>
+                            <div style={{flex: 1}}>
+                              <div style={{fontSize: '1rem', fontWeight: 800}}>✨ Your Custom Product is Ready!</div>
+                              Product set up by our team. Click <b>Buy Now</b> to place order via standard checkout!
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              cart.buyNow({
+                                id: co.linked_product_id || co._id,
+                                name: co.product_type || 'Custom Drinkware',
+                                price: co.quoted_price || 299,
+                                image: co.selected_preview || co.proof_images?.[0] || co.design_img_url,
+                                slug: 'custom-print',
+                                qikink_sku: co.qikink_sku || 'UMCM-Wh-11oz',
+                                custom_order_id: co._id
+                              }, co.quantity || 1);
+                              router.push('/checkout');
+                            }}
+                            className="btn"
+                            style={{padding: '10px 24px', borderRadius: 99, fontSize: '0.9rem', fontWeight: 800, background: '#16a34a', color: '#fff', border: 0, whiteSpace: 'nowrap', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8}}
+                          >
+                            🛒 Buy Now ({inr(co.quoted_price)}) ↗
+                          </button>
+                        </div>
+                      ) : status === 'processing' ? (
+                        <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
+                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dbeafe', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                              <IconPackage size={18} color="#1e40af" />
+                            </div>
+                            <div style={{flex: 1}}>
+                              <b>Order Processing &amp; Printing!</b> {co.qikink_order_id ? `Linked Qikink ID: ${co.qikink_order_id}. ` : ''}Your order is currently being printed and prepared for dispatch.
+                            </div>
+                          </div>
+                          {co.order_id ? (
+                            <Link href={`/order/${co.order_id}`} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                              Track Order ↗
+                            </Link>
+                          ) : (
+                            <button type="button" onClick={() => setActiveTab('orders')} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                              Track Order ↗
+                            </button>
+                          )}
+                        </div>
+                      ) : (status === 'order_placed' || Boolean(co.order_id)) ? (
+                        <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', lineHeight: 1.5}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 260}}>
+                            <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dcfce7', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                              <IconPackage size={18} color="#166534" />
+                            </div>
+                            <div style={{flex: 1}}>
+                              <b>Order Confirmed!</b> We&apos;re carefully preparing your Sipware and getting it ready for dispatch.
+                            </div>
+                          </div>
+                          {co.order_id ? (
+                            <Link href={`/order/${co.order_id}`} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                              Track Order ↗
+                            </Link>
+                          ) : (
+                            <button type="button" onClick={() => setActiveTab('orders')} className="btn" style={{padding: '8px 18px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700, whiteSpace: 'nowrap'}}>
+                              Track Order ↗
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <>
+                          {status === 'pending_review' && (
+                            <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#fef9c3', border: '1px solid #fef08a', color: '#854d0e', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                              <div style={{width: 36, height: 36, borderRadius: '50%', background: '#fef08a', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                                <IconClock size={18} color="#854d0e" />
+                              </div>
+                              <div style={{flex: 1}}>
+                                <b>Waiting for Admin Proofs:</b> Our design team is preparing your preview proofs (Center, Left, Right angles). Once sent to your email, action buttons will be enabled.
+                              </div>
+                            </div>
+                          )}
+
+                          {status === 'proof_sent' && (
+                            <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#ede9fe', border: '1px solid #ddd6fe', color: '#6d28d9', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                              <div style={{width: 36, height: 36, borderRadius: '50%', background: '#ddd6fe', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                                <IconSparkles size={18} color="#6d28d9" />
+                              </div>
+                              <div style={{flex: 1}}>
+                                <b>Design Previews Ready!</b> Please review your design previews below and choose your preferred option to approve or request changes.
+                              </div>
+                            </div>
+                          )}
+
+                          {status === 'approved' && (
+                            <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                              <div style={{width: 36, height: 36, borderRadius: '50%', background: '#dcfce7', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                                <IconCheck size={18} color="#166534" />
+                              </div>
+                              <div style={{flex: 1}}>
+                                <b>Design Approved!</b> Our team is setting up your private custom product. You can purchase it here shortly!
+                              </div>
+                            </div>
+                          )}
+
+                          {status === 'changes_requested' && (
+                            <div style={{marginTop: 14, padding: '14px 20px', borderRadius: 14, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '0.9rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 12, lineHeight: 1.5}}>
+                              <div style={{width: 36, height: 36, borderRadius: '50%', background: '#fee2e2', flexShrink: 0, display: 'grid', placeItems: 'center'}}>
+                                <IconRefresh size={18} color="#991b1b" />
+                              </div>
+                              <div style={{flex: 1}}>
+                                <b>Changes Requested:</b> Your revision feedback has been sent to our design team. We are updating your design previews and will notify you soon.
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="ac-custom-status" style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
+                            <div style={{display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap'}}>
+                              {(() => {
+                                const isWaiting = status === 'pending_review' || status === 'changes_requested';
+                                return (
+                                  <>
+                                    <button
+                                      type="button"
+                                      disabled={isWaiting}
+                                      title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
+                                      onClick={() => {
+                                        if (isWaiting) return;
+                                        setApprovalModalOrder(co);
+                                        setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
+                                      }}
+                                      className="btn"
+                                      style={{
+                                        padding: '10px 20px',
+                                        borderRadius: 99,
+                                        fontSize: '0.86rem',
+                                        background: isWaiting ? '#94a3b8' : '#16a34a',
+                                        color: '#fff',
+                                        border: 0,
+                                        fontWeight: 700,
+                                        cursor: isWaiting ? 'not-allowed' : 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        opacity: isWaiting ? 0.65 : 1
+                                      }}
+                                    >
+                                      <IconCheck size={16} color="#fff" /> Approve Design &amp; Place Order
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isWaiting}
+                                      title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
+                                      onClick={() => {
+                                        if (isWaiting) return;
+                                        setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
+                                      }}
+                                      style={{
+                                        padding: '10px 20px',
+                                        borderRadius: 99,
+                                        fontSize: '0.86rem',
+                                        background: '#f1f5f9',
+                                        color: isWaiting ? '#94a3b8' : '#334155',
+                                        border: '1px solid var(--line)',
+                                        fontWeight: 700,
+                                        cursor: isWaiting ? 'not-allowed' : 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 8,
+                                        opacity: isWaiting ? 0.65 : 1
+                                      }}
+                                    >
+                                      <IconRefresh size={16} color={isWaiting ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
+                                    </button>
+                                  </>
+                                );
+                              })()}
+                            </div>
+                          </div>
+                        </>
+                      )}
+
+                      {isFeedbackOpen && (
+                        <div style={{marginTop: 14, padding: 14, borderRadius: 14, background: '#f8fafc', border: '1px solid var(--line)', display: 'grid', gap: 10}}>
+                          <label style={{fontSize: '0.84rem', fontWeight: 700, color: 'var(--ink)'}}>What changes would you like in your design?</label>
+                          <textarea
+                            rows={2}
+                            value={orderFeedback[co._id] || ''}
+                            onChange={e => setOrderFeedback({ ...orderFeedback, [co._id]: e.target.value })}
+                            placeholder="E.g. Please make the text slightly larger or center the logo..."
+                            style={{width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--line)', fontSize: '0.9rem'}}
+                          />
+                          <div style={{textAlign: 'right'}}>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateCustomOrderStatus(co._id, 'changes_requested', orderFeedback[co._id] || '')}
+                              className="btn"
+                              style={{padding: '8px 20px', borderRadius: 99, fontSize: '0.84rem', fontWeight: 700}}
+                            >
+                              Submit Change Request
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+          )}
+        </div>
+      )}
+
+      {approvalModalOrder && (
+        <div style={{position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 16, boxSizing: 'border-box'}}>
               <div className="box ac-approval-card" style={{maxWidth: 500, width: '100%', padding: 28, borderRadius: 24, background: '#fff', display: 'grid', gap: 16, boxSizing: 'border-box'}}>
                 {modalSuccessMessage ? (
                   <div style={{textAlign: 'center', padding: '12px 0', display: 'grid', gap: 14, justifyItems: 'center'}}>
@@ -1328,8 +1521,6 @@ export default function Account() {
               </div>
             </div>
           )}
-        </div>
-      )}
 
       {/* Tab 4: Personal Information */}
       {activeTab === 'personal' && (
@@ -1458,6 +1649,32 @@ export default function Account() {
               </div>
             )}
           </form>
+
+          {/* Password & Security Section */}
+          <div className="box" style={{marginTop: 28, padding: '24px 28px', borderRadius: 20, background: '#f8fafc', border: '1px solid var(--line)'}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16}}>
+              <div>
+                <h3 style={{fontSize: '1.1rem', fontWeight: 800, margin: '0 0 6px', color: 'var(--ink)'}}>Password &amp; Security</h3>
+                <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
+                  Create a password to login faster on future visits without needing email verification codes.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setPwStep('request');
+                  setResetCode('');
+                  setNewPassword('');
+                  setPwMsg('');
+                  setShowPasswordModal(true);
+                }}
+                className="btn"
+                style={{padding: '10px 22px', borderRadius: 99, fontSize: '0.88rem', fontWeight: 700}}
+              >
+                Forgot or Change Password
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1684,6 +1901,263 @@ export default function Account() {
             )
           )}
         </div>
+      )}
+
+      {showPasswordModal && (
+        <div style={{position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 16, boxSizing: 'border-box'}}>
+          <div className="box" style={{maxWidth: 440, width: '100%', padding: 28, borderRadius: 24, background: '#fff', display: 'grid', gap: 16, boxSizing: 'border-box', boxShadow: '0 20px 50px rgba(0,0,0,0.2)'}}>
+            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <h3 style={{margin: 0, fontSize: '1.2rem', fontWeight: 800, color: 'var(--ink)'}}>Change or Create Password</h3>
+              <button type="button" onClick={() => { setShowPasswordModal(false); setPwStep('request'); setResetCode(''); setNewPassword(''); setPwMsg(''); }} style={{background: '#f1f5f9', border: 0, width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontWeight: 700}}>✕</button>
+            </div>
+
+            {pwStep === 'request' ? (
+              <div style={{display: 'grid', gap: 14}}>
+                <p style={{color: 'var(--mute)', fontSize: '0.92rem', margin: 0, lineHeight: 1.5}}>
+                  We will send a 6-digit verification code to your registered email (<b>{user.email}</b>) to change or create your password.
+                </p>
+                {pwMsg && <div style={{padding: '10px 14px', borderRadius: 10, fontSize: '0.88rem', background: '#fdf4f4', color: '#b3261e'}}>{pwMsg}</div>}
+                <div style={{display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6}}>
+                  <button
+                    type="button"
+                    onClick={() => { setShowPasswordModal(false); setPwMsg(''); }}
+                    style={{padding: '10px 20px', borderRadius: 99, background: '#f1f5f9', border: 0, fontWeight: 700, cursor: 'pointer'}}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pwLoading}
+                    onClick={async () => {
+                      setPwLoading(true);
+                      setPwMsg('');
+                      try {
+                        const res = await fetch('/api/users/send-code', {
+                          method: 'POST',
+                          headers: {'Content-Type': 'application/json'},
+                          body: JSON.stringify({ email: user.email, purpose: 'reset' })
+                        });
+                        const d = await res.json();
+                        if (res.ok) {
+                          setPwStep('verify');
+                          setPwMsg('');
+                        } else {
+                          setPwMsg(d.error || 'Failed to send verification code.');
+                        }
+                      } catch {
+                        setPwMsg('An error occurred.');
+                      } finally {
+                        setPwLoading(false);
+                      }
+                    }}
+                    className="btn"
+                    style={{padding: '10px 24px', borderRadius: 99, fontWeight: 700, opacity: pwLoading ? 0.7 : 1}}
+                  >
+                    {pwLoading ? 'Sending Code...' : 'Send Verification Code'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{display: 'grid', gap: 14}}>
+                <p style={{color: 'var(--mute)', fontSize: '0.92rem', margin: 0, lineHeight: 1.5}}>
+                  Enter the 6-digit code sent to <b>{user.email}</b> and your new password.
+                </p>
+                <div>
+                  <label style={{display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 4, color: 'var(--ink)'}}>6-Digit Code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={resetCode}
+                    onChange={e => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    style={{width: '100%', boxSizing: 'border-box', padding: '11px 14px', borderRadius: 10, border: '1.5px solid var(--line)', fontSize: '1rem', letterSpacing: '.15em', fontWeight: 700}}
+                  />
+                </div>
+                <div>
+                  <label style={{display: 'block', fontSize: '0.82rem', fontWeight: 700, marginBottom: 4, color: 'var(--ink)'}}>New Password (min 8 chars)</label>
+                  <input
+                    type="password"
+                    placeholder="At least 8 characters with letters & numbers"
+                    value={newPassword}
+                    onChange={e => setNewPassword(e.target.value)}
+                    style={{width: '100%', boxSizing: 'border-box', padding: '11px 14px', borderRadius: 10, border: '1.5px solid var(--line)', fontSize: '0.95rem'}}
+                  />
+                </div>
+                {pwMsg && <div style={{padding: '10px 14px', borderRadius: 10, fontSize: '0.88rem', background: pwMsg.includes('successfully') ? '#edf7ed' : '#fdf4f4', color: pwMsg.includes('successfully') ? '#1e4620' : '#b3261e'}}>{pwMsg}</div>}
+                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 6}}>
+                  <button
+                    type="button"
+                    onClick={() => setPwStep('request')}
+                    style={{background: 'none', border: 0, color: 'var(--blue)', fontWeight: 700, cursor: 'pointer', fontSize: '0.88rem'}}
+                  >
+                    ← Resend Code
+                  </button>
+                  <div style={{display: 'flex', gap: 10}}>
+                    <button
+                      type="button"
+                      onClick={() => { setShowPasswordModal(false); setPwStep('request'); setResetCode(''); setNewPassword(''); setPwMsg(''); }}
+                      style={{padding: '10px 18px', borderRadius: 99, background: '#f1f5f9', border: 0, fontWeight: 700, cursor: 'pointer'}}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={pwLoading || resetCode.length < 6 || newPassword.length < 8}
+                      onClick={async () => {
+                        setPwLoading(true);
+                        setPwMsg('');
+                        try {
+                          const vRes = await fetch('/api/users/verify-code', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({ email: user.email, code: resetCode.trim(), purpose: 'reset' })
+                          });
+                          const vData = await vRes.json();
+                          if (!vRes.ok) {
+                            setPwMsg(vData.error || 'Invalid verification code.');
+                            setPwLoading(false);
+                            return;
+                          }
+                          const token = vData.verificationToken;
+
+                          const r = await fetch('/api/users/reset-password', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({ email: user.email, newPassword, verificationToken: token })
+                          });
+                          const d = await r.json();
+                          if (r.ok) {
+                            setPwMsg('Password updated successfully!');
+                            setTimeout(() => {
+                              setShowPasswordModal(false);
+                              setPwStep('request');
+                              setResetCode('');
+                              setNewPassword('');
+                              setPwMsg('');
+                            }, 2000);
+                          } else {
+                            setPwMsg(d.error || 'Failed to update password.');
+                          }
+                        } catch {
+                          setPwMsg('An error occurred.');
+                        } finally {
+                          setPwLoading(false);
+                        }
+                      }}
+                      className="btn"
+                      style={{padding: '10px 24px', borderRadius: 99, fontWeight: 700, opacity: (resetCode.length < 6 || newPassword.length < 8) ? 0.6 : 1}}
+                    >
+                      {pwLoading ? 'Updating...' : 'Update Password'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Centered Card Popup Lightbox Modal via Portal to cover full viewport + header */}
+      {mounted && lightboxModal && createPortal(
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(15, 23, 42, 0.78)',
+            backdropFilter: 'blur(8px)',
+            padding: 24,
+            boxSizing: 'border-box'
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              maxWidth: 440,
+              background: '#fff',
+              borderRadius: 20,
+              overflow: 'hidden',
+              boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.4)',
+              border: '1px solid var(--line)',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: 10,
+              boxSizing: 'border-box'
+            }}
+          >
+            {/* Close button inside top right */}
+            <button
+              type="button"
+              onClick={() => setLightboxModal(null)}
+              style={{
+                position: 'absolute',
+                top: 10,
+                right: 10,
+                zIndex: 10,
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                border: '1px solid rgba(0,0,0,0.1)',
+                background: 'rgba(255,255,255,0.92)',
+                color: '#0f172a',
+                fontSize: 15,
+                fontWeight: 700,
+                display: 'grid',
+                placeItems: 'center',
+                cursor: 'pointer',
+                backdropFilter: 'blur(4px)',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+              }}
+            >
+              ✕
+            </button>
+
+            {/* Image box */}
+            <div style={{
+              width: '100%',
+              aspectRatio: '1',
+              borderRadius: 14,
+              overflow: 'hidden',
+              background: '#f1f5f9',
+              display: 'grid',
+              placeItems: 'center',
+              position: 'relative'
+            }}>
+              <img
+                src={lightboxModal.images[lightboxModal.index]}
+                alt="Design Preview"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover'
+                }}
+              />
+              {lightboxModal.images.length > 1 && (
+                <div style={{
+                  position: 'absolute',
+                  bottom: 12,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  background: 'rgba(15, 23, 42, 0.75)',
+                  color: '#fff',
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  padding: '4px 12px',
+                  borderRadius: 99,
+                  backdropFilter: 'blur(4px)'
+                }}>
+                  {lightboxModal.index + 1} / {lightboxModal.images.length}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );

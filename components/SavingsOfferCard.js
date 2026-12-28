@@ -36,6 +36,8 @@ export default function SavingsOfferCard({
   everydaySavingsTotal = 0,
   saleSavingsTotal = 0,
   bulkDiscountTotal = 0,
+  prepaidDiscount = 0,
+  isOnline = true,
   everydayTitle = 'Early Bird Sale',
   saleTitle = 'Christmas Special',
   reviewCashback = 50,
@@ -44,15 +46,19 @@ export default function SavingsOfferCard({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const panelId = useId();
-  const shown = useCountUp(totalSavings);
+
+  const activePrepaid = isOnline ? prepaidDiscount : 0;
+  const effectiveSavings = totalSavings + activePrepaid;
+  const shown = useCountUp(effectiveSavings);
   const inr = (n) => `₹${n}`;
-  const youPay = Math.max(originalSubtotal - totalSavings, 0);
-  const pct = (v) => (totalSavings > 0 ? (v / totalSavings) * 100 : 0);
+  const youPay = Math.max(originalSubtotal - effectiveSavings, 0);
+  const pct = (v) => (effectiveSavings > 0 ? (v / effectiveSavings) * 100 : 0);
 
   const combinedSaleAmount = everydaySavingsTotal + saleSavingsTotal;
   const rows = [
     { key: 'sale', label: saleTitle || 'Christmas Special', amount: combinedSaleAmount, cls: 'c2' },
     { key: 'bulk', label: 'Bulk Order Discount', amount: bulkDiscountTotal, cls: 'c3' },
+    ...(activePrepaid > 0 ? [{ key: 'prepaid', label: 'Prepaid Payment Discount', amount: activePrepaid, cls: 'c1' }] : [])
   ].filter(r => r.amount > 0);
 
   return (

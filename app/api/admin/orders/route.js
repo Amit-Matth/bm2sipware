@@ -3,7 +3,7 @@ import { isAdmin } from '@/lib/admin';
 import { col, list, one, now } from '@/lib/db';
 import { fulfil } from '@/lib/fulfil';
 import { getQikinkOrderStatus } from '@/lib/qikink';
-import { sendMail, shippingUpdateMail, deliveryMail, refundMail, processingMail, orderStatusUpdateMail } from '@/lib/mail';
+import { sendMail, deliveryMail, refundMail, processingMail, orderStatusUpdateMail } from '@/lib/mail';
 
 export async function GET() {
   if (!isAdmin()) return NextResponse.json({}, { status: 401 });
@@ -12,7 +12,13 @@ export async function GET() {
   // Auto-sync active Qikink orders in background
   try {
     const ordersCol = await col('orders');
-    const activeQikinkOrders = ordersList.filter(o => o.qikink_status === 'sent' && o.number && o.status !== 'delivered' && o.status !== 'cancelled');
+    const activeQikinkOrders = ordersList.filter(
+      o =>
+        (o.qikink_sent || (o.qikink_status && !String(o.qikink_status).startsWith('failed') && o.qikink_status !== 'pending_manual_review')) &&
+        o.number &&
+        o.status !== 'delivered' &&
+        o.status !== 'cancelled'
+    );
     for (const o of activeQikinkOrders) {
       const qData = await getQikinkOrderStatus(o.number);
       if (qData && qData.status) {
@@ -34,11 +40,7 @@ export async function GET() {
           await ordersCol.updateOne({ id: o.id }, { $set: updateFields });
 
           const updatedO = { ...o, ...updateFields };
-          if (nextStatus === 'shipped' && !o.shipping_email_sent) {
-            const mail = shippingUpdateMail(updatedO);
-            const mailRes = await sendMail(o.email, mail.subject, mail.html, { text: mail.text });
-            if (mailRes.ok) await ordersCol.updateOne({ id: o.id }, { $set: { shipping_email_sent: true } });
-          } else if (nextStatus === 'delivered' && !o.delivery_email_sent) {
+          if (nextStatus === 'delivered' && !o.delivery_email_sent) {
             const mail = deliveryMail(updatedO);
             const mailRes = await sendMail(o.email, mail.subject, mail.html, { text: mail.text });
             if (mailRes.ok) await ordersCol.updateOne({ id: o.id }, { $set: { delivery_email_sent: true } });
@@ -106,19 +108,7 @@ export async function PATCH(req) {
   const latestOrder = await one('orders', { id }) || updated;
 
   if (status && status !== existing.status && latestOrder.email) {
-    if (status === 'shipped') {
-      const mail = shippingUpdateMail(latestOrder);
-      const mailRes = await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });
-      await orders.updateOne(
-        { id },
-        {
-          $set: {
-            shipping_email_sent: mailRes.ok,
-            email_status: mailRes.ok ? (mailRes.fallbackUsed ? 'sent_fallback' : 'sent') : 'failed',
-          },
-        }
-      );
-    } else if (status === 'delivered' && !latestOrder.delivery_email_sent) {
+    if (status === 'delivered' && !latestOrder.delivery_email_sent) {
       const mail = deliveryMail(latestOrder);
       const mailRes = await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });
       await orders.updateOne(
@@ -130,7 +120,7 @@ export async function PATCH(req) {
           },
         }
       );
-    } else {
+    } else if (status !== 'shipped') {
       // Any other status change (e.g. 'placed', 'cancelled', etc.) sends status update email
       const mail = orderStatusUpdateMail(latestOrder, status);
       await sendMail(latestOrder.email, mail.subject, mail.html, { text: mail.text });

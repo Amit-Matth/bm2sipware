@@ -14,7 +14,6 @@ export async function POST() {
         sale_title: '',
         bulk_discount: 0,
         cstm_print_fee: 0,
-        gift_packing_charge: 0,
         active_count: 0,
         checkout_visits: 1,
         email_provider: 'resend'

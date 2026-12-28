@@ -5,7 +5,7 @@ import { Img } from '@/components/ProductCard';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser, verifyOrderToken } from '@/lib/auth';
 import { getQikinkOrderStatus } from '@/lib/qikink';
-import { shippingUpdateMail, deliveryMail, sendMail } from '@/lib/mail';
+import { deliveryMail, sendMail } from '@/lib/mail';
 import RetryPaymentButton from '@/components/RetryPaymentButton';
 import OrderPoller from '@/components/OrderPoller';
 
@@ -87,21 +87,21 @@ const ghostBtn = {
 const HEADLINE = {
   placed: 'Order Placed Successfully!',
   processing: "We're Getting Your Order Ready!",
-  shipped: 'Order Has Shipped!',
+  shipped: 'Order Has Been Dispatched!',
   delivered: 'Order Delivered',
 };
 
 const SUBLINE = {
   placed: 'We have received your order and lined it up for preparation.',
   processing: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch.",
-  shipped: 'Your package is with our courier partner and on its way to you.',
+  shipped: 'Your package has been dispatched and is on its way to you via our courier partner.',
   delivered: 'Your order has reached you. Enjoy your sipware!',
 };
 
 const STEP_INFO = [
   { title: 'Placed', desc: 'We have received your order and lined it up for preparation.' },
   { title: 'Processing', desc: "Your order is confirmed! We're carefully preparing your Sipware and getting it ready for dispatch." },
-  { title: 'Shipped', desc: 'Handed to our courier partner and in transit to you.' },
+  { title: 'Dispatched', desc: 'Your package has been packed and handed over to our courier partner for delivery.' },
   { title: 'Delivered', desc: 'Your order has reached your delivery address.' },
 ];
 
@@ -351,7 +351,12 @@ export default async function Order({ params, searchParams }) {
   if (!o) notFound();
 
   // Auto-sync with Qikink when customer views order tracking page
-  if (o.qikink_status === 'sent' && o.number && o.status !== 'delivered' && o.status !== 'cancelled') {
+  if (
+    (o.qikink_sent || (o.qikink_status && !String(o.qikink_status).startsWith('failed') && o.qikink_status !== 'pending_manual_review')) &&
+    o.number &&
+    o.status !== 'delivered' &&
+    o.status !== 'cancelled'
+  ) {
     try {
       const qData = await getQikinkOrderStatus(o.number);
       if (qData && qData.status) {
@@ -377,11 +382,7 @@ export default async function Order({ params, searchParams }) {
           o.qikink_status = qData.status;
           if (trackingUrl) o.tracking_url = trackingUrl;
 
-          if (nextStatus === 'shipped' && !o.shipping_email_sent) {
-            const mail = shippingUpdateMail(o);
-            const mailRes = await sendMail(o.email, mail.subject, mail.html, { text: mail.text });
-            if (mailRes.ok) await ordersCol.updateOne({ id: o.id }, { $set: { shipping_email_sent: true } });
-          } else if (nextStatus === 'delivered' && !o.delivery_email_sent) {
+          if (nextStatus === 'delivered' && !o.delivery_email_sent) {
             const mail = deliveryMail(o);
             const mailRes = await sendMail(o.email, mail.subject, mail.html, { text: mail.text });
             if (mailRes.ok) await ordersCol.updateOne({ id: o.id }, { $set: { delivery_email_sent: true } });
@@ -577,6 +578,7 @@ export default async function Order({ params, searchParams }) {
               const active = idx <= currentStatusIdx;
               const current = idx === currentStatusIdx;
               const done = idx < currentStatusIdx || (current && idx === 3);
+              const isDone = idx < currentStatusIdx || (currentStatusIdx === 3 && idx === 3);
               const x = NODES[idx][0];
               const y = NODES[idx][1];
               return (
@@ -596,7 +598,7 @@ export default async function Order({ params, searchParams }) {
                       width: 42,
                       height: 42,
                       borderRadius: '50%',
-                      background: active ? 'var(--blue)' : '#fff',
+                      background: isDone ? '#2e7d32' : active ? 'var(--blue)' : '#fff',
                       border: active ? '3px solid #fff' : '2px solid #d5dce6',
                       color: active ? '#fff' : 'var(--mute)',
                       display: 'flex',
@@ -604,7 +606,11 @@ export default async function Order({ params, searchParams }) {
                       justifyContent: 'center',
                       fontWeight: 700,
                       fontSize: '0.9rem',
-                      boxShadow: active ? '0 6px 16px -4px color-mix(in srgb, var(--blue) 60%, transparent)' : 'none',
+                      boxShadow: isDone
+                        ? '0 6px 16px -4px color-mix(in srgb, #2e7d32 60%, transparent)'
+                        : active
+                        ? '0 6px 16px -4px color-mix(in srgb, var(--blue) 60%, transparent)'
+                        : 'none',
                     }}>
                       {done ? <IconCheck size={18} /> : idx + 1}
                     </div>
@@ -707,8 +713,19 @@ export default async function Order({ params, searchParams }) {
                   </span>
                 </div>
               </div>
-              <div style={{ fontWeight: 800, fontSize: '1rem', whiteSpace: 'nowrap' }}>
-                {inr(i.price * i.qty)}
+              <div style={{ textAlign: 'right' }}>
+                {(() => {
+                  const mrp = Number(i.printed_price || i.original_price || (Number(i.price || 0) + 100));
+                  const selling = Number(i.price || 0);
+                  const hasDisc = mrp > selling;
+                  return (
+                    <div>
+                      {hasDisc && <s style={{ color: 'var(--mute)', fontSize: '0.82rem', display: 'block', marginBottom: 2 }}>{inr(mrp * i.qty)}</s>}
+                      <div style={{ fontWeight: 800, fontSize: '1rem', whiteSpace: 'nowrap' }}>{inr(selling * i.qty)}</div>
+                      {hasDisc && <span style={{ fontSize: '0.72rem', color: '#047857', background: '#ecfdf5', padding: '1px 6px', borderRadius: 99, fontWeight: 700 }}>Save {inr((mrp - selling) * i.qty)}</span>}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           ))}
@@ -725,14 +742,40 @@ export default async function Order({ params, searchParams }) {
           gap: 10,
           fontSize: '0.92rem',
         }}>
-          <div className="line"><span>Subtotal</span><span>{inr(o.subtotal || 0)}</span></div>
-          {o.discount > 0 && <div className="line"><span>Discount{o.coupon ? ` (${o.coupon})` : ''}</span><span style={{ color: '#2e7d32', fontWeight: 700 }}>−{inr(o.discount)}</span></div>}
-          <div className="line">
-            <span>Delivery</span>
-            {o.delivery_fee > 0 ? <span>{inr(o.delivery_fee)}</span> : <span style={{ color: '#2e7d32', fontWeight: 700 }}>Free</span>}
-          </div>
-          {o.handling_fee > 0 && <div className="line"><span>{isCod ? 'COD handling fee' : 'Prepaid handling fee'}</span><span>{inr(o.handling_fee)}</span></div>}
-          {o.gift_packaging && <div className="line"><span>Gift packaging</span><span>{inr(o.gift_fee || 0)}</span></div>}
+          {(() => {
+            const productSavings = (o.items || []).reduce((acc, item) => {
+              const mrp = Number(item.printed_price || item.original_price || (Number(item.price || 0) + 100));
+              const selling = Number(item.price || 0);
+              return acc + (mrp > selling ? (mrp - selling) * (Number(item.qty) || 1) : 0);
+            }, 0);
+            const totalSavings = (Number(o.discount) || 0) + productSavings;
+
+            return totalSavings > 0 ? (
+              <div className="line">
+                <span>Offer discounts</span>
+                <span style={{ color: '#059669', fontWeight: 700 }}>−{inr(totalSavings)}</span>
+              </div>
+            ) : null;
+          })()}
+
+          {o.discount > 0 && (
+            <div className="line" style={{ color: '#059669' }}>
+              <span>Coupon Discount{o.coupon ? ` (${o.coupon})` : ''}</span>
+              <span style={{ fontWeight: 700 }}>−{inr(o.discount)}</span>
+            </div>
+          )}
+          {o.delivery_fee > 0 && (
+            <div className="line">
+              <span>Delivery</span>
+              <span>{inr(o.delivery_fee)}</span>
+            </div>
+          )}
+          {o.handling_fee > 0 && (
+            <div className="line">
+              <span>{isCod ? 'COD handling fee' : 'Prepaid handling fee'}</span>
+              <span>{inr(o.handling_fee)}</span>
+            </div>
+          )}
           <div className="line tot" style={{ fontSize: '1.3rem', marginTop: 8, paddingTop: 16, borderTop: '1px solid rgba(15,23,42,0.1)', fontWeight: 800, letterSpacing: '-0.02em' }}>
             <span>{isCod ? 'Total to pay on delivery' : 'Total paid'}</span>
             <span>{inr(o.total)}</span>

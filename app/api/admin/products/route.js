@@ -77,9 +77,22 @@ export async function POST(req){
     }
 
     const gc = await (await col('globalConfigs')).findOne({}, { projection: { _id: 0, gen_discount: 1, sale_discount: 1 } });
-    const printed_price = Number(f.get('printed_price')) || 0;
-    const discount_price = (Number(gc?.gen_discount) || 0) + (Number(gc?.sale_discount) || 0);
-    const original_price = Math.max(0, printed_price - discount_price);
+    const discount_price = (Number(gc?.gen_discount) || 30) + (Number(gc?.sale_discount) || 70);
+    const raw_printed = Number(f.get('printed_price')) || 0;
+    const explicit_original = Number(f.get('original_price')) || 0;
+    const custom_order_id = String(f.get('custom_order_id') || '').trim() || null;
+
+    let printed_price = raw_printed;
+    let original_price = explicit_original;
+
+    if (custom_order_id && !original_price && raw_printed) {
+      original_price = raw_printed;
+      printed_price = original_price + discount_price;
+    } else if (!original_price && printed_price) {
+      original_price = Math.max(0, printed_price - discount_price);
+    } else if (original_price && !printed_price) {
+      printed_price = original_price + discount_price;
+    }
     const defaultSku = {
       'White Ceramic Mug': 'UMCM-Wh-11oz',
       'Black Ceramic Mug': 'BMCM-Bk-11oz',
@@ -88,6 +101,9 @@ export async function POST(req){
       'Stainless Steel Bottle': 'STSB-750',
       'Steel Bottle': 'STSB-750'
     }[productType] || 'UMCM-Wh-11oz';
+
+    const show_in_shop = f.get('show_in_shop') === null ? true : String(f.get('show_in_shop')) !== 'false';
+    const assigned_user_email = String(f.get('assigned_user_email') || '').toLowerCase().trim() || null;
 
     const row = {
       title,
@@ -103,24 +119,29 @@ export async function POST(req){
       design_img: designUrl || coverUrl,
       dimensions_img: dimensionsUrl,
       other_pics,
-      specs: PRODUCT_SPECS_MAP[productType] || PRODUCT_SPECS_MAP['White Ceramic Mug']
+      specs: PRODUCT_SPECS_MAP[productType] || PRODUCT_SPECS_MAP['White Ceramic Mug'],
+      show_in_shop,
+      assigned_user_email,
+      custom_order_id
     };
 
     const c = await col('products');
+    let productIdStr = id;
     if (id) {
       await c.updateOne({ _id: new ObjectId(id) }, { $set: row });
     } else {
-      await c.insertOne({
+      const res = await c.insertOne({
         ratings: 0,
         reviews: [],
         created_at: now(),
         ...row
       });
+      productIdStr = res.insertedId.toString();
     }
+    return NextResponse.json({ success: true, _id: productIdStr, ...row });
   }catch(e){
     return NextResponse.json({error:e.message},{status:400});
   }
-  return NextResponse.json({});
 }
 
 export async function DELETE(req){

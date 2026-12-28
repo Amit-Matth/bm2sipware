@@ -4,6 +4,7 @@ import {useEffect, useMemo, useState} from 'react';
 import ProductCard, {Img} from '@/components/ProductCard';
 import {inr} from '@/lib/format';
 import Link from 'next/link';
+import {useCart} from '@/components/CartProvider';
 
 const usableLabel = (value, fallback = '') => {
   const label = typeof value === 'string' ? value.trim() : '';
@@ -335,6 +336,8 @@ const interleaveByNiche = (arr, activeNiches = [], isSorted = false, seed = 0.5)
 };
 
 export default function Shop() {
+  const { config } = useCart();
+  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
   const [sessionSeed] = useState(() => Math.random());
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -571,19 +574,23 @@ export default function Shop() {
           {/* Row 1: Title & Delivery on Left, Sale Card + Grid/List on Right */}
           <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 16, flexWrap: 'wrap'}}>
             <div>
-              <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 4}}>
+              <h1 style={{fontSize: 'clamp(1.8rem, 4vw, 2.4rem)', fontWeight: 800, letterSpacing: '-.02em', marginBottom: 8}}>
                 Find Your Vibe.
               </h1>
-              <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: '0 0 6px'}}>
-                Bring your personality to the little things.
-              </p>
-              <p style={{color: 'var(--ink)', fontSize: '0.82rem', fontWeight: 600, margin: 0, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap'}}>
-                <span style={{color: '#047857', fontWeight: 700}}>Free delivery (launch offer)</span>
-                <span style={{color: '#cbd5e1'}}>•</span>
-                <span>COD available</span>
-                <span style={{color: '#cbd5e1'}}>•</span>
-                <span>5–8 business days</span>
-              </p>
+              <div style={{display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4}}>
+                <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ecfdf5', color: '#047857', border: '1px solid #d1fae5', padding: '5px 12px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700}}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                  Free Delivery
+                </span>
+                <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: '#eff6ff', color: '#2563eb', border: '1px solid #dbeafe', padding: '5px 12px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700}}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                  Cash on Delivery Available
+                </span>
+                <span style={{display: 'inline-flex', alignItems: 'center', gap: 6, background: '#fffbeb', color: '#d97706', border: '1px solid #fef3c7', padding: '5px 12px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700}}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  Delivered in 3–8 Business Days
+                </span>
+              </div>
               {usableLabel(shareTag) && (
                 <p style={{color: 'var(--blue)', fontSize: '0.8rem', fontWeight: 700, marginTop: 4, textTransform: 'uppercase', letterSpacing: '.05em'}}>
                   {usableLabel(shareTag)}
@@ -610,7 +617,7 @@ export default function Shop() {
                   paddingLeft: 18,
                   paddingRight: 18,
                 }}>
-                  <span>{saleTitle.replace(/[!]/g, '').trim()}</span>
+                  <span>{saleTitle ? saleTitle.replace(/^!+\s*|\s*!+$/g, '').trim() : 'Christmas Sale'}</span>
                   <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
                     {saleEndTime && <SaleCountdown endTime={saleEndTime} />}
                     <span style={{opacity: 0.4}}>·</span>
@@ -913,7 +920,7 @@ export default function Shop() {
                 {paginatedList.map((p, idx) => {
                   const title = p.name || p.title || 'Mug';
                   const originalPrice = p.original_price || p.price || 0;
-                  const printedPrice = p.printed_price || p.price || 0;
+                  const printedPrice = originalPrice + discountSum;
                   const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
                   const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
                   return (

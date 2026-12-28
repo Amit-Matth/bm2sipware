@@ -114,7 +114,23 @@ export default async function Product({params}) {
   const p = await one('products', {slug: params.slug, active: {$ne: false}});
   if (!p) notFound();
 
-  const allProducts = await list('products', {active: {$ne: false}});
+  const gc = await one('globalConfigs', {}) || {};
+  const initialConfig = {
+    gen_discount: gc.gen_discount !== undefined ? Number(gc.gen_discount) : 30,
+    sale_discount: gc.sale_discount !== undefined ? Number(gc.sale_discount) : 70,
+    bulk_discount: gc.bulk_discount !== undefined ? Number(gc.bulk_discount) : 10,
+    sale_title: gc.sale_title || '',
+    sale_end_time: gc.sale_end_time || ''
+  };
+
+  const allProducts = await list('products', {
+    active: { $ne: false },
+    $or: [
+      { assigned_user_email: { $exists: false } },
+      { assigned_user_email: '' },
+      { assigned_user_email: null }
+    ]
+  });
   const pId = String(p._id || p.id || '');
   const idOf = item => String(item._id || item.id || '');
 
@@ -192,7 +208,7 @@ export default async function Product({params}) {
         dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}}
       />
       <style dangerouslySetInnerHTML={{__html: css}}/>
-      <Buy p={p}/>
+      <Buy p={p} initialConfig={initialConfig}/>
 
       {sameDesignItems.length > 0 && (
         <Section

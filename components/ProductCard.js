@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {useState} from 'react';
 import {inr} from '@/lib/format';
+import {useCart} from '@/components/CartProvider';
 
 const urlEndpoint = 'https://ik.imagekit.io/bm2sipware';
 const getImgUrl = (s) => {
@@ -119,10 +120,14 @@ export default function ProductCard({p, priority = false}){
   if(!p)return null;
   const [hovered, setHovered] = useState(false);
   const [dynamicBg, setDynamicBg] = useState(null);
+  const { config } = useCart();
+  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
 
   const title = p.title || p.name || 'Mug';
   const originalPrice = p.original_price || p.price || 0;
-  const printedPrice = p.printed_price || p.price || 0;
+  const printedPrice = originalPrice + discountSum;
+  const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
+  const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
 
   const defaultImg = p.cover_img;
   const designImg = p.design_img;
@@ -140,9 +145,6 @@ export default function ProductCard({p, priority = false}){
 
   const currentImg = (hovered && hoverImg) ? hoverImg : defaultImg;
   const isDimensionActive = hovered && hoverImg === dimensionsImg;
-
-  const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
-  const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
 
   const bgStyle = dynamicBg || (isDimensionActive ? '#dcdcdc' : '#fff');
 
