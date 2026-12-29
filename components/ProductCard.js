@@ -121,7 +121,7 @@ export default function ProductCard({p, priority = false}){
   const [hovered, setHovered] = useState(false);
   const [dynamicBg, setDynamicBg] = useState(null);
   const { config } = useCart();
-  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+  const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
 
   const title = p.title || p.name || 'Mug';
   const originalPrice = p.original_price || p.price || 0;

@@ -33,8 +33,8 @@ function useCountUp(target, duration = 700) {
 
 export default function DealsPage() {
   const [config, setConfig] = useState({
-    gen_discount: 30,
-    sale_discount: 70,
+    gen_discount: 0,
+    sale_discount: 0,
     bulk_discount: 10,
     review_cashback: 50,
     sale_title: 'Christmas Special'
@@ -49,8 +49,8 @@ export default function DealsPage() {
         .then(data => {
           if (data) {
             setConfig({
-              gen_discount: data.gen_discount ?? 30,
-              sale_discount: data.sale_discount ?? 70,
+              gen_discount: data.gen_discount ?? 0,
+              sale_discount: data.sale_discount ?? 0,
               bulk_discount: data.bulk_discount ?? 10,
               review_cashback: data.review_cashback ?? 50,
               sale_title: data.sale_title || 'Christmas Special'

@@ -235,8 +235,8 @@ export default function CartProvider({ children }) {
   };
 
   const [config, setConfig] = useState({
-    gen_discount: 30,
-    sale_discount: 70,
+    gen_discount: 0,
+    sale_discount: 0,
     bulk_discount: 10,
     review_cashback: 50,
     sale_title: 'Christmas Special'
@@ -248,8 +248,8 @@ export default function CartProvider({ children }) {
         .then(r => r.json())
         .then(d => {
           if (d) {
-            const newGen = d.gen_discount !== undefined ? Number(d.gen_discount) : 30;
-            const newSale = d.sale_discount !== undefined ? Number(d.sale_discount) : 70;
+            const newGen = d.gen_discount !== undefined ? Number(d.gen_discount) : 0;
+            const newSale = d.sale_discount !== undefined ? Number(d.sale_discount) : 0;
             const newBulk = d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10;
             const newTitle = d.sale_title || 'Christmas Special';
 

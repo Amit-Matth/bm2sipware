@@ -359,46 +359,31 @@ export default function Account() {
     }
   };
 
-  const handleConfirmAndCheckout = async () => {
+  const handleConfirmApproveDesign = async () => {
     if (!approvalModalOrder) return;
     setIsSubmittingStatus(true);
     try {
       const co = approvalModalOrder;
       const previewImg = selectedPreviewImg || co.proof_images?.[0] || co.design_img_url;
 
-      await fetch('/api/custom-orders', {
+      const res = await fetch('/api/custom-orders', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderId: co._id, status: 'approved', selected_preview: previewImg })
       });
 
-      const itemToBuy = {
-        id: co._id,
-        slug: 'custom-print',
-        name: `${co.product_type || 'Custom Drinkware'} (Approved Design)`,
-        title: `${co.product_type || 'Custom Drinkware'} (Approved Design)`,
-        price: Number(co.quoted_price || 308) / Math.max(1, Number(co.quantity || 1)),
-        original_price: Number(co.quoted_price || 308) / Math.max(1, Number(co.quantity || 1)),
-        image: previewImg,
-        cover_img: previewImg,
-        images: [previewImg],
-        qikink_sku: 'UMCM-Wh-11oz',
-        custom_order_id: co._id,
-        design_url: previewImg
-      };
-
-      if (cart && typeof cart.buyNow === 'function') {
-        cart.buyNow(itemToBuy, Number(co.quantity || 1));
+      const data = await res.json();
+      if (res.ok) {
+        load();
+        setModalSuccessMessage("Your design has been approved! Our design team will set up your private custom product in Your Private Shop shortly.\n\nYou can order it whenever you want, and we will also notify you via email!");
       } else {
-        sessionStorage.setItem('buy_now_item', JSON.stringify({ ...itemToBuy, qty: Number(co.quantity || 1), cartKey: `buynow-${co._id}` }));
+        setMsg(data.error || 'Failed to approve design');
+        setApprovalModalOrder(null);
       }
-
-
-      setApprovalModalOrder(null);
-      router.push('/checkout?mode=buynow');
     } catch (e) {
       console.error(e);
-      setMsg('Could not proceed to checkout. Please try again.');
+      setMsg('Could not approve design. Please try again.');
+      setApprovalModalOrder(null);
     } finally {
       setIsSubmittingStatus(false);
     }
@@ -871,7 +856,7 @@ export default function Account() {
                           </div>
                           <div style={{fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', flexShrink: 0, textAlign: 'right'}}>
                             {(() => {
-                              const mrp = Number(item.printed_price || item.original_price || (Number(item.price || 0) + 100));
+                              const mrp = Number(item.printed_price || item.original_price || item.price || 0);
                               const selling = Number(item.price || 0);
                               const hasDisc = mrp > selling;
                               return (
@@ -890,7 +875,7 @@ export default function Account() {
                         {/* Calculate total savings from product MRP vs selling price + coupon discounts */}
                         {(() => {
                           const productSavings = (o.items || []).reduce((acc, item) => {
-                            const mrp = Number(item.printed_price || item.original_price || (Number(item.price || 0) + 100));
+                            const mrp = Number(item.printed_price || item.original_price || item.price || 0);
                             const selling = Number(item.price || 0);
                             return acc + (mrp > selling ? (mrp - selling) * (Number(item.qty) || 1) : 0);
                           }, 0);
@@ -1146,7 +1131,7 @@ export default function Account() {
                         </div>
                         <div style={{textAlign: 'right'}}>
                           {(() => {
-                            const discountSum = Number(cart?.config?.gen_discount || 30) + Number(cart?.config?.sale_discount || 70);
+                            const discountSum = Number(cart?.config?.gen_discount || 0) + Number(cart?.config?.sale_discount || 0);
                             return (
                               <div style={{fontWeight: 800, fontSize: '1.1rem', color: 'var(--ink)', display: 'flex', alignItems: 'baseline', gap: 6, justifyContent: 'flex-end'}}>
                                 <span>{inr(co.quoted_price)}</span>
@@ -1158,9 +1143,6 @@ export default function Account() {
                               </div>
                             );
                           })()}
-                          <span style={{fontSize: '0.8rem', color: 'var(--mute)', fontWeight: 600}}>
-                            Standard Packaging
-                          </span>
                         </div>
                       </div>
 
@@ -1177,22 +1159,20 @@ export default function Account() {
                         </div>
                       )}
 
-                      {/* Design Previews Gallery at the bottom */}
-                      {((co.proof_images && co.proof_images.length > 0) || co.design_img_url) && (
+                      {/* Design Previews Gallery at the bottom (only shown when admin has uploaded previews) */}
+                      {Boolean(co.proof_images && co.proof_images.length > 0) && (
                         <div style={{marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)'}}>
                           <b style={{color: 'var(--mute)', fontSize: '0.84rem', textTransform: 'uppercase', display: 'block', marginBottom: 8}}>
-                            {co.proof_images && co.proof_images.length > 0 ? 'Design Previews (✨ Highlighted Chosen Design):' : 'Submitted Design:'}
+                            Design Previews (✨ Highlighted Chosen Design):
                           </b>
                           <div style={{display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center'}}>
-                            {(co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url]).map((img, i) => {
+                            {co.proof_images.map((img, i) => {
                               const isSelected = co.selected_preview && co.selected_preview === img;
                               return (
                                 <div
                                   key={i}
                                   onClick={() => {
-                                    const images = co.proof_images && co.proof_images.length > 0 ? co.proof_images : [co.design_img_url].filter(Boolean);
-                                    const idx = images.indexOf(img);
-                                    setLightboxModal({ images, index: idx >= 0 ? idx : 0 });
+                                    setLightboxModal({ images: co.proof_images, index: i });
                                   }}
                                   title={isSelected ? '✨ Chosen / Finalized Design (Click to preview)' : `View Preview ${i+1} (Click to preview)`}
                                   style={{
@@ -1312,7 +1292,7 @@ export default function Account() {
                                 <IconClock size={18} color="#854d0e" />
                               </div>
                               <div style={{flex: 1}}>
-                                <b>Waiting for Admin Proofs:</b> Our design team is preparing your preview proofs (Center, Left, Right angles). Once sent to your email, action buttons will be enabled.
+                                <b>Waiting for Admin Previews:</b> Our design team is preparing your previews (Center, Left, Right angles). Once sent to your email, action buttons will be enabled.
                               </div>
                             </div>
                           )}
@@ -1359,7 +1339,7 @@ export default function Account() {
                                     <button
                                       type="button"
                                       disabled={isWaiting}
-                                      title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
+                                      title={isWaiting ? 'Waiting for admin design previews / updates' : ''}
                                       onClick={() => {
                                         if (isWaiting) return;
                                         setApprovalModalOrder(co);
@@ -1386,7 +1366,7 @@ export default function Account() {
                                     <button
                                       type="button"
                                       disabled={isWaiting}
-                                      title={isWaiting ? 'Waiting for admin design proofs / updates' : ''}
+                                      title={isWaiting ? 'Waiting for admin design previews / updates' : ''}
                                       onClick={() => {
                                         if (isWaiting) return;
                                         setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
@@ -1454,10 +1434,10 @@ export default function Account() {
                 {modalSuccessMessage ? (
                   <div style={{textAlign: 'center', padding: '12px 0', display: 'grid', gap: 14, justifyItems: 'center'}}>
                     <div style={{width: 60, height: 60, borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'grid', placeItems: 'center'}}>
-                      <IconPackage size={30} />
+                      <IconCheck size={30} />
                     </div>
-                    <h3 style={{margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--ink)'}}>Order Placed Successfully!</h3>
-                    <p style={{color: 'var(--mute)', fontSize: '0.94rem', lineHeight: 1.55, margin: 0, maxWidth: 420}}>
+                    <h3 style={{margin: 0, fontSize: '1.25rem', fontWeight: 800, color: 'var(--ink)'}}>✓ Design Approved!</h3>
+                    <p style={{color: 'var(--mute)', fontSize: '0.94rem', lineHeight: 1.55, margin: 0, maxWidth: 420, whiteSpace: 'pre-line'}}>
                       {modalSuccessMessage}
                     </p>
                     <button
@@ -1479,7 +1459,7 @@ export default function Account() {
                       <button type="button" onClick={() => setApprovalModalOrder(null)} style={{background: '#f1f5f9', border: 0, width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', fontWeight: 700}}>✕</button>
                     </div>
                     <p style={{color: 'var(--mute)', fontSize: '0.9rem', margin: 0}}>
-                      Choose your preferred preview angle/image for <b>{approvalModalOrder.product_type}</b> before confirming your order:
+                      Choose your preferred preview angle/image for <b>{approvalModalOrder.product_type}</b> before confirming your approval:
                     </p>
 
                     <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(95px, 1fr))', gap: 12}}>
@@ -1508,12 +1488,12 @@ export default function Account() {
                       <button
                         type="button"
                         disabled={isSubmittingStatus}
-                        onClick={handleConfirmAndCheckout}
+                        onClick={handleConfirmApproveDesign}
                         className="btn"
                         style={{padding: '10px 24px', borderRadius: 99, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8, opacity: isSubmittingStatus ? 0.7 : 1}}
                       >
-                        <span>{isSubmittingStatus ? 'Proceeding...' : 'Confirm & Proceed to Checkout'}</span>
-                        <IconArrowRight size={16} color="#fff" />
+                        <span>{isSubmittingStatus ? 'Approving...' : 'Confirm & Approve Design'}</span>
+                        <IconCheck size={16} color="#fff" />
                       </button>
                     </div>
                   </>

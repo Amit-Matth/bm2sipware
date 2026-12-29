@@ -6,7 +6,7 @@ const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
 
 export default function MyShop({ products, onBuy }) {
   const { config } = useCart();
-  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+  const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
 
   if (!products || !products.length) {
     return (

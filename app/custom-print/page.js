@@ -24,8 +24,8 @@ const CUSTOM_DESIGN_FEE = 9;
 const STEPS = [
   { t: 'Choose drinkware', d: 'Pick the mug or bottle you want printed.' },
   { t: 'Upload your design', d: 'Artwork, photo, or logo, whatever you like.' },
-  { t: 'Receive design proofs', d: "We'll send custom previews to review." },
-  { t: 'Approve & Order', d: 'Approve proof in Your Private Shop and order!' },
+  { t: 'Receive design previews', d: "We'll send custom previews to review." },
+  { t: 'Approve & Order', d: 'Approve preview in Your Private Shop and order!' },
 ];
 
 const ICONS = [

@@ -2256,9 +2256,11 @@ export default function Panel() {
                 { label: 'Sale Discount', value: `₹${globalConfig.sale_discount ?? 0}` },
                 { label: 'Bulk Order Discount', value: `₹${globalConfig.bulk_discount ?? 0}` },
                 { label: 'Prepaid Discount / COD Fee', value: `₹${globalConfig.prepaid_discount ?? 20}` },
+                { label: 'Delivery Fee Status', value: globalConfig.enable_delivery_fee ? `Enabled (₹${globalConfig.delivery_fee_amount || 30})` : 'Disabled (Free / Off)' },
+                { label: 'Handling Fee Status', value: globalConfig.enable_handling_fee ? `Enabled (₹${globalConfig.handling_fee_amount || 20})` : 'Disabled (Free / Off)' },
                 { label: 'Sale End Time (IST)', value: globalConfig.sale_end_time ? new Date(globalConfig.sale_end_time).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Not set' },
                 { label: 'Custom Print Surcharge', value: `₹${globalConfig.cstm_print_fee ?? 0}` },
-                            { label: 'Primary Email Provider', value: (globalConfig.email_provider || 'resend').toUpperCase() }
+                { label: 'Primary Email Provider', value: (globalConfig.email_provider || 'resend').toUpperCase() }
               ].map(item => (
                 <div key={item.label} style={{ background: '#f8fafc', padding: '16px 18px', borderRadius: 14, border: '1px solid #e2e8f0' }}>
                   <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{item.label}</div>
@@ -2308,6 +2310,28 @@ export default function Panel() {
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Custom Print Fee (₹)</label>
                 <input className="adm-input-modern" type="number" step="any" value={globalConfig.cstm_print_fee ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, cstm_print_fee: e.target.value === '' ? '' : Number(e.target.value) })} />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Enable Delivery Fee</label>
+                <select className="adm-input-modern" value={globalConfig.enable_delivery_fee ? 'true' : 'false'} onChange={e => setGlobalConfig({ ...globalConfig, enable_delivery_fee: e.target.value === 'true' })}>
+                  <option value="false">Disabled (Free / Off)</option>
+                  <option value="true">Enabled (Paid)</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Delivery Fee Amount (₹)</label>
+                <input className="adm-input-modern" type="number" step="any" value={globalConfig.delivery_fee_amount ?? 30} onChange={e => setGlobalConfig({ ...globalConfig, delivery_fee_amount: e.target.value === '' ? '' : Number(e.target.value) })} />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Enable Handling Fee</label>
+                <select className="adm-input-modern" value={globalConfig.enable_handling_fee ? 'true' : 'false'} onChange={e => setGlobalConfig({ ...globalConfig, enable_handling_fee: e.target.value === 'true' })}>
+                  <option value="false">Disabled (Free / Off)</option>
+                  <option value="true">Enabled (Paid)</option>
+                </select>
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Handling Fee Amount (₹)</label>
+                <input className="adm-input-modern" type="number" step="any" value={globalConfig.handling_fee_amount ?? 20} onChange={e => setGlobalConfig({ ...globalConfig, handling_fee_amount: e.target.value === '' ? '' : Number(e.target.value) })} />
               </div>
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Primary Email Provider</label>

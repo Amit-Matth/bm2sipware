@@ -1731,11 +1731,15 @@ export default function Checkout() {
   const [citySearch, setCitySearch] = useState('');
   const [mode, setMode] = useState('online'); // 'online' | 'cod'
   const [config, setConfig] = useState({
-    gen_discount: 30,
-    sale_discount: 70,
+    gen_discount: 0,
+    sale_discount: 0,
     bulk_discount: 10,
     prepaid_discount: 20,
-    sale_title: 'Christmas Special'
+    sale_title: 'Christmas Special',
+    enable_delivery_fee: false,
+    delivery_fee_amount: 30,
+    enable_handling_fee: false,
+    handling_fee_amount: 20
   });
   const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
@@ -1792,19 +1796,20 @@ export default function Checkout() {
     }
   };
 
-  const handleOtpPaste = (e) => {
+  const handleOtpPaste = (e, startIndex = 0) => {
     e.preventDefault();
     const pastedData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
     if (pastedData) {
-      const newDigits = ['', '', '', '', '', ''];
-      for (let i = 0; i < pastedData.length; i++) {
-        newDigits[i] = pastedData[i];
+      const newDigits = [...otpDigits];
+      for (let i = 0; i < pastedData.length && (startIndex + i) < 6; i++) {
+        newDigits[startIndex + i] = pastedData[i];
       }
       setOtpDigits(newDigits);
-      const nextIndex = Math.min(pastedData.length, 5);
+      const nextIndex = Math.min(startIndex + pastedData.length, 5);
       otpRefs.current[nextIndex]?.focus();
     }
   };
+  const [showSpamTip, setShowSpamTip] = useState(true);
   const [sendingCode, setSendingCode] = useState(false);
   const [codeSent, setCodeSent] = useState(false);
   const [emailVerified, setEmailVerified] = useState(false);
@@ -1924,11 +1929,15 @@ export default function Checkout() {
         .then(d => {
           if (d) {
             setConfig({
-              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
-              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 0,
+              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 0,
               bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
               prepaid_discount: d.prepaid_discount !== undefined ? Number(d.prepaid_discount) : 20,
-              sale_title: d.sale_title || 'Christmas Special'
+              sale_title: d.sale_title || 'Christmas Special',
+              enable_delivery_fee: Boolean(d.enable_delivery_fee),
+              delivery_fee_amount: Number(d.delivery_fee_amount || 30),
+              enable_handling_fee: Boolean(d.enable_handling_fee),
+              handling_fee_amount: Number(d.handling_fee_amount || 20)
             });
           }
         })
@@ -2017,7 +2026,13 @@ export default function Checkout() {
   const saleSavingsTotal = count * config.sale_discount;
   const originalSubtotal = subtotal + everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
   const totalSavings = everydaySavingsTotal + saleSavingsTotal + bulkDiscountTotal;
-  const baseDeliveryFee = DELIVERY_FEE_PER_UNIT;
+  const enableDelivery = Boolean(config.enable_delivery_fee);
+  const deliveryFeeAmt = Number(config.delivery_fee_amount || 30);
+  const enableHandling = Boolean(config.enable_handling_fee);
+  const handlingFeeAmt = Number(config.handling_fee_amount || 20);
+
+  const baseDeliveryFee = enableDelivery ? deliveryFeeAmt : 0;
+  const handlingFeeUnit = enableHandling ? handlingFeeAmt : 0;
 
   const applySavedAddress = (addr) => {
     setSelectedAddrId(addr.id || '');
@@ -2051,11 +2066,11 @@ export default function Checkout() {
   const codFee = mode === 'cod' ? prepaidDiscountValue : 0;
 
   const discount = 0;
-  const deliveryFee = 0;
-  const handlingFee = 0;
+  const deliveryFee = enableDelivery ? deliveryFeeAmt : 0;
+  const handlingFee = enableHandling ? handlingFeeAmt : 0;
   const giftFee = 0;
   const total = Math.max(0, Math.round(subtotal - discount - prepaidDiscount + deliveryFee + handlingFee + giftFee + codFee));
-  const originalTotal = originalSubtotal + baseDeliveryFee + HANDLING_FEE_PER_UNIT;
+  const originalTotal = originalSubtotal + baseDeliveryFee + handlingFeeUnit;
 
   async function place(e) {
     e.preventDefault();
@@ -2560,20 +2575,16 @@ export default function Checkout() {
                     placeholder="Full name"
                     value={f.name}
                     onChange={set('name')}
-                    disabled={!!accountUser?.name}
-                    title={accountUser?.name ? 'Linked to your account details' : undefined}
                   />
 
                   <div className="f2">
-                    <div className={'ck-email-wrap' + (accountUser?.email ? ' is-disabled' : '')}>
+                    <div className="ck-email-wrap">
                       <input
                         required
                         type="email"
                         placeholder="Email address"
                         value={f.email}
                         onChange={e => setF({ ...f, email: e.target.value })}
-                        disabled={!!accountUser?.email}
-                        title={accountUser?.email ? 'Linked to your logged-in account' : undefined}
                       />
                       <span className="ck-email-info" title="A verification code will be sent to this email before payment.">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2585,7 +2596,7 @@ export default function Checkout() {
                     </div>
 
                     {/* Mobile Input with fixed +91 prefix */}
-                    <div className={'ck-phone' + (accountUser?.phone ? ' is-disabled' : '')}>
+                    <div className="ck-phone">
                       <span>+91</span>
                       <input
                         required
@@ -2594,20 +2605,9 @@ export default function Checkout() {
                         maxLength={10}
                         placeholder="Mobile (10 digits)"
                         value={f.phone}
-                        disabled={!!accountUser?.phone}
-                        title={accountUser?.phone ? 'Linked to your account details' : undefined}
                         onChange={e => setF({...f, phone: e.target.value.replace(/\D/g, '').slice(0, 10)})}
                       />
                     </div>
-
-                    {accountUser?.email && (
-                      <div style={{ gridColumn: '1 / -1', fontSize: '0.8rem', color: '#059669', fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        Verified Logged-in Account
-                      </div>
-                    )}
                   </div>
 
                   <div style={{position: 'relative', width: '100%'}}>
@@ -3051,7 +3051,7 @@ export default function Checkout() {
                   A 6-digit verification code has been sent to <span style={{display: 'inline-block', background: '#f1f5f9', padding: '2px 8px', borderRadius: 8, fontWeight: 800, color: 'var(--ink)'}}>{f.email}</span>. Please enter the code below to complete your order.
                 </p>
 
-                <div onPaste={handleOtpPaste}>
+                <div>
                   <div style={{display: 'flex', gap: 8, justifyContent: 'center'}}>
                     {otpDigits.map((digit, idx) => (
                       <input
@@ -3063,6 +3063,7 @@ export default function Checkout() {
                         value={digit}
                         onChange={e => handleOtpChange(idx, e.target.value)}
                         onKeyDown={e => handleOtpKeyDown(idx, e.key)}
+                        onPaste={e => handleOtpPaste(e, idx)}
                         style={{
                           width: 44,
                           height: 50,
@@ -3081,13 +3082,30 @@ export default function Checkout() {
                       />
                     ))}
                   </div>
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', fontSize: '0.81rem', color: '#64748b', marginTop: 14 }}>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink: 0}}>
-                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                      <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                    <span>Can’t find the email? Please check your <b>spam folder</b>.</span>
-                  </div>
+
+                  {showSpamTip && (
+                    <div style={{ background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: 14, padding: '12px 14px', display: 'flex', alignItems: 'flex-start', gap: 10, textAlign: 'left', fontSize: '0.81rem', color: '#475569', marginTop: 14, position: 'relative' }}>
+                      <div style={{width: 24, height: 24, borderRadius: '50%', background: 'rgba(36,60,143,0.08)', color: 'var(--blue)', display: 'grid', placeItems: 'center', flexShrink: 0, marginTop: 1}}>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                          <polyline points="22,6 12,13 2,6"></polyline>
+                        </svg>
+                      </div>
+                      <div style={{flex: 1, lineHeight: 1.4}}>
+                        <strong style={{color: 'var(--ink)', display: 'block', marginBottom: 2}}>Didn't receive the email?</strong>
+                        Please check your <b>spam / junk folder</b> or promotions tab. It usually arrives within 10–15 seconds.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowSpamTip(false)}
+                        style={{background: 'none', border: 0, color: '#94a3b8', cursor: 'pointer', fontSize: '1.1rem', fontWeight: 700, padding: 0, lineHeight: 1, flexShrink: 0}}
+                        title="Dismiss"
+                      >
+                        &times;
+                      </button>
+                    </div>
+                  )}
+
                   {otpError && (
                     <span style={{color: '#dc2626', fontSize: '0.82rem', fontWeight: 700, marginTop: 8, display: 'block', textAlign: 'center'}}>
                       {otpError}

@@ -22,8 +22,8 @@ export async function GET() {
       globalCol.findOne({})
     ]);
 
-    const genDisc = Number(gc?.gen_discount ?? 30);
-    const saleDisc = Number(gc?.sale_discount ?? 70);
+    const genDisc = Number(gc?.gen_discount ?? 0);
+    const saleDisc = Number(gc?.sale_discount ?? 0);
     const discountSum = genDisc + saleDisc;
 
     const formatted = products.map(p => {

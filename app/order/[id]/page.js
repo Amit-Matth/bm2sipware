@@ -531,7 +531,7 @@ export default async function Order({ params, searchParams }) {
               </div>
             )}
           </div>
-          {o.tracking_url && (
+          {o.tracking_url && (o.status === 'shipped' || o.status === 'delivered') && (
             <div style={{ marginTop: 18 }}>
               <a
                 href={o.tracking_url}
@@ -715,7 +715,7 @@ export default async function Order({ params, searchParams }) {
               </div>
               <div style={{ textAlign: 'right' }}>
                 {(() => {
-                  const mrp = Number(i.printed_price || i.original_price || (Number(i.price || 0) + 100));
+                  const mrp = Number(i.printed_price || i.original_price || i.price || 0);
                   const selling = Number(i.price || 0);
                   const hasDisc = mrp > selling;
                   return (
@@ -744,7 +744,7 @@ export default async function Order({ params, searchParams }) {
         }}>
           {(() => {
             const productSavings = (o.items || []).reduce((acc, item) => {
-              const mrp = Number(item.printed_price || item.original_price || (Number(item.price || 0) + 100));
+              const mrp = Number(item.printed_price || item.original_price || item.price || 0);
               const selling = Number(item.price || 0);
               return acc + (mrp > selling ? (mrp - selling) * (Number(item.qty) || 1) : 0);
             }, 0);
@@ -823,7 +823,7 @@ export default async function Order({ params, searchParams }) {
 
       {/* Actions */}
       <div className="om-rise" style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 12, ...rise(8) }}>
-        {o.tracking_url && (
+        {o.tracking_url && (o.status === 'shipped' || o.status === 'delivered') && (
           <a
             href={o.tracking_url}
             target="_blank"

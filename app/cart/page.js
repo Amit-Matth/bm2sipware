@@ -958,7 +958,7 @@ export default function Cart() {
                     <div className="ct-price" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 800, color: 'var(--blue)' }}>{inr(i.price)}</span>
                       {(() => {
-                        const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+                        const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
                         const itemMrp = i.price + discountSum;
                         return itemMrp > i.price ? (
                           <s style={{ color: 'var(--mute)', fontSize: '0.85rem' }}>

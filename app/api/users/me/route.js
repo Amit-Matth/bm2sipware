@@ -23,8 +23,8 @@ export async function GET(req) {
 
     const globalCol = await col('globalConfigs');
     const gc = await globalCol.findOne({});
-    const genDisc = Number(gc?.gen_discount ?? 30);
-    const saleDisc = Number(gc?.sale_discount ?? 70);
+    const genDisc = Number(gc?.gen_discount ?? 0);
+    const saleDisc = Number(gc?.sale_discount ?? 0);
     const discountSum = genDisc + saleDisc;
 
     const productsCol = await col('products');
@@ -98,8 +98,8 @@ export async function PATCH(req) {
 
     const globalCol = await col('globalConfigs');
     const gc = await globalCol.findOne({});
-    const genDisc = Number(gc?.gen_discount ?? 30);
-    const saleDisc = Number(gc?.sale_discount ?? 70);
+    const genDisc = Number(gc?.gen_discount ?? 0);
+    const saleDisc = Number(gc?.sale_discount ?? 0);
     const discountSum = genDisc + saleDisc;
 
     const productsCol = await col('products');

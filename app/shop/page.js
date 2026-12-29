@@ -337,7 +337,7 @@ const interleaveByNiche = (arr, activeNiches = [], isSorted = false, seed = 0.5)
 
 export default function Shop() {
   const { config } = useCart();
-  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+  const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
   const [sessionSeed] = useState(() => Math.random());
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);

@@ -31,8 +31,8 @@ export default function Buy({p, initialConfig}) {
   const [navigatingPlain, setNavigatingPlain] = useState(false);
   const [checkingCustomizeAuth, setCheckingCustomizeAuth] = useState(false);
   const [config, setConfig] = useState(initialConfig || {
-    gen_discount: 30,
-    sale_discount: 70,
+    gen_discount: 0,
+    sale_discount: 0,
     bulk_discount: 10,
     sale_title: '',
     sale_end_time: ''
@@ -45,8 +45,8 @@ export default function Buy({p, initialConfig}) {
         .then(d => {
           if (d) {
             setConfig({
-              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 30,
-              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 70,
+              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 0,
+              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 0,
               bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
               sale_title: d.sale_title || '',
               sale_end_time: d.sale_end_time || ''
@@ -126,7 +126,7 @@ export default function Buy({p, initialConfig}) {
   };
   const currentPrice = selSize.price;
 
-  const discountSum = Number(config?.gen_discount || 30) + Number(config?.sale_discount || 70);
+  const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
   const originalPrice = selSize.price || p.original_price || p.price || 0;
   const printedPrice = originalPrice + discountSum;
   const hasDiscount = printedPrice > originalPrice && printedPrice > 0;

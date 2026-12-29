@@ -57,8 +57,8 @@ export async function POST(req) {
     );
 
     const gc = await (await col('globalConfigs')).findOne({}) || {};
-    const genDiscount = Number(gc.gen_discount ?? 30);
-    const saleDiscount = Number(gc.sale_discount ?? 70);
+    const genDiscount = Number(gc.gen_discount ?? 0);
+    const saleDiscount = Number(gc.sale_discount ?? 0);
     const defaultDiscountSum = genDiscount + saleDiscount;
 
     const missingSkuProducts = [];
@@ -142,8 +142,13 @@ export async function POST(req) {
     const prepaidDiscountValue = mode === 'online' ? Number(gc.prepaid_discount ?? 20) : 0;
     const codFeeValue = mode === 'cod' ? Number(gc.prepaid_discount ?? 20) : 0;
 
-    const deliveryFee = mode === 'online' ? 0 : calcDeliveryFee(totalQty, mode);
-    const handlingFee = calcHandlingFee(totalQty, mode);
+    const enableDelivery = Boolean(gc.enable_delivery_fee);
+    const deliveryFeeAmt = Number(gc.delivery_fee_amount || 30);
+    const enableHandling = Boolean(gc.enable_handling_fee);
+    const handlingFeeAmt = Number(gc.handling_fee_amount || 20);
+
+    const deliveryFee = enableDelivery ? deliveryFeeAmt : 0;
+    const handlingFee = enableHandling ? handlingFeeAmt : 0;
     const giftFee = 0;
 
     const total = Math.max(0, Math.round(subtotal - discount - prepaidDiscountValue + deliveryFee + handlingFee + giftFee + codFeeValue));

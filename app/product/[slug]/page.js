@@ -116,8 +116,8 @@ export default async function Product({params}) {
 
   const gc = await one('globalConfigs', {}) || {};
   const initialConfig = {
-    gen_discount: gc.gen_discount !== undefined ? Number(gc.gen_discount) : 30,
-    sale_discount: gc.sale_discount !== undefined ? Number(gc.sale_discount) : 70,
+    gen_discount: gc.gen_discount !== undefined ? Number(gc.gen_discount) : 0,
+    sale_discount: gc.sale_discount !== undefined ? Number(gc.sale_discount) : 0,
     bulk_discount: gc.bulk_discount !== undefined ? Number(gc.bulk_discount) : 10,
     sale_title: gc.sale_title || '',
     sale_end_time: gc.sale_end_time || ''

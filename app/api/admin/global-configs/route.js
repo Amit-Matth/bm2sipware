@@ -16,7 +16,11 @@ export async function GET() {
     active_count: 0,
     checkout_visits: 0,
     email_provider: 'resend',
-    sale_end_time: ''
+    sale_end_time: '',
+    enable_delivery_fee: false,
+    delivery_fee_amount: 30,
+    enable_handling_fee: false,
+    handling_fee_amount: 20
   });
 }
 
@@ -34,7 +38,11 @@ export async function POST(req) {
     active_count: Number(b.active_count) || 0,
     checkout_visits: Number(b.checkout_visits) || 0,
     email_provider: String(b.email_provider || 'resend').toLowerCase(),
-    sale_end_time: String(b.sale_end_time || '')
+    sale_end_time: String(b.sale_end_time || ''),
+    enable_delivery_fee: Boolean(b.enable_delivery_fee),
+    delivery_fee_amount: Number(b.delivery_fee_amount) || 30,
+    enable_handling_fee: Boolean(b.enable_handling_fee),
+    handling_fee_amount: Number(b.handling_fee_amount) || 20
   };
   const c = await col('globalConfigs');
   const existing = await c.findOne({});

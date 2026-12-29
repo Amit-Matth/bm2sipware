@@ -77,7 +77,7 @@ export async function POST(req){
     }
 
     const gc = await (await col('globalConfigs')).findOne({}, { projection: { _id: 0, gen_discount: 1, sale_discount: 1 } });
-    const discount_price = (Number(gc?.gen_discount) || 30) + (Number(gc?.sale_discount) || 70);
+    const discount_price = (Number(gc?.gen_discount) || 0) + (Number(gc?.sale_discount) || 0);
     const raw_printed = Number(f.get('printed_price')) || 0;
     const explicit_original = Number(f.get('original_price')) || 0;
     const custom_order_id = String(f.get('custom_order_id') || '').trim() || null;
