@@ -20,7 +20,6 @@ function checkName(value) {
   if (!v) return 'Enter your full name.';
   if (v.length < 2) return 'Name needs at least 2 characters.';
   if (v.length > 40) return 'Name can be 40 characters at most.';
-  // any language's letters (so names like "Ravi", "रवि" or "José" all work)
   if (!/^\p{L}[\p{L} .'-]*$/u.test(v)) return 'Use letters only.';
   return '';
 }
@@ -34,7 +33,6 @@ function checkEmail(value) {
   if (TYPOS[dom]) return `Did you mean ${v.split('@')[0]}@${TYPOS[dom]}?`;
   return '';
 }
-// Login only checks "not empty" so older accounts are never blocked by newer rules.
 const checkLoginPassword = (v) => (v ? '' : 'Enter your password.');
 function checkNewPassword(v) {
   if (!v) return 'Create a password.';
@@ -74,8 +72,6 @@ function nextUrl() {
   return null;
 }
 
-// After login/signup: go to ?return= / ?next= if present, otherwise reload this page
-// (a full reload so the navbar, cart and dashboard pick up the new session).
 function goAfterAuth() {
   const n = nextUrl();
   if (n) window.location.replace(n);
@@ -97,7 +93,6 @@ const EyeIcon = ({ off }) => (
   </svg>
 );
 
-/* ---------- small components (defined OUTSIDE AuthScreen so inputs keep focus) ---------- */
 function Field({ id, label, error, children }) {
   return (
     <div className={'lg-field' + (error ? ' bad' : '')}>
@@ -122,23 +117,22 @@ function InputWrap({ icon, extra, children }) {
 export default function AuthScreen() {
   const [mode, setMode] = useState('login');     // login | signup | forgot
   const [step, setStep] = useState('details');   // details | code | password
+  const [loginMethod, setLoginMethod] = useState('code'); // code | password (default OTP code)
   const [vals, setVals] = useState({ name: '', email: '', password: '', code: '' });
   const [errors, setErrors] = useState({});
-  const [msg, setMsg] = useState(null);          // { type:'err'|'ok', text, linkLabel?, linkMode? }
+  const [msg, setMsg] = useState(null);
   const [showPw, setShowPw] = useState(false);
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [token, setToken] = useState('');
   const [cooldown, setCooldown] = useState(0);
 
-  // This screen covers the whole page, so stop the page behind it from scrolling.
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, []);
 
-  // Auto-hide message notifications after 5 seconds
   useEffect(() => {
     if (!msg) return;
     const t = setTimeout(() => setMsg(null), 5000);
@@ -156,7 +150,6 @@ export default function AuthScreen() {
     setErrors((er) => ({ ...er, [k]: '' }));
     setMsg(null);
     if (k === 'email' && step !== 'details') {
-      // email changed after a code was sent or verified: the old proof no longer applies
       setStep('details'); setToken('');
       setVals((s) => ({ ...s, email: value, code: '', password: '' }));
       return;
@@ -167,6 +160,7 @@ export default function AuthScreen() {
   const goMode = (m) => {
     setMode(m); setStep('details'); setErrors({}); setMsg(null);
     setToken(''); setCooldown(0); setShowPw(false); setTerms(false);
+    setLoginMethod('code');
     setVals((s) => ({ ...s, password: '', code: '' }));
   };
 
@@ -178,11 +172,27 @@ export default function AuthScreen() {
     if (eErr || pErr) return setErrors({ email: eErr, password: pErr });
     setBusy(true);
     const r = await api('/api/users/login', { email, password: vals.password });
-    if (r.ok) { goAfterAuth(); return; } // stay "busy" while the page reloads
+    if (r.ok) { goAfterAuth(); return; }
     setBusy(false);
     if (r.code === 'USER_NOT_FOUND') return setMsg({ type: 'err', text: 'No account uses this email.', linkLabel: 'Create one', linkMode: 'signup' });
     if (r.status === 401) return setErrors({ password: 'Email or password is incorrect.' });
     setMsg({ type: 'err', text: r.error });
+  }
+
+  async function doLoginCode() {
+    const cErr = checkCode(vals.code);
+    if (cErr) return setErrors({ code: cErr });
+    setBusy(true);
+    const r = await api('/api/users/verify-code', {
+      email: vals.email.trim(), code: vals.code.trim(), purpose: 'login',
+    });
+    setBusy(false);
+    if (r.ok && r.data.verified) {
+      goAfterAuth();
+      return;
+    }
+    if (r.status === 429 || /expired|no active/i.test(r.error || '')) setVals((s) => ({ ...s, code: '' }));
+    setErrors({ code: r.ok ? 'Verification failed. Request a new code.' : r.error });
   }
 
   async function sendCode(purpose) {
@@ -190,7 +200,7 @@ export default function AuthScreen() {
     const r = await api('/api/users/send-code', { email, purpose });
     if (r.ok) {
       setStep('code'); setCooldown(60); setVals((s) => ({ ...s, code: '' })); setErrors({});
-      setMsg({ type: 'ok', text: `We sent a 6-digit code to ${email}. If you don't see it, please check your spam folder. It expires in 10 minutes.` });
+      setMsg({ type: 'ok', text: `We sent a 6-digit code to ${email}. Check your inbox or spam folder. Expires in 10 minutes.` });
       return;
     }
     if (r.status === 409) setMsg({ type: 'err', text: 'This email already has an account.', linkLabel: 'Sign in', linkMode: 'login' });
@@ -225,7 +235,6 @@ export default function AuthScreen() {
       setMsg({ type: 'ok', text: 'Email verified.' });
       return;
     }
-    // too many wrong tries, or expired: wipe the box so they can request a new code
     if (r.status === 429 || /expired|no active/i.test(r.error || '')) setVals((s) => ({ ...s, code: '' }));
     setErrors({ code: r.ok ? 'Verification failed. Request a new code.' : r.error });
   }
@@ -257,7 +266,18 @@ export default function AuthScreen() {
   const submit = (e) => {
     e.preventDefault();
     if (busy) return;
-    if (mode === 'login') return doLogin();
+    if (mode === 'login' && loginMethod === 'password') return doLogin();
+    if (mode === 'login' && loginMethod === 'code') {
+      if (step === 'details') {
+        const eErr = checkEmail(vals.email);
+        if (eErr) return setErrors({ email: eErr });
+        setBusy(true);
+        sendCode('login').finally(() => setBusy(false));
+      } else {
+        doLoginCode();
+      }
+      return;
+    }
     if (step === 'details') return doDetails();
     if (step === 'code') return doCode();
     return doPassword();
@@ -266,7 +286,7 @@ export default function AuthScreen() {
   const resend = async () => {
     if (cooldown > 0 || busy) return;
     setBusy(true);
-    await sendCode(mode === 'signup' ? 'signup' : 'reset');
+    await sendCode(mode === 'signup' ? 'signup' : (mode === 'login' && loginMethod === 'code' ? 'login' : 'reset'));
     setBusy(false);
   };
 
@@ -275,7 +295,7 @@ export default function AuthScreen() {
     : mode === 'signup' ? (step === 'password' ? 'Set your password' : 'Create your account')
     : (step === 'password' ? 'Choose a new password' : 'Reset your password');
   const hasEmail = Boolean(vals.email.trim());
-  const sub = mode === 'login' ? 'Your favourite designs are just a sign-in away. Pick up where you left off!'
+  const sub = mode === 'login' ? 'Your favourite designs are just a sign-in away. Pick up where you left off.'
     : step === 'details' ? (
         mode === 'signup'
           ? 'Be part of a new era of gifting. Create your account and make every purchase more personal.'
@@ -286,6 +306,7 @@ export default function AuthScreen() {
     : step === 'code' ? 'Enter the code to continue.'
     : 'Use at least 8 characters with a letter and a number.';
   const btn = busy ? 'Please wait…'
+    : mode === 'login' && loginMethod === 'code' ? (step === 'details' ? 'Send login code' : 'Sign in with code')
     : mode === 'login' ? 'Sign in'
     : step === 'details' ? (mode === 'signup' ? 'Send verification code' : 'Send reset code')
     : step === 'code' ? 'Verify code'
@@ -328,14 +349,14 @@ export default function AuthScreen() {
                 </Field>
               )}
 
-              <Field id="lg-email" label="Email" error={errors.email}>
+              <Field id="lg-email" label="EMAIL ADDRESS" error={errors.email}>
                 <InputWrap icon={<MailIcon />}>
                   <input id="lg-email" className="lg-input" type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" maxLength={80}
                     value={vals.email} onChange={setV('email')} aria-invalid={!!errors.email} aria-describedby={describe('email', 'lg-email')} />
                 </InputWrap>
               </Field>
 
-              {step === 'code' && mode !== 'login' && (
+              {((step === 'code' && mode !== 'login') || (mode === 'login' && loginMethod === 'code' && step === 'code')) && (
                 <Field id="lg-code" label="Verification code" error={errors.code}>
                   <InputWrap icon={<KeyIcon />}>
                     <input id="lg-code" className="lg-input lg-code" type="text" inputMode="numeric" autoComplete="one-time-code"
@@ -353,7 +374,7 @@ export default function AuthScreen() {
                 </Field>
               )}
 
-              {(mode === 'login' || step === 'password') && (
+              {((mode === 'login' && loginMethod === 'password') || step === 'password') && (
                 <Field id="lg-pw" label={mode === 'login' ? 'Password' : 'New password'} error={errors.password}>
                   <InputWrap
                     icon={<LockIcon />}
@@ -372,7 +393,7 @@ export default function AuthScreen() {
                 </Field>
               )}
 
-              {mode === 'login' && (
+              {mode === 'login' && loginMethod === 'password' && (
                 <div className="lg-row">
                   <button type="button" className="lg-link" onClick={() => goMode('forgot')}>Forgot password?</button>
                 </div>
@@ -392,12 +413,38 @@ export default function AuthScreen() {
                 <span>{btn}</span>
                 {!busy && <ArrowIcon />}
               </button>
+
+              {mode === 'login' && loginMethod === 'code' && step === 'details' && (
+                <div style={{ marginTop: 14, textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    className="lg-link"
+                    onClick={() => { setLoginMethod('password'); setStep('details'); setErrors({}); setMsg(null); }}
+                    style={{ fontSize: '0.88rem', fontWeight: 600 }}
+                  >
+                    Prefer a password? Sign in with password
+                  </button>
+                </div>
+              )}
+
+              {mode === 'login' && loginMethod === 'password' && (
+                <div style={{ marginTop: 14, textAlign: 'center' }}>
+                  <button
+                    type="button"
+                    className="lg-link"
+                    onClick={() => { setLoginMethod('code'); setStep('details'); setErrors({}); setMsg(null); }}
+                    style={{ fontSize: '0.88rem', fontWeight: 600 }}
+                  >
+                    Prefer a code? Sign in with verification code
+                  </button>
+                </div>
+              )}
             </form>
 
             <p className="lg-switch">
-              {mode === 'login' && <>New to BM2 Sipware?<button type="button" className="lg-link" onClick={() => goMode('signup')}>Create an account</button></>}
-              {mode === 'signup' && <>Already have an account?<button type="button" className="lg-link" onClick={() => goMode('login')}>Sign in</button></>}
-              {mode === 'forgot' && <>Remembered it?<button type="button" className="lg-link" onClick={() => goMode('login')}>Back to sign in</button></>}
+              {mode === 'login' && <>New to BM2 Sipware? <button type="button" className="lg-link" onClick={() => goMode('signup')}>Create an account</button></>}
+              {mode === 'signup' && <>Already have an account? <button type="button" className="lg-link" onClick={() => goMode('login')}>Sign in</button></>}
+              {mode === 'forgot' && <>Remembered it? <button type="button" className="lg-link" onClick={() => goMode('login')}>Back to sign in</button></>}
             </p>
           </section>
         </div>

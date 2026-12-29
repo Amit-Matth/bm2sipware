@@ -447,7 +447,6 @@ function LiveUsersGraph({ value, peakValue, history, onRecord }) {
         {[
           ['Max active', peak, '#d97706'],
           ['Average', avg, '#059669'],
-          ['Samples', pts.length, '#64748b'],
           ['Since', fD(data[0].t) + ', ' + fT(data[0].t), '#0f172a']
         ].map(([l, v, c]) => (
           <div key={l} className="lg-stat">
@@ -473,6 +472,7 @@ export default function Panel() {
   const [previewImg, setPreviewImg] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [statusDropdownOrderId, setStatusDropdownOrderId] = useState(null);
+  const [statusDropdownRect, setStatusDropdownRect] = useState(null);
   const [couponType, setCouponType] = useState('percent');
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [formNiche, setFormNiche] = useState('Roots');
@@ -525,6 +525,8 @@ export default function Panel() {
   const [adminReplyImg, setAdminReplyImg] = useState('');
   const [adminReplyEnableApproval, setAdminReplyEnableApproval] = useState(false);
   const [replying, setReplying] = useState(false);
+  const [uploadingProofIndex, setUploadingProofIndex] = useState(null);
+  const [sendingProofs, setSendingProofs] = useState(false);
   const [adminNotice, setAdminNotice] = useState({ text: '', type: 'success' });
 
   useEffect(() => {
@@ -812,6 +814,24 @@ export default function Panel() {
           box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
         }
 
+        .adm-table-wrap {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          border-radius: 14px;
+          border: 1px solid #e2e8f0;
+          background: #ffffff;
+        }
+        .adm-table-wrap::-webkit-scrollbar {
+          height: 8px;
+        }
+        .adm-table-wrap::-webkit-scrollbar-thumb {
+          background: #94a3b8;
+          border-radius: 99px;
+        }
+        .adm-table-wrap::-webkit-scrollbar-track {
+          background: #f1f5f9;
+        }
+
         .adm-table {
           width: 100%;
           border-collapse: separate;
@@ -820,18 +840,18 @@ export default function Panel() {
         }
         .adm-table th {
           background: #f8fafc;
-          padding: 13px 18px;
-          font-size: 0.78rem;
+          padding: 10px 14px;
+          font-size: 0.76rem;
           font-weight: 700;
           color: #64748b;
           text-transform: uppercase;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.04em;
           border-bottom: 1px solid #e2e8f0;
         }
         .adm-table td {
-          padding: 14px 18px;
+          padding: 10px 14px;
           border-bottom: 1px solid #f1f5f9;
-          font-size: 0.9rem;
+          font-size: 0.86rem;
           color: #334155;
           vertical-align: middle;
         }
@@ -1124,7 +1144,26 @@ export default function Panel() {
               { label: 'Custom Orders', value: customOrders.length, color: '#7c3aed', action: () => { setTab('queries'); setQuerySubTab('custom'); } },
               { label: 'Total Queries', value: queries.length, color: '#0891b2', action: () => { setTab('queries'); setQuerySubTab('contacts'); } },
               { label: 'Registered Users', value: registeredUsers.length, color: '#4f46e5', action: () => { setTab('users'); } },
-              { label: 'Checkout Page Visits', value: globalConfig.checkout_visits || 0, color: '#e11d48', action: () => { setTab('orders'); } },
+              {
+                label: 'Checkout Page Visits',
+                value: globalConfig.checkout_visits || 0,
+                color: '#e11d48',
+                action: async () => {
+                  const newVisits = prompt('Enter updated Checkout Page Visits count:', String(globalConfig.checkout_visits || 0));
+                  if (newVisits !== null && !isNaN(Number(newVisits))) {
+                    const val = Number(newVisits);
+                    const updated = { ...globalConfig, checkout_visits: val };
+                    setGlobalConfig(updated);
+                    const r = await api('/api/admin/global-configs', 'POST', updated);
+                    if (r && r.ok) {
+                      notify('Checkout Page Visits updated successfully!');
+                      setSavedGlobalConfig(updated);
+                    } else {
+                      notify(r?.error || 'Failed to update visits', 'error');
+                    }
+                  }
+                }
+              },
               { label: 'Rating Reviews', value: ratingReviews.length, color: '#d97706', action: () => { setTab('queries'); setQuerySubTab('reviews'); } }
             ].map((card, i) => (
               <div
@@ -1235,35 +1274,35 @@ export default function Panel() {
             </div>
           </div>
 
-          <div className="adm-glass-card" style={{ overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="adm-table">
+          <div className="adm-glass-card" style={{ overflow: 'visible' }}>
+            <div className="adm-table-wrap">
+              <table className="adm-table" style={{ width: '100%', minWidth: 1200 }}>
                 <thead>
                   <tr>
-                    <th>Order</th>
-                    <th>Customer</th>
-                    <th>Total</th>
-                    <th>Payment</th>
-                    <th>Qikink Status / Tracking</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'right' }}>Actions</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Order</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Customer</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Total</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Payment</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Qikink Status / Tracking</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>Status</th>
+                    <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredOrders.map(o => (
                     <tr key={o.id}>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ fontWeight: 800, color: '#0f172a' }}>{o.number}</div>
                         <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                           {o.created_at ? new Date(o.created_at).toLocaleDateString() : 'Recent'}
                         </div>
                       </td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ fontWeight: 600 }}>{o.name}</div>
                         <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{o.phone} · {o.email}</div>
                       </td>
-                      <td><b style={{ color: '#0f172a' }}>{inr(o.total)}</b></td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#0f172a' }}>{inr(o.total)}</b></td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                           <span className="adm-badge" style={{ background: o.payment_mode === 'online' ? '#eff6ff' : '#fef3c7', color: o.payment_mode === 'online' ? '#1d4ed8' : '#b45309' }}>
                             {o.payment_mode}
@@ -1273,7 +1312,7 @@ export default function Panel() {
                           </span>
                         </div>
                       </td>
-                      <td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: o.qikink_status?.startsWith('failed') ? '#dc2626' : '#16a34a', fontWeight: 700, fontSize: '0.84rem' }} title={o.qikink_status}>
                           {o.qikink_status?.startsWith('failed') ? 'Failed - Send Again' : (o.qikink_status || '-')}
                         </div>
@@ -1283,44 +1322,61 @@ export default function Panel() {
                           </a>
                         )}
                       </td>
-                      <td style={{ position: 'relative' }}>
+                      <td style={{ position: 'relative', whiteSpace: 'nowrap' }}>
                         <button
                           type="button"
                           className="adm-tab-pill"
-                          onClick={() => setStatusDropdownOrderId(statusDropdownOrderId === o.id ? null : o.id)}
+                          onClick={(e) => {
+                            if (statusDropdownOrderId === o.id) {
+                              setStatusDropdownOrderId(null);
+                              setStatusDropdownRect(null);
+                            } else {
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              setStatusDropdownRect(rect);
+                              setStatusDropdownOrderId(o.id);
+                            }
+                          }}
                           style={{ padding: '7px 14px', fontSize: '0.84rem', fontWeight: 700, borderRadius: 10, background: '#f8fafc', border: '1px solid #cbd5e1', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: '130px', cursor: 'pointer' }}
                         >
                           <span style={{ textTransform: 'capitalize' }}>{o.status}</span>
                           <span>▾</span>
                         </button>
-                        {statusDropdownOrderId === o.id && (
-                          <>
-                            <div onClick={() => setStatusDropdownOrderId(null)} style={{ position: 'fixed', inset: 0, zIndex: 90 }} />
-                            <div className="adm-glass-card" style={{ position: 'absolute', top: 'calc(100% + 4px)', left: 0, width: '150px', padding: 4, zIndex: 95, display: 'grid', gap: 2, background: '#fff', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}>
-                              {['placed', 'processing', 'shipped', 'delivered', 'cancelled'].map(s => (
-                                <button
-                                  key={s}
-                                  type="button"
-                                  onClick={async () => {
-                                    setStatusDropdownOrderId(null);
-                                    await api('/api/admin/orders', 'PATCH', { id: o.id, status: s });
-                                    load();
-                                  }}
-                                  style={{ padding: '8px 12px', border: 0, background: o.status === s ? '#f1f5f9' : 'transparent', textAlign: 'left', borderRadius: 8, fontWeight: o.status === s ? 800 : 600, fontSize: '0.84rem', color: o.status === s ? '#0f172a' : '#334155', cursor: 'pointer', textTransform: 'capitalize' }}
-                                >
-                                  {s}
-                                </button>
-                              ))}
-                            </div>
-                          </>
-                        )}
+                        {statusDropdownOrderId === o.id && statusDropdownRect && (() => {
+                          const dropdownHeight = 220;
+                          const spaceBelow = window.innerHeight - statusDropdownRect.bottom;
+                          const openUpwards = spaceBelow < dropdownHeight && statusDropdownRect.top > dropdownHeight;
+                          const topPos = openUpwards ? statusDropdownRect.top - dropdownHeight - 4 : statusDropdownRect.bottom + 4;
+                          return createPortal(
+                            <>
+                              <div onClick={() => { setStatusDropdownOrderId(null); setStatusDropdownRect(null); }} style={{ position: 'fixed', inset: 0, zIndex: 99999 }} />
+                              <div className="adm-glass-card" style={{ position: 'fixed', top: topPos, left: statusDropdownRect.left, width: '150px', maxHeight: dropdownHeight, overflowY: 'auto', padding: 4, zIndex: 100000, display: 'grid', gap: 2, background: '#fff', boxShadow: '0 10px 25px rgba(0,0,0,0.15)' }}>
+                                {['placed', 'processing', 'shipped', 'delivered', 'cancelled'].map(s => (
+                                  <button
+                                    key={s}
+                                    type="button"
+                                    onClick={async () => {
+                                      setStatusDropdownOrderId(null);
+                                      setStatusDropdownRect(null);
+                                      await api('/api/admin/orders', 'PATCH', { id: o.id, status: s });
+                                      load();
+                                    }}
+                                    style={{ padding: '8px 12px', border: 0, background: o.status === s ? '#f1f5f9' : 'transparent', textAlign: 'left', borderRadius: 8, fontWeight: o.status === s ? 800 : 600, fontSize: '0.84rem', color: o.status === s ? '#0f172a' : '#334155', cursor: 'pointer', textTransform: 'capitalize' }}
+                                  >
+                                    {s}
+                                  </button>
+                                ))}
+                              </div>
+                            </>,
+                            document.body
+                          );
+                        })()}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center', whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
                             onClick={() => setSelectedOrder(o)}
-                            style={{ padding: '6px 12px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700, background: '#0f172a', color: '#ffffff', border: 0, cursor: 'pointer' }}
+                            style={{ padding: '5px 8px', borderRadius: 8, fontSize: '0.74rem', fontWeight: 700, background: '#0f172a', color: '#ffffff', border: 0, cursor: 'pointer', whiteSpace: 'nowrap' }}
                           >
                             View Details
                           </button>
@@ -1331,11 +1387,29 @@ export default function Panel() {
                                 await api('/api/admin/orders', 'PATCH', { id: o.id, cod_paid: true });
                                 load();
                               }}
-                              style={{ padding: '6px 12px', borderRadius: 8, fontSize: '0.78rem', fontWeight: 700, background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', cursor: 'pointer' }}
+                              style={{ padding: '5px 8px', borderRadius: 8, fontSize: '0.74rem', fontWeight: 700, background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', cursor: 'pointer', whiteSpace: 'nowrap' }}
                             >
                               Mark Paid
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (confirm(`Are you sure you want to permanently delete order #${o.number}?`)) {
+                                const res = await api('/api/admin/orders', 'DELETE', { id: o.id || o._id });
+                                if (res && (res.ok || res.success)) {
+                                  notify(`Order #${o.number} deleted!`);
+                                  load();
+                                } else {
+                                  notify(res?.error || 'Failed to delete order', 'error');
+                                }
+                              }
+                            }}
+                            style={{ padding: '5px 10px', borderRadius: 8, fontSize: '0.76rem', fontWeight: 700, background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                          >
+                            Delete
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1526,8 +1600,9 @@ export default function Panel() {
 
             return (
               <div style={{ display: 'grid', gap: 16 }}>
-                <div className="adm-glass-card" style={{ overflow: 'hidden' }}>
-                  <table className="adm-table">
+                <div className="adm-glass-card" style={{ overflow: 'visible' }}>
+                  <div className="adm-table-wrap">
+                    <table className="adm-table" style={{ width: '100%', minWidth: 1100 }}>
                     <thead>
                       <tr>
                         <th style={{ width: 68 }}>Asset</th>
@@ -1593,6 +1668,7 @@ export default function Panel() {
                     </tbody>
                   </table>
                 </div>
+              </div>
 
                 {totalPages > 1 && (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
@@ -1660,8 +1736,9 @@ export default function Panel() {
           </div>
 
           {/* Interactive Inbox View */}
-          <div className="adm-glass-card" style={{ overflow: 'hidden' }}>
-            <table className="adm-table">
+          <div className="adm-glass-card" style={{ overflow: 'visible' }}>
+            <div className="adm-table-wrap">
+              <table className="adm-table" style={{ width: '100%', minWidth: 1050 }}>
               <thead>
                 <tr>
                   <th style={{ width: 40 }}>#</th>
@@ -1702,22 +1779,54 @@ export default function Panel() {
                       </td>
                       <td style={{ fontSize: '0.82rem', color: '#64748b', whiteSpace: 'nowrap' }}>{date}</td>
                       <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setActiveInspectorItem(item); }}
-                          style={{
-                            padding: '6px 14px',
-                            borderRadius: 10,
-                            background: '#0f172a',
-                            color: '#fff',
-                            fontSize: '0.8rem',
-                            fontWeight: 700,
-                            border: 0,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          View Details ↗
-                        </button>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); setActiveInspectorItem(item); }}
+                            style={{
+                              padding: '6px 14px',
+                              borderRadius: 10,
+                              background: '#0f172a',
+                              color: '#fff',
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              border: 0,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            View Details ↗
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              const id = item._id || item.id;
+                              const endpoint = querySubTab === 'custom' ? '/api/custom-orders' : (querySubTab === 'reviews' ? '/api/rating-reviews' : '/api/queries');
+                              if (confirm(`Are you sure you want to delete this record?`)) {
+                                const res = await api(endpoint, 'DELETE', { id });
+                                if (res && (res.ok || res.success)) {
+                                  notify('Deleted successfully!');
+                                  if (activeInspectorItem === item) setActiveInspectorItem(null);
+                                  load();
+                                } else {
+                                  notify(res?.error || 'Failed to delete', 'error');
+                                }
+                              }
+                            }}
+                            style={{
+                              padding: '6px 10px',
+                              borderRadius: 10,
+                              background: '#fef2f2',
+                              color: '#dc2626',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              border: '1px solid #fecaca',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1733,6 +1842,7 @@ export default function Panel() {
               </tbody>
             </table>
           </div>
+        </div>
 
           {/* Interactive Slide-Over Inspector Drawer */}
           {activeInspectorItem && (
@@ -1884,19 +1994,27 @@ export default function Panel() {
                   {querySubTab === 'custom' && (
                     <div style={{display: 'grid', gap: 14, background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0'}}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <label style={{fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', margin: 0}}>
+                        <label style={{fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', margin: 0, display: 'flex', alignItems: 'center', gap: 8}}>
                           Design Previews
+                          {uploadingProofIndex === 'multi' && (
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#2563eb', fontSize: '0.75rem', fontWeight: 700 }}>
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                              Uploading Multiple...
+                            </span>
+                          )}
                         </label>
-                        <label className="adm-tab-pill active" style={{ cursor: 'pointer', margin: 0, padding: '6px 12px', fontSize: '0.78rem', fontWeight: 800 }}>
-                          Upload Multiple Images
+                        <label className="adm-tab-pill active" style={{ cursor: uploadingProofIndex !== null ? 'not-allowed' : 'pointer', margin: 0, padding: '6px 12px', fontSize: '0.78rem', fontWeight: 800, opacity: uploadingProofIndex !== null ? 0.7 : 1 }}>
+                          {uploadingProofIndex === 'multi' ? 'Uploading...' : 'Upload Multiple Images'}
                           <input
                             type="file"
                             accept="image/*"
                             multiple
+                            disabled={uploadingProofIndex !== null}
                             style={{ display: 'none' }}
                             onChange={async (e) => {
                               const files = Array.from(e.target.files || []);
                               if (!files.length) return;
+                              setUploadingProofIndex('multi');
                               const next = [...adminProofs];
                               let slot = next.findIndex(p => !p);
                               if (slot === -1) slot = 0;
@@ -1918,6 +2036,7 @@ export default function Panel() {
                                 }
                               }
                               setAdminProofs(next);
+                              setUploadingProofIndex(null);
                               notify('Successfully uploaded and populated proof images!');
                             }}
                           />
@@ -1936,15 +2055,22 @@ export default function Panel() {
                             placeholder={`Proof Image URL #${i + 1} (or upload)`}
                             style={{ fontSize: '0.84rem', flex: 1 }}
                           />
-                          <label className="adm-tab-pill" style={{ cursor: 'pointer', whiteSpace: 'nowrap', background: '#e2e8f0', color: '#0f172a', margin: 0, padding: '7px 10px', fontSize: '0.76rem', fontWeight: 700 }}>
-                            Upload
+                          <label className="adm-tab-pill" style={{ cursor: uploadingProofIndex !== null ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', background: '#e2e8f0', color: '#0f172a', margin: 0, padding: '7px 10px', fontSize: '0.76rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4, opacity: uploadingProofIndex !== null ? 0.7 : 1 }}>
+                            {uploadingProofIndex === i ? (
+                              <>
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                                Uploading...
+                              </>
+                            ) : 'Upload'}
                             <input
                               type="file"
                               accept="image/*"
+                              disabled={uploadingProofIndex !== null}
                               style={{ display: 'none' }}
                               onChange={async (e) => {
                                 const file = e.target.files?.[0];
                                 if (!file) return;
+                                setUploadingProofIndex(i);
                                 const fd = new FormData();
                                 fd.append('file', file);
                                 fd.append('folder', '/admin-proofs');
@@ -1955,11 +2081,14 @@ export default function Panel() {
                                     const next = [...adminProofs];
                                     next[i] = data.url;
                                     setAdminProofs(next);
+                                    notify(`Proof image #${i + 1} uploaded successfully!`);
                                   } else {
                                     notify(data.error || 'Upload failed', 'error');
                                   }
                                 } catch (err) {
                                   notify('Upload error: ' + err.message, 'error');
+                                } finally {
+                                  setUploadingProofIndex(null);
                                 }
                               }}
                             />
@@ -1968,25 +2097,40 @@ export default function Panel() {
                       ))}
                       <button
                         type="button"
+                        disabled={sendingProofs}
                         onClick={async () => {
-                          const validProofs = adminProofs.filter(Boolean);
-                          const res = await api('/api/custom-orders', 'PATCH', {
-                            orderId: activeInspectorItem._id || activeInspectorItem.id,
-                            status: 'proof_sent',
-                            proof_images: validProofs
-                          });
-                          if (res.success) {
-                            notify('Design proofs sent to customer email successfully!');
-                            setActiveInspectorItem({ ...activeInspectorItem, status: 'proof_sent', proof_images: validProofs });
-                            load();
-                          } else {
-                            notify(res.error || 'Failed to send proofs', 'error');
+                          setSendingProofs(true);
+                          try {
+                            const validProofs = adminProofs.filter(Boolean);
+                            const res = await api('/api/custom-orders', 'PATCH', {
+                              orderId: activeInspectorItem._id || activeInspectorItem.id,
+                              status: 'proof_sent',
+                              proof_images: validProofs
+                            });
+                            if (res.success) {
+                              notify('Design proofs sent to customer email successfully!');
+                              setActiveInspectorItem({ ...activeInspectorItem, status: 'proof_sent', proof_images: validProofs });
+                              load();
+                            } else {
+                              notify(res.error || 'Failed to send proofs', 'error');
+                            }
+                          } catch (err) {
+                            notify('Error: ' + err.message, 'error');
+                          } finally {
+                            setSendingProofs(false);
                           }
                         }}
                         className="adm-tab-pill active"
-                        style={{textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800}}
+                        style={{textAlign: 'center', justifyContent: 'center', padding: '10px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6, opacity: sendingProofs ? 0.7 : 1, cursor: sendingProofs ? 'not-allowed' : 'pointer'}}
                       >
-                        Send Proofs to Customer
+                        {sendingProofs ? (
+                          <>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ animation: 'spin 1s linear infinite' }}><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                            Sending Proofs to Customer...
+                          </>
+                        ) : (
+                          'Send Proofs to Customer'
+                        )}
                       </button>
                     </div>
                   )}
@@ -2213,7 +2357,7 @@ export default function Panel() {
                   )}
                 </div>
 
-                <div style={{ marginTop: 'auto', display: 'flex', gap: 10, paddingTop: 16, borderTop: '1px solid #e2e8f0' }}>
+                <div style={{ marginTop: 'auto', display: 'flex', gap: 10, paddingTop: 16, borderTop: '1px solid #e2e8f0', justifyContent: 'space-between', alignItems: 'center' }}>
                   <button
                     type="button"
                     className="adm-tab-pill"
@@ -2223,6 +2367,26 @@ export default function Panel() {
                     }}
                   >
                     Copy JSON
+                  </button>
+                  <button
+                    type="button"
+                    style={{ padding: '8px 14px', borderRadius: 99, background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                    onClick={async () => {
+                      const id = activeInspectorItem._id || activeInspectorItem.id;
+                      const endpoint = querySubTab === 'custom' ? '/api/custom-orders' : (querySubTab === 'reviews' ? '/api/rating-reviews' : '/api/queries');
+                      if (confirm(`Are you sure you want to permanently delete this record?`)) {
+                        const res = await api(endpoint, 'DELETE', { id });
+                        if (res && (res.ok || res.success)) {
+                          notify('Deleted successfully!');
+                          setActiveInspectorItem(null);
+                          load();
+                        } else {
+                          notify(res?.error || 'Failed to delete', 'error');
+                        }
+                      }
+                    }}
+                  >
+                    Delete Record
                   </button>
                 </div>
               </div>
@@ -2290,6 +2454,10 @@ export default function Panel() {
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Sale Title</label>
                 <input className="adm-input-modern" required value={globalConfig.sale_title || ''} onChange={e => setGlobalConfig({ ...globalConfig, sale_title: e.target.value })} />
+              </div>
+              <div>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Checkout Page Visits</label>
+                <input className="adm-input-modern" type="number" min="0" value={globalConfig.checkout_visits ?? ''} onChange={e => setGlobalConfig({ ...globalConfig, checkout_visits: e.target.value === '' ? '' : Number(e.target.value) })} />
               </div>
               <div>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>General Discount (₹)</label>
@@ -2388,7 +2556,7 @@ export default function Panel() {
           </div>
 
           {/* Users Table Card */}
-          <div className="adm-glass-card" style={{ padding: 24 }}>
+          <div className="adm-glass-card" style={{ padding: 24, overflow: 'visible' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 14 }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
@@ -2424,19 +2592,19 @@ export default function Panel() {
                 No registered users found matching &quot;{userSearch}&quot;.
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table className="adm-table" style={{ width: '100%' }}>
+              <div className="adm-table-wrap">
+                <table className="adm-table" style={{ width: '100%', minWidth: 1100 }}>
                   <thead>
                     <tr>
-                      <th>User</th>
-                      <th>Email</th>
-                      <th>Live Status</th>
-                      <th>Active Cart</th>
-                      <th>Status</th>
-                      <th>Orders</th>
-                      <th>Total Spent</th>
-                      <th>Joined On</th>
-                      <th style={{ textAlign: 'right' }}>Actions</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>User</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Email</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Live Status</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Active Cart</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Status</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Orders</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Total Spent</th>
+                      <th style={{ whiteSpace: 'nowrap' }}>Joined On</th>
+                      <th style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2451,11 +2619,11 @@ export default function Panel() {
                         const activeSessionForUser = activeSessions.find(s => s.email && user.email && s.email.toLowerCase() === user.email.toLowerCase());
                         return (
                           <tr key={user._id || user.id}>
-                            <td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                 <div style={{
-                                  width: 34,
-                                  height: 34,
+                                  width: 32,
+                                  height: 32,
                                   borderRadius: '50%',
                                   background: '#1e293b',
                                   color: '#fff',
@@ -2463,17 +2631,20 @@ export default function Panel() {
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                   fontWeight: 800,
-                                  fontSize: '0.85rem'
+                                  fontSize: '0.8rem',
+                                  flexShrink: 0
                                 }}>
                                   {initial}
                                 </div>
-                                <div style={{ fontWeight: 700, color: '#0f172a' }}>{user.name}</div>
+                                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.88rem' }}>{user.name}</div>
                               </div>
                             </td>
-                            <td style={{ color: '#475569', fontSize: '0.88rem' }}>{user.email}</td>
-                            <td>
+                            <td style={{ color: '#475569', fontSize: '0.85rem', whiteSpace: 'nowrap', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }} title={user.email}>
+                              {user.email}
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
                               {activeSessionForUser ? (
-                                <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.75rem', fontWeight: 800, padding: '4px 10px', borderRadius: 99, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <span style={{ background: '#ecfdf5', color: '#059669', fontSize: '0.74rem', fontWeight: 800, padding: '4px 10px', borderRadius: 99, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
                                   Online • {activeSessionForUser.path || '/'}
                                 </span>
@@ -2481,16 +2652,16 @@ export default function Panel() {
                                 <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Offline</span>
                               )}
                             </td>
-                            <td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
                               {user.cart && user.cart.length > 0 ? (
-                                <span style={{ background: '#eff6ff', color: '#2563eb', fontSize: '0.76rem', fontWeight: 800, padding: '6px 12px', borderRadius: 99, display: 'inline-block', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.cart.map(i => `${i.name} (x${i.qty || 1})`).join(', ')}>
+                                <span style={{ background: '#eff6ff', color: '#2563eb', fontSize: '0.75rem', fontWeight: 800, padding: '5px 10px', borderRadius: 99, display: 'inline-block', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={user.cart.map(i => `${i.name} (x${i.qty || 1})`).join(', ')}>
                                   🛒 {user.cart.length} item{user.cart.length > 1 ? 's' : ''} ({user.cart.map(i => i.name).join(', ')})
                                 </span>
                               ) : (
                                 <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>Empty</span>
                               )}
                             </td>
-                            <td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
                               {user.email_verified ? (
                                 <span style={{ background: '#dcfce7', color: '#15803d', fontSize: '0.74rem', fontWeight: 700, padding: '3px 9px', borderRadius: 9999 }}>
                                   Verified
@@ -2501,38 +2672,55 @@ export default function Panel() {
                                 </span>
                               )}
                             </td>
-                            <td style={{ fontWeight: 700, color: '#0f172a' }}>{user.order_count || 0}</td>
-                            <td style={{ fontWeight: 800, color: '#10b981' }}>{inr(user.total_spend || 0)}</td>
-                            <td style={{ color: '#64748b', fontSize: '0.82rem' }}>
+                            <td style={{ fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap' }}>{user.order_count || 0}</td>
+                            <td style={{ fontWeight: 800, color: '#10b981', whiteSpace: 'nowrap' }}>{inr(user.total_spend || 0)}</td>
+                            <td style={{ color: '#64748b', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
                               {user.created_at ? new Date(user.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                             </td>
-                            <td style={{ textAlign: 'right' }}>
-                              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
                                 <button
                                   type="button"
                                   className="adm-tab-pill active"
-                                  style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                  style={{ padding: '5px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}
                                   onClick={() => {
                                     setUserEmailTarget(user);
                                     setUserEmailSubject(`Update from BM2 Sipware Support`);
                                     setUserEmailMsg(`Hi ${user.name},\n\nWe are writing to update you regarding your BM2 Sipware account.`);
                                   }}
                                 >
-                                  <IconMail size={14} /> Send Email
+                                  <IconMail size={13} /> Send Email
                                 </button>
                                 {user.order_count > 0 && (
                                   <button
                                     type="button"
                                     className="adm-tab-pill"
-                                    style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                                    style={{ padding: '5px 10px', fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}
                                     onClick={() => {
                                       setSearch(user.email);
                                       setTab('orders');
                                     }}
                                   >
-                                    <IconBag size={14} /> View Orders
+                                    <IconBag size={13} /> View Orders
                                   </button>
                                 )}
+                                <button
+                                  type="button"
+                                  style={{ padding: '5px 10px', fontSize: '0.76rem', background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca', borderRadius: 99, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                                  onClick={async () => {
+                                    if (confirm(`Are you sure you want to delete user account "${user.name}" (${user.email})?`)) {
+                                      const res = await api('/api/admin/users', 'DELETE', { id: user._id || user.id });
+                                      if (res && (res.ok || res.success)) {
+                                        notify(`User ${user.email} deleted!`);
+                                        load();
+                                      } else {
+                                        notify(res?.error || 'Failed to delete user', 'error');
+                                      }
+                                    }
+                                  }}
+                                >
+                                  Delete User
+                                </button>
                               </div>
                             </td>
                           </tr>
@@ -2718,6 +2906,31 @@ export default function Panel() {
                 </div>
               </div>
 
+              {/* Order Status Switcher */}
+              <div style={{ background: '#f8fafc', padding: 16, borderRadius: 14, border: '1px solid #e2e8f0' }}>
+                <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#64748b', marginBottom: 6 }}>Fulfillment Status</div>
+                <select
+                  className="adm-input-modern"
+                  value={selectedOrder.status || 'placed'}
+                  onChange={async (e) => {
+                    const newStatus = e.target.value;
+                    const res = await api('/api/admin/orders', 'PATCH', { id: selectedOrder.id || selectedOrder._id, status: newStatus });
+                    if (res && (res.ok || res.success)) {
+                      notify(`Order status updated to ${newStatus}!`);
+                      setSelectedOrder({ ...selectedOrder, status: newStatus });
+                      load();
+                    } else {
+                      notify(res?.error || 'Failed to update status', 'error');
+                    }
+                  }}
+                  style={{ width: '100%', fontWeight: 800, textTransform: 'capitalize', fontSize: '0.92rem', padding: '10px 14px' }}
+                >
+                  {['placed', 'processing', 'shipped', 'delivered', 'cancelled', 'rto'].map(s => (
+                    <option key={s} value={s}>{s.toUpperCase()}</option>
+                  ))}
+                </select>
+              </div>
+
               {/* Customer & Shipping */}
               <div style={{ background: '#f8fafc', padding: 20, borderRadius: 16, border: '1px solid #e2e8f0', display: 'grid', gap: 10 }}>
                 <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Customer &amp; Shipping Info</div>
@@ -2743,9 +2956,43 @@ export default function Panel() {
                         ) : null}
                         <div style={{ flex: 1 }}>
                           <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#0f172a' }}>{item.title || item.name || 'Product'}</div>
-                          <div style={{ fontSize: '0.82rem', color: '#64748b' }}>Qty: {item.quantity || 1} · {inr(item.price || selectedOrder.total)}</div>
-                          <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: 3 }}>
-                            SKU: <code style={{ background: '#e2e8f0', padding: '1px 6px', borderRadius: 4, fontWeight: 700, color: '#0f172a' }}>{item.qikink_sku || item.sku || 'N/A'}</code>
+                          <div style={{ fontSize: '0.82rem', color: '#64748b' }}>Qty: {item.quantity || item.qty || 1} · {inr(item.price || selectedOrder.total)}</div>
+                          <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{ fontWeight: 700 }}>SKU:</span>
+                            <input
+                              className="adm-input-modern"
+                              value={item.qikink_sku || item.sku || ''}
+                              onChange={e => {
+                                const newSku = e.target.value;
+                                const updatedItems = [...selectedOrder.items];
+                                updatedItems[idx] = {
+                                  ...item,
+                                  qikink_sku: newSku,
+                                  sku: newSku
+                                };
+                                setSelectedOrder({ ...selectedOrder, items: updatedItems });
+                              }}
+                              placeholder="e.g. UMCM-WH-11oz"
+                              style={{ fontSize: '0.8rem', padding: '4px 8px', width: '150px', fontWeight: 700, fontFamily: 'monospace', borderRadius: 6, border: '1px solid #cbd5e1' }}
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await api('/api/admin/orders', 'PATCH', {
+                                  id: selectedOrder.id,
+                                  items: selectedOrder.items
+                                });
+                                if (res && (res.ok || res.success)) {
+                                  notify('Order item SKU updated successfully!');
+                                  load();
+                                } else {
+                                  notify(res?.error || 'Failed to update SKU', 'error');
+                                }
+                              }}
+                              style={{ padding: '4px 10px', borderRadius: 6, background: '#2563eb', color: '#ffffff', fontSize: '0.75rem', fontWeight: 800, border: 0, cursor: 'pointer' }}
+                            >
+                              Save SKU
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -2786,8 +3033,13 @@ export default function Panel() {
                   disabled={resendingId === selectedOrder.id}
                   onClick={async () => {
                     setResendingId(selectedOrder.id);
-                    await api('/api/admin/orders', 'PATCH', { id: selectedOrder.id, retryQikink: true });
+                    await api('/api/admin/orders', 'PATCH', {
+                      id: selectedOrder.id,
+                      items: selectedOrder.items,
+                      retryQikink: true
+                    });
                     setResendingId(null);
+                    notify('Order resent to Qikink!');
                     load();
                     setSelectedOrder(null);
                   }}
@@ -2809,13 +3061,33 @@ export default function Panel() {
                   </button>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                style={{ padding: '10px 20px', borderRadius: 12, background: '#0f172a', color: '#ffffff', fontWeight: 800, fontSize: '0.9rem', border: 0, cursor: 'pointer' }}
-              >
-                Close
-              </button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (confirm(`Are you sure you want to permanently delete order #${selectedOrder.number}?`)) {
+                      const res = await api('/api/admin/orders', 'DELETE', { id: selectedOrder.id || selectedOrder._id });
+                      if (res && (res.ok || res.success)) {
+                        notify(`Order #${selectedOrder.number} deleted!`);
+                        load();
+                        setSelectedOrder(null);
+                      } else {
+                        notify(res?.error || 'Failed to delete order', 'error');
+                      }
+                    }
+                  }}
+                  style={{ padding: '10px 16px', borderRadius: 12, background: '#fef2f2', color: '#dc2626', fontWeight: 800, fontSize: '0.86rem', border: '1px solid #fecaca', cursor: 'pointer' }}
+                >
+                  Delete Order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  style={{ padding: '10px 20px', borderRadius: 12, background: '#0f172a', color: '#ffffff', fontWeight: 800, fontSize: '0.9rem', border: 0, cursor: 'pointer' }}
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>,

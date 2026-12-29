@@ -8,6 +8,7 @@ import { getQikinkOrderStatus } from '@/lib/qikink';
 import { deliveryMail, sendMail } from '@/lib/mail';
 import RetryPaymentButton from '@/components/RetryPaymentButton';
 import OrderPoller from '@/components/OrderPoller';
+import SetPasswordCard from '@/components/SetPasswordCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -397,6 +398,21 @@ export default async function Order({ params, searchParams }) {
   const token = typeof searchParams?.token === 'string' ? searchParams.token : '';
   const hasValidToken =
     !!token && (verifyOrderToken(token, o.id) || (o.access_token && token === o.access_token));
+
+  const globalCol = await col('globalConfigs');
+  const gc = (await globalCol.findOne({})) || {};
+  const genDisc = Number(gc?.gen_discount ?? 0);
+  const saleDisc = Number(gc?.sale_discount ?? 0);
+  const discountSum = genDisc + saleDisc;
+
+  const getMrp = (item) => {
+    const selling = Number(item?.price || 0);
+    const savedPrinted = Number(item?.printed_price || 0);
+    if (savedPrinted > selling && savedPrinted <= selling + discountSum) {
+      return savedPrinted;
+    }
+    return selling + discountSum;
+  };
   const authUser = await getAuthUser();
   const isOwner =
     !!authUser &&
@@ -406,7 +422,7 @@ export default async function Order({ params, searchParams }) {
   if (!hasValidToken && !isOwner && !adminOk) {
     return (
       <div className="wrap" style={{ padding: '72px 16px', maxWidth: 560, textAlign: 'center' }}>
-        <style dangerouslySetInnerHTML={{ __html: ANIM_CSS }} />
+        <style suppressHydrationWarning dangerouslySetInnerHTML={{ __html: ANIM_CSS }} />
         <div className="box" style={{ ...card, padding: '44px 36px', borderRadius: 28 }}>
           <h1 style={{ fontSize: '1.7rem', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: 12 }}>Sign in to view this order</h1>
           <p style={{ color: 'var(--mute)', marginBottom: 28, lineHeight: 1.7, fontSize: '0.95rem' }}>
@@ -715,7 +731,7 @@ export default async function Order({ params, searchParams }) {
               </div>
               <div style={{ textAlign: 'right' }}>
                 {(() => {
-                  const mrp = Number(i.printed_price || i.original_price || i.price || 0);
+                  const mrp = getMrp(i);
                   const selling = Number(i.price || 0);
                   const hasDisc = mrp > selling;
                   return (
@@ -743,45 +759,62 @@ export default async function Order({ params, searchParams }) {
           fontSize: '0.92rem',
         }}>
           {(() => {
-            const productSavings = (o.items || []).reduce((acc, item) => {
-              const mrp = Number(item.printed_price || item.original_price || item.price || 0);
-              const selling = Number(item.price || 0);
-              return acc + (mrp > selling ? (mrp - selling) * (Number(item.qty) || 1) : 0);
+            const originalSubtotal = (o.items || []).reduce((acc, item) => {
+              const mrp = getMrp(item);
+              return acc + mrp * (Number(item.qty) || 1);
             }, 0);
-            const totalSavings = (Number(o.discount) || 0) + productSavings;
+            const subtotal = (o.items || []).reduce((acc, item) => acc + Number(item.price || 0) * (Number(item.qty) || 1), 0);
+            const offerSavings = Math.max(0, originalSubtotal - subtotal);
 
-            return totalSavings > 0 ? (
-              <div className="line">
-                <span>Offer discounts</span>
-                <span style={{ color: '#059669', fontWeight: 700 }}>−{inr(totalSavings)}</span>
-              </div>
-            ) : null;
+            return (
+              <>
+                {originalSubtotal > 0 && (
+                  <div className="line">
+                    <span>Item Total (MRP)</span>
+                    <span style={{ fontWeight: 600 }}>{inr(originalSubtotal)}</span>
+                  </div>
+                )}
+                {offerSavings > 0 && (
+                  <div className="line" style={{ color: '#059669' }}>
+                    <span>{o.sale_title || gc?.sale_title || 'Offer discounts'}</span>
+                    <span style={{ fontWeight: 700 }}>−{inr(offerSavings)}</span>
+                  </div>
+                )}
+                {o.prepaid_discount > 0 && (
+                  <div className="line" style={{ color: '#059669' }}>
+                    <span>Prepaid Discount</span>
+                    <span style={{ fontWeight: 700 }}>−{inr(o.prepaid_discount)}</span>
+                  </div>
+                )}
+                {o.discount > 0 && (
+                  <div className="line" style={{ color: '#059669' }}>
+                    <span>Coupon Discount{o.coupon ? ` (${o.coupon})` : ''}</span>
+                    <span style={{ fontWeight: 700 }}>−{inr(o.discount)}</span>
+                  </div>
+                )}
+                <div className="line">
+                  <span>Delivery Fee</span>
+                  <span style={{ fontWeight: 600, color: Number(o.delivery_fee || 0) === 0 ? '#059669' : 'var(--ink)' }}>
+                    {Number(o.delivery_fee || 0) === 0 ? 'FREE' : inr(o.delivery_fee)}
+                  </span>
+                </div>
+                <div className="line">
+                  <span>Handling Charge</span>
+                  <span style={{ fontWeight: 600, color: Number(o.handling_fee || 0) === 0 ? '#059669' : 'var(--ink)' }}>
+                    {Number(o.handling_fee || 0) === 0 ? 'FREE' : inr(o.handling_fee)}
+                  </span>
+                </div>
+              </>
+            );
           })()}
-
-          {o.discount > 0 && (
-            <div className="line" style={{ color: '#059669' }}>
-              <span>Coupon Discount{o.coupon ? ` (${o.coupon})` : ''}</span>
-              <span style={{ fontWeight: 700 }}>−{inr(o.discount)}</span>
-            </div>
-          )}
-          {o.delivery_fee > 0 && (
-            <div className="line">
-              <span>Delivery</span>
-              <span>{inr(o.delivery_fee)}</span>
-            </div>
-          )}
-          {o.handling_fee > 0 && (
-            <div className="line">
-              <span>{isCod ? 'COD handling fee' : 'Prepaid handling fee'}</span>
-              <span>{inr(o.handling_fee)}</span>
-            </div>
-          )}
           <div className="line tot" style={{ fontSize: '1.3rem', marginTop: 8, paddingTop: 16, borderTop: '1px solid rgba(15,23,42,0.1)', fontWeight: 800, letterSpacing: '-0.02em' }}>
             <span>{isCod ? 'Total to pay on delivery' : 'Total paid'}</span>
             <span>{inr(o.total)}</span>
           </div>
         </div>
       </div>
+
+      <SetPasswordCard />
 
       {/* Payment & Shipping Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>

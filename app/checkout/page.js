@@ -2277,12 +2277,27 @@ export default function Checkout() {
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({id: j.id, ...p})
           });
-          v.ok ? done() : (setMsg('Payment verification failed. If money was deducted, contact us with order ' + j.number), setBusy(false));
+          if (v.ok) {
+            done();
+          } else {
+            setMsg('Payment verification failed. If money was deducted, contact us with order ' + j.number);
+            setBusy(false);
+            fetch('/api/orders/payment-failed', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: j.id, reason: 'Payment verification failed' })
+            }).catch(() => {});
+          }
         },
         modal: {
           ondismiss: () => {
             setBusy(false);
             setMsg('Payment not completed. Your order has been saved as pending. You can complete your payment anytime from your Account page under Orders.');
+            fetch('/api/orders/payment-failed', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: j.id, reason: 'Payment window was closed before completion' })
+            }).catch(() => {});
           }
         }
       }).open();
@@ -2901,11 +2916,6 @@ export default function Checkout() {
                         <span className="v">-{inr(totalSavings)}</span>
                       </div>
                     )}
-
-                    <div className="line">
-                      <span className="k">Discounted Item Total</span>
-                      <span className="v">{inr(subtotal)}</span>
-                    </div>
 
                     <div className="line">
                       <span className="k">Delivery Fee</span>

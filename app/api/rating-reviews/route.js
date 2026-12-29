@@ -71,3 +71,20 @@ export async function PATCH(req) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }
 }
+
+export async function DELETE(req) {
+  try {
+    if (!isAdmin()) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const { id } = await req.json();
+    if (!id) return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+    const c = await col('RatingReviews');
+    let oid;
+    try { oid = new ObjectId(id); } catch {}
+    await c.deleteOne({ $or: [{ id }, ...(oid ? [{ _id: oid }] : [])] });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return NextResponse.json({ error: e.message }, { status: 500 });
+  }
+}

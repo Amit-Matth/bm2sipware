@@ -78,20 +78,13 @@ export async function GET() {
 
 export async function PATCH(req) {
   if (!isAdmin()) return NextResponse.json({}, { status: 401 });
-  const { id, status, retryQikink, cod_paid, refunded, tracking_url } = await req.json();
+  const { id, status, retryQikink, cod_paid, refunded, tracking_url, items } = await req.json();
   const orders = await col('orders');
   const existing = await one('orders', { id });
   if (!existing) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
 
-  if (retryQikink) {
-    // Allow manual retry even if previous state was 'sending' or 'failed'
-    if (existing.qikink_status !== 'sent') {
-      await orders.updateOne({ id }, { $set: { qikink_status: 'retry_pending' } });
-    }
-    await fulfil({ ...existing, qikink_status: existing.qikink_status === 'sent' ? 'sent' : 'retry_pending' });
-  }
-
   const patch = {};
+  if (items && Array.isArray(items)) patch.items = items;
   if (status) patch.status = status;
   if (cod_paid) patch.payment_status = 'paid';
   if (refunded) {
@@ -105,6 +98,15 @@ export async function PATCH(req) {
   }
 
   const updated = { ...existing, ...patch };
+
+  if (retryQikink) {
+    // Allow manual retry even if previous state was 'sending' or 'failed'
+    if (updated.qikink_status !== 'sent') {
+      await orders.updateOne({ id }, { $set: { qikink_status: 'retry_pending' } });
+    }
+    await fulfil({ ...updated, qikink_status: updated.qikink_status === 'sent' ? 'sent' : 'retry_pending' });
+  }
+
   const latestOrder = await one('orders', { id }) || updated;
 
   if (status && status !== existing.status && latestOrder.email) {
@@ -142,4 +144,19 @@ export async function PATCH(req) {
   }
 
   return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(req) {
+  if (!isAdmin()) return NextResponse.json({}, { status: 401 });
+  try {
+    const { id } = await req.json();
+    if (!id) return NextResponse.json({ error: 'Order ID is required' }, { status: 400 });
+    const orders = await col('orders');
+    let oid;
+    try { oid = new ObjectId(id); } catch {}
+    await orders.deleteOne({ $or: [{ id }, ...(oid ? [{ _id: oid }] : [])] });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return NextResponse.json({ error: e.message }, { status: 500 });
+  }
 }

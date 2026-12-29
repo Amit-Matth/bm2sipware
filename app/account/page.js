@@ -285,6 +285,8 @@ const dashCss = `
 export default function Account() {
   const router = useRouter();
   const cart = useCart();
+  const config = cart?.config;
+  const activeDiscountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
 
 
   const [user, setUser] = useState(null);
@@ -836,71 +838,93 @@ export default function Account() {
                     </div>
 
                     <div style={{paddingTop: 16, paddingBottom: 16, display: 'grid', gap: 12}}>
-                      {(o.items || []).map((item, iIdx) => (
-                        <div key={iIdx} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
-                          <div style={{display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1}}>
-                            <img
-                              src={item.image || item.design_url || item.cover_img || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=100'}
-                              alt={item.name}
-                              style={{width: 48, height: 48, objectFit: 'cover', borderRadius: 8, background: '#eee', flexShrink: 0}}
-                            />
-                            <div style={{minWidth: 0, flex: 1}}>
-                              <div style={{fontWeight: 600, fontSize: '0.92rem', color: 'var(--ink)', overflowWrap: 'anywhere'}}>{item.name}</div>
-                              <span style={{fontSize: '0.82rem', color: 'var(--mute)'}}>
-                                Qty: {item.qty} × {inr(item.price)}
-                                {Number(item.printed_price) > Number(item.price) && (
-                                  <s style={{marginLeft: 6, color: 'var(--mute)', opacity: 0.8}}>{inr(item.printed_price)}</s>
-                                )}
-                              </span>
+                      {(o.items || []).map((item, iIdx) => {
+                        const selling = Number(item.price || 0);
+                        const savedPrinted = Number(item.printed_price || 0);
+                        const mrp = (savedPrinted > selling && savedPrinted <= selling + activeDiscountSum) ? savedPrinted : (selling + activeDiscountSum);
+                        const hasDisc = mrp > selling;
+
+                        return (
+                          <div key={iIdx} style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12}}>
+                            <div style={{display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1}}>
+                              <img
+                                src={item.image || item.design_url || item.cover_img || 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=100'}
+                                alt={item.name}
+                                style={{width: 48, height: 48, objectFit: 'cover', borderRadius: 8, background: '#eee', flexShrink: 0}}
+                              />
+                              <div style={{minWidth: 0, flex: 1}}>
+                                <div style={{fontWeight: 600, fontSize: '0.92rem', color: 'var(--ink)', overflowWrap: 'anywhere'}}>{item.name}</div>
+                                <span style={{fontSize: '0.82rem', color: 'var(--mute)'}}>
+                                  Qty: {item.qty} × {inr(item.price)}
+                                  {hasDisc && (
+                                    <s style={{marginLeft: 6, color: 'var(--mute)', opacity: 0.8}}>{inr(mrp)}</s>
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+                            <div style={{fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', flexShrink: 0, textAlign: 'right'}}>
+                              <div>
+                                {hasDisc && <s style={{color: 'var(--mute)', fontSize: '0.78rem', display: 'block', fontWeight: 500}}>{inr(mrp * item.qty)}</s>}
+                                <div>{inr(selling * item.qty)}</div>
+                              </div>
                             </div>
                           </div>
-                          <div style={{fontWeight: 700, fontSize: '0.9rem', color: 'var(--ink)', flexShrink: 0, textAlign: 'right'}}>
-                            {(() => {
-                              const mrp = Number(item.printed_price || item.original_price || item.price || 0);
-                              const selling = Number(item.price || 0);
-                              const hasDisc = mrp > selling;
-                              return (
-                                <div>
-                                  {hasDisc && <s style={{color: 'var(--mute)', fontSize: '0.78rem', display: 'block', fontWeight: 500}}>{inr(mrp * item.qty)}</s>}
-                                  <div>{inr(selling * item.qty)}</div>
-                                </div>
-                              );
-                            })()}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
 
                       {/* Pricing Breakdown */}
                       <div style={{marginTop: 8, paddingTop: 12, borderTop: '1px dashed rgba(15,23,42,0.1)', display: 'grid', gap: 6, fontSize: '0.86rem', color: 'var(--mute)'}}>
-                        {/* Calculate total savings from product MRP vs selling price + coupon discounts */}
                         {(() => {
-                          const productSavings = (o.items || []).reduce((acc, item) => {
-                            const mrp = Number(item.printed_price || item.original_price || item.price || 0);
+                          const originalSubtotal = (o.items || []).reduce((acc, item) => {
                             const selling = Number(item.price || 0);
-                            return acc + (mrp > selling ? (mrp - selling) * (Number(item.qty) || 1) : 0);
+                            const savedPrinted = Number(item.printed_price || 0);
+                            const mrp = (savedPrinted > selling && savedPrinted <= selling + activeDiscountSum) ? savedPrinted : (selling + activeDiscountSum);
+                            return acc + mrp * (Number(item.qty) || 1);
                           }, 0);
-                          const totalSavings = (Number(o.discount) || 0) + productSavings;
+                          const subtotal = (o.items || []).reduce((acc, item) => acc + Number(item.price || 0) * (Number(item.qty) || 1), 0);
+                          const offerSavings = Math.max(0, originalSubtotal - subtotal);
 
-                          return totalSavings > 0 ? (
-                            <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                              <span>Offer discounts</span>
-                              <span style={{fontWeight: 600, color: '#059669'}}>−{inr(totalSavings)}</span>
-                            </div>
-                          ) : null;
+                          return (
+                            <>
+                              {originalSubtotal > 0 && (
+                                <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                                  <span>Item Total (MRP)</span>
+                                  <span style={{fontWeight: 600, color: 'var(--ink)'}}>{inr(originalSubtotal)}</span>
+                                </div>
+                              )}
+                              {offerSavings > 0 && (
+                                <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                                  <span>{o.sale_title || config?.sale_title || 'Offer discounts'}</span>
+                                  <span style={{fontWeight: 600}}>−{inr(offerSavings)}</span>
+                                </div>
+                              )}
+                              {o.prepaid_discount > 0 && (
+                                <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                                  <span>Prepaid Discount</span>
+                                  <span style={{fontWeight: 600}}>−{inr(o.prepaid_discount)}</span>
+                                </div>
+                              )}
+                              {o.discount > 0 && (
+                                <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
+                                  <span>Coupon Discount{o.coupon ? ` (${o.coupon})` : ''}</span>
+                                  <span style={{fontWeight: 600}}>−{inr(o.discount)}</span>
+                                </div>
+                              )}
+                              <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                                <span>Delivery Fee</span>
+                                <span style={{fontWeight: 600, color: Number(o.delivery_fee || 0) === 0 ? '#059669' : 'var(--ink)'}}>
+                                  {Number(o.delivery_fee || 0) === 0 ? 'FREE' : inr(o.delivery_fee)}
+                                </span>
+                              </div>
+                              <div style={{display: 'flex', justifyContent: 'space-between'}}>
+                                <span>Handling Charge</span>
+                                <span style={{fontWeight: 600, color: Number(o.handling_fee || 0) === 0 ? '#059669' : 'var(--ink)'}}>
+                                  {Number(o.handling_fee || 0) === 0 ? 'FREE' : inr(o.handling_fee)}
+                                </span>
+                              </div>
+                            </>
+                          );
                         })()}
-
-                        {o.discount > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
-                            <span>Discount{o.coupon ? ` (${o.coupon})` : ''}</span>
-                            <span style={{fontWeight: 600}}>−{inr(o.discount)}</span>
-                          </div>
-                        )}
-                        {o.delivery_fee > 0 && (
-                          <div style={{display: 'flex', justifyContent: 'space-between'}}>
-                            <span>Delivery fee</span>
-                            <span style={{fontWeight: 600, color: 'var(--ink)'}}>{inr(o.delivery_fee)}</span>
-                          </div>
-                        )}
                         <div style={{display: 'flex', justifyContent: 'space-between', marginTop: 4, paddingTop: 6, borderTop: '1px solid rgba(15,23,42,0.06)', fontWeight: 800, fontSize: '0.92rem', color: 'var(--ink)'}}>
                           <span>Total Amount</span>
                           <span>{inr(o.total)}</span>

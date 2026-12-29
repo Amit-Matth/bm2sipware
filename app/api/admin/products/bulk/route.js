@@ -24,12 +24,12 @@ const PRODUCT_DESCRIPTIONS_MAP = {
 };
 
 const DEFAULT_PRICES = {
-  'White Ceramic Mug': 399,
-  'Black Ceramic Mug': 449,
-  'White Enamel Mug': 549,
-  'Aluminium Sipper Bottle': 549,
-  'Steel Bottle': 549,
-  'Stainless Steel Bottle': 549
+  'White Ceramic Mug': 299,
+  'Black Ceramic Mug': 349,
+  'White Enamel Mug': 449,
+  'Aluminium Sipper Bottle': 449,
+  'Steel Bottle': 449,
+  'Stainless Steel Bottle': 449
 };
 
 export async function POST(req) {
@@ -95,9 +95,9 @@ export async function POST(req) {
     }
 
     const gc = await (await col('globalConfigs')).findOne({}, { projection: { _id: 0, gen_discount: 1, sale_discount: 1 } });
-    const printed_price = Number(f.get('printed_price')) || DEFAULT_PRICES[productType] || 499;
     const discount_price = (Number(gc?.gen_discount) || 0) + (Number(gc?.sale_discount) || 0);
-    const original_price = Math.max(0, printed_price - discount_price);
+    const original_price = Number(f.get('original_price')) || Number(f.get('price')) || Number(f.get('printed_price')) || DEFAULT_PRICES[productType] || 299;
+    const printed_price = original_price + discount_price;
 
     const row = {
       title,

@@ -10,6 +10,10 @@ export async function GET(req) {
     const u = await getAuthUser(req);
     if (!u) return NextResponse.json({ user: null });
 
+    const usersCol = await col('users');
+    const fullUser = await usersCol.findOne({ _id: new ObjectId(u._id) });
+    const hasPassword = Boolean(fullUser?.password);
+
     const ownerFilter = { $or: [{ email: u.email }, { user_id: u._id }] };
 
     const ordersCol = await col('orders');
@@ -49,6 +53,7 @@ export async function GET(req) {
     return NextResponse.json({
       user: {
         ...u,
+        has_password: hasPassword,
         phone: u.phone || '',
         addresses: u.addresses || [],
         cart: u.cart || [],

@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { col } from '@/lib/db';
-import { makeVerificationProof } from '@/lib/auth';
+import { makeVerificationProof, makeUserToken } from '@/lib/auth';
 import { hit, clientIp } from '@/lib/rateLimit';
 
 const MAX_ATTEMPTS = 5;
@@ -19,7 +19,7 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
     }
     const { email, code, purpose = 'signup' } = body || {};
-    const safePurpose = purpose === 'reset' ? 'reset' : (purpose === 'checkout' ? 'checkout' : 'signup');
+    const safePurpose = purpose === 'reset' ? 'reset' : (purpose === 'checkout' ? 'checkout' : (purpose === 'login' ? 'login' : 'signup'));
 
     if (!email || !code) {
       return NextResponse.json({ error: 'Email and code are required' }, { status: 400 });
@@ -65,7 +65,32 @@ export async function POST(req) {
     await codesCol.deleteOne({ _id: record._id });
     const verificationToken = makeVerificationProof(cleanEmail, safePurpose);
 
-    return NextResponse.json({ success: true, verified: true, verificationToken });
+    let userId = null;
+    try {
+      const usersCol = await col('users');
+      let user = await usersCol.findOne({ email: cleanEmail });
+      if (user) {
+        userId = user._id.toString();
+        await usersCol.updateOne({ _id: user._id }, { $set: { email_verified: true } });
+      } else if (safePurpose === 'login' || safePurpose === 'checkout') {
+        const ins = await usersCol.insertOne({ email: cleanEmail, email_verified: true, created_at: Date.now() });
+        userId = ins.insertedId.toString();
+      }
+    } catch (err) {
+      console.error('User verify login error:', err);
+    }
+
+    const res = NextResponse.json({ success: true, verified: true, verificationToken });
+    if (userId && (safePurpose === 'login' || safePurpose === 'checkout')) {
+      res.cookies.set('user', makeUserToken(userId), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 604800,
+      });
+    }
+    return res;
   } catch (e) {
     console.error('[verify-code]', e);
     return NextResponse.json({ error: 'Something went wrong. Please try again.' }, { status: 500 });

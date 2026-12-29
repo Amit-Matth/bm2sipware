@@ -78,21 +78,10 @@ export async function POST(req){
 
     const gc = await (await col('globalConfigs')).findOne({}, { projection: { _id: 0, gen_discount: 1, sale_discount: 1 } });
     const discount_price = (Number(gc?.gen_discount) || 0) + (Number(gc?.sale_discount) || 0);
-    const raw_printed = Number(f.get('printed_price')) || 0;
-    const explicit_original = Number(f.get('original_price')) || 0;
     const custom_order_id = String(f.get('custom_order_id') || '').trim() || null;
 
-    let printed_price = raw_printed;
-    let original_price = explicit_original;
-
-    if (custom_order_id && !original_price && raw_printed) {
-      original_price = raw_printed;
-      printed_price = original_price + discount_price;
-    } else if (!original_price && printed_price) {
-      original_price = Math.max(0, printed_price - discount_price);
-    } else if (original_price && !printed_price) {
-      printed_price = original_price + discount_price;
-    }
+    const original_price = Number(f.get('original_price')) || Number(f.get('price')) || Number(f.get('printed_price')) || 299;
+    const printed_price = original_price + discount_price;
     const defaultSku = {
       'White Ceramic Mug': 'UMCM-Wh-11oz',
       'Black Ceramic Mug': 'BMCM-Bk-11oz',

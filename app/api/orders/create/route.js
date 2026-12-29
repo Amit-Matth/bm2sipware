@@ -70,7 +70,7 @@ export async function POST(req) {
         const sku = String(i.qikink_sku || 'UMCM-Wh-11oz').trim();
         const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
         const unitPrice = Number(i.price || i.original_price || 308);
-        const printedPrice = Number(i.printed_price && i.printed_price > unitPrice ? i.printed_price : (unitPrice + defaultDiscountSum));
+        const printedPrice = unitPrice + defaultDiscountSum;
         return {
           id: i.custom_order_id || i.id || 'custom-print',
           custom_order_id: i.custom_order_id || i.id,
@@ -93,8 +93,8 @@ export async function POST(req) {
       if (!p) return undefined;
       const sku = String(p.qikink_sku || p.sku || 'UMCM-Wh-11oz').trim();
       const q = Math.min(20, Math.max(1, parseInt(i.qty, 10) || 1));
-      const unitPrice = Number(p.original_price ?? p.price ?? p.printed_price ?? 0);
-      const printedPrice = Number(p.printed_price && p.printed_price > unitPrice ? p.printed_price : (unitPrice + defaultDiscountSum));
+      const unitPrice = Number(p.original_price ?? p.price ?? 0);
+      const printedPrice = unitPrice + defaultDiscountSum;
       return {
         id: p._id || p.id,
         slug: p.slug,
@@ -185,6 +185,7 @@ export async function POST(req) {
       discount,
       total,
       coupon: couponCode,
+      sale_title: String(gc.sale_title || 'Christmas Special').trim(),
       payment_mode: mode,
       payment_status: mode === 'cod' ? 'cod_pending' : 'pending',
       status: 'placed',
@@ -196,8 +197,10 @@ export async function POST(req) {
     await orders.insertOne({ ...o });
 
     sendAdminAlert(
-      `New Order Placed: #${number} (${String(mode || 'online').toUpperCase()})`,
-      `Customer: ${c.name} (${c.email}, ${cleanPhone})\nOrder Number: ${number}\nTotal: ₹${total}\nMode: ${mode}\nItems:\n${lines.map(l => `- ${l.name} x${l.qty} (₹${l.price})`).join('\n')}`,
+      mode === 'cod'
+        ? `New COD Order Placed: #${number}`
+        : `New Online Order Initiated [Payment Pending]: #${number}`,
+      `Customer: ${c.name} (${c.email}, ${cleanPhone})\nOrder Number: ${number}\nTotal: ₹${total}\nMode: ${mode.toUpperCase()}\nPayment Status: ${mode === 'cod' ? 'COD Pending' : 'Pending Payment'}\nItems:\n${lines.map(l => `- ${l.name} x${l.qty} (₹${l.price})`).join('\n')}`,
       { orderId, number, total, customerEmail: c.email }
     ).catch(() => {});
 
@@ -237,6 +240,7 @@ export async function POST(req) {
             addr => String(addr.street || addr.line1 || '').toLowerCase() === String(a.line1).toLowerCase() &&
                     String(addr.pincode || '') === String(a.pincode)
           );
+          const updateFields = { email_verified: true };
           if (!isDuplicate) {
             const newAddr = {
               id: 'addr_' + Date.now().toString(36),
@@ -249,13 +253,13 @@ export async function POST(req) {
               phone: cleanPhone,
               isDefault: existingAddrs.length === 0
             };
-            const updatedAddrs = [...existingAddrs, newAddr];
-            await usersCol.updateOne(
-              { _id: new ObjectId(authUser._id) },
-              { $set: { addresses: updatedAddrs } }
-            );
+            updateFields.addresses = [...existingAddrs, newAddr];
             addressSaved = true;
           }
+          await usersCol.updateOne(
+            { _id: new ObjectId(authUser._id) },
+            { $set: updateFields }
+          );
         }
       } catch (err) {
         console.error('Auto-save address error:', err);
@@ -273,6 +277,7 @@ export async function POST(req) {
             name: String(c.name).trim(),
             email: cleanEmail,
             phone: cleanPhone,
+            email_verified: true,
             addresses: [{
               id: 'addr_' + Date.now().toString(36),
               tag: 'Home',
@@ -290,6 +295,10 @@ export async function POST(req) {
           autoLoginUserId = insRes.insertedId.toString();
         } else {
           autoLoginUserId = uDoc._id.toString();
+          await usersCol.updateOne(
+            { _id: uDoc._id },
+            { $set: { email_verified: true } }
+          );
         }
 
         if (autoLoginUserId) {

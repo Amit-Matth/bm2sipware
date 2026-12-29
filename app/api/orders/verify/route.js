@@ -71,6 +71,12 @@ export async function POST(req) {
       payment_status: 'paid',
       razorpay_payment_id: razorpay_payment_id || 'mock_payment',
     };
+
+    sendAdminAlert(
+      `Payment Verified & Order Confirmed (#${o.number})`,
+      `Payment of ₹${o.total} for Order #${o.number} was verified successfully via Razorpay.\nCustomer: ${o.name} (${o.email}, ${o.phone})\nRazorpay Payment ID: ${razorpay_payment_id || 'N/A'}`
+    ).catch(() => {});
+
     await fulfil(updated);
     return NextResponse.json({ ok: true });
   } catch (e) {
