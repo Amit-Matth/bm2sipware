@@ -1,6 +1,7 @@
 import Link from 'next/link';
-import {list, col} from '@/lib/db';
+import {list, col, one} from '@/lib/db';
 import ProductCard,{Img} from '@/components/ProductCard';
+import HomeHero from '@/components/HomeHero';
 import WhatWeSellSection from '@/components/WhatWeSellSection';
 
 export const dynamic='force-dynamic';
@@ -192,6 +193,19 @@ export default async function Home(){
  const c = await col('RatingReviews');
  const reviews = await c.find({ approved: { $ne: false } }).sort({ created_at: -1 }).limit(6).toArray();
 
+ let initialSaleConfig = { sale_title: '', sale_discount: 0, gen_discount: 0, sale_end_time: '' };
+ try {
+  const gc = await one('globalConfigs', {});
+  if (gc) {
+   initialSaleConfig = {
+    sale_title: gc.sale_title || '',
+    sale_discount: Number(gc.sale_discount || 0),
+    gen_discount: Number(gc.gen_discount || 0),
+    sale_end_time: gc.sale_end_time || ''
+   };
+  }
+ } catch {}
+
  const activeProducts = all.filter(p => p && (p.slug || p._id));
  const canonicalNiches = ['roots', 'technology', 'wealth', 'relationships'];
 
@@ -231,172 +245,47 @@ export default async function Home(){
    if (featured.length === 4) break;
   }
  }
+ // Hero products: pass all valid active products with images so HomeHero can populate each niche correctly
+ const heroProducts = validProducts
+  .filter(p => p.cover_img || p.design_img)
+  .map(p => ({
+   _id: String(p._id || p.id || ''),
+   id: String(p.id || p._id || ''),
+   slug: p.slug || '',
+   title: p.title || p.name || '',
+   name: p.name || p.title || '',
+   niche: p.niche || p.category || '',
+   product_type: p.product_type || '',
+   original_price: Number(p.original_price ?? p.price ?? 0),
+   price: Number(p.price ?? p.original_price ?? 0),
+   cover_img: p.cover_img || '',
+   design_img: p.design_img || ''
+  }));
+
  const cats=[...new Set(all.map(p=>p.category).filter(Boolean))];
  const Sec=({t,l})=>l.length?<section><div className="wrap"><div className="row"><h2>{t}</h2><Link className="link" href="/shop">View all</Link></div><div className="grid">{l.map(p=><ProductCard key={p.id} p={p}/>)}</div></div></section>:null;
  return <div className="hp">
  <style dangerouslySetInnerHTML={{__html: css}} />
 
- {/* ================= HERO (text left, big auto-fit logo stage right) ================= */}
-<style dangerouslySetInnerHTML={{__html: `
-  .sx-hero{position:relative;max-width:1280px;margin:0 auto;height:calc(100vh - 90px);height:calc(100svh - 90px);min-height:520px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(20px,4vw,64px);padding:clamp(12px,2.5vh,30px) clamp(18px,3vw,40px);overflow:hidden}
-
-  /* ---------- LEFT: text ---------- */
-  .sx-text{position:relative;z-index:6;text-align:left}
-  .sx-badge{display:inline-flex;align-items:center;gap:8px;background:var(--sage);color:var(--ink);padding:7px 16px;border-radius:99px;font-weight:600;font-size:.85rem;margin-bottom:clamp(10px,2vh,20px);box-shadow:0 6px 18px rgba(0,0,0,.08);animation:sxSlide .7s ease both}
-  .sx-dot{width:8px;height:8px;border-radius:50%;background:var(--ink);position:relative}
-  .sx-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ink);animation:sxPing 1.8s ease-out infinite}
-  .sx-h1{font-size:clamp(2.6rem,min(6.4vw,10.5vh),5.6rem);font-weight:800;line-height:1.02;letter-spacing:-.035em;margin:0 0 clamp(12px,2.4vh,24px);animation:sxSlide .8s .1s ease both}
-  .sx-h1 .grad{position:relative;display:inline-block;padding-bottom:.14em;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sxShine 5s linear infinite}
-  .sx-h1 .grad svg{position:absolute;left:0;bottom:0;width:100%;height:.16em;overflow:visible}
-  .sx-h1 .grad path{stroke-dasharray:260;stroke-dashoffset:260;animation:sxDraw 1.4s .9s ease forwards}
-  .sx-p{margin:0;max-width:46ch;color:var(--mute);font-size:clamp(1rem,2.1vh,1.18rem);line-height:1.7;padding-left:16px;border-left:3px solid var(--sage);animation:sxSlide .8s .25s ease both}
-  .sx-p b{color:var(--ink);background:linear-gradient(transparent 60%,var(--sage) 60%);padding:0 3px}
-
-  /* ---------- RIGHT: stage ---------- */
-  .sx-stage{position:relative;height:100%;min-height:0;container-type:size}
-  .sx-in{position:absolute;inset:0;--s:min(78cqh,74cqw)}
-  .sx-blob{position:absolute;inset:0;margin:auto;width:calc(var(--s)*1.45);height:calc(var(--s)*1.45);border-radius:42% 58% 55% 45%/48% 42% 58% 52%;background:radial-gradient(circle at 35% 30%,var(--sage),transparent 72%);opacity:.7;animation:sxMorph 12s ease-in-out infinite}
-  .sx-ring{position:absolute;inset:0;margin:auto;border-radius:50%}
-  .sx-ring.r1{width:calc(var(--s)*1.3);height:calc(var(--s)*1.3);border:2px dashed var(--sage);animation:sxSpin 45s linear infinite}
-  .sx-ring.r2{width:calc(var(--s)*1.58);height:calc(var(--s)*1.58);border:2px dotted var(--sage);opacity:.5;animation:sxSpin 70s linear infinite reverse}
-  .sx-orbit{position:absolute;inset:0;margin:auto;width:calc(var(--s)*1.3);height:calc(var(--s)*1.3);animation:sxSpin 14s linear infinite;pointer-events:none}
-  .sx-orbit i{position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 5px rgba(160,200,180,.35)}
-  .sx-orbit.o2{width:calc(var(--s)*1.58);height:calc(var(--s)*1.58);animation-duration:22s;animation-direction:reverse}
-  .sx-orbit.o2 i{background:var(--ink);width:8px;height:8px;margin-left:-4px;top:-4px;box-shadow:none;opacity:.55}
-  .sx-curve{position:absolute;inset:0;margin:auto;width:100%;height:calc(var(--s)*1.1);overflow:visible}
-  .sx-curve path{stroke-dasharray:900;stroke-dashoffset:900;animation:sxDraw 2.4s .5s ease forwards}
-  .sx-curve .c2{animation-delay:1s;opacity:.5}
-
-  /* logo: same image, only framed + sized */
-  .sx-frame{position:absolute;inset:0;margin:auto;z-index:3;height:var(--s);width:fit-content;border-radius:calc(var(--s)*.09);overflow:hidden;border:4px solid #fff;box-shadow:0 24px 44px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.05);background:#0f1a1f;animation:sxFloat 6s ease-in-out infinite}
-  .sx-frame img{display:block;height:100%;width:auto}
-  .sx-frame::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:sxSweep 5s ease-in-out infinite}
-  .sx-shadow{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(50% - var(--s)*.62);width:calc(var(--s)*.7);height:12px;border-radius:50%;background:rgba(0,0,0,.16);filter:blur(8px);animation:sxShadow 6s ease-in-out infinite}
-
-  .sx-item{position:absolute;z-index:4;width:calc(var(--s)*.3);min-width:46px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.16))}
-  .sx-item.mug{left:2%;top:26%;animation:sxBobL 5.5s ease-in-out infinite}
-  .sx-item.bottle{right:2%;top:8%;animation:sxBobR 6.5s ease-in-out infinite}
-  .sx-chip{position:absolute;z-index:4;width:42px;height:42px;border-radius:14px;background:#fff;border:1.5px solid rgba(47,143,107,0.3);display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.12);animation:sxBobL 4.5s ease-in-out infinite}
-  .sx-chip.c1{left:8%;bottom:10%}
-  .sx-chip.c2{right:6%;bottom:18%;animation-delay:1.2s}
-  .sx-spark{position:absolute;z-index:4;animation:sxTwinkle 3s ease-in-out infinite}
-  .sx-bubble{position:absolute;z-index:1;border-radius:50%;border:2px solid var(--sage);background:rgba(255,255,255,.35);animation:sxRise 7s ease-in infinite}
-
+ {/* ================= HERO (Mobile-first 3-slide carousel with real products & real countdown) ================= */}
+ <style dangerouslySetInnerHTML={{__html: `
   @media(max-width:900px){
-    .sx-hero{grid-template-columns:1fr;height:auto;min-height:0;gap:16px;padding-top:16px}
-    .sx-stage{height:340px;order:-1}
-    .sx-chip{display:none}
-    .sx-h1{font-size:clamp(2.4rem,11vw,3.6rem)}
     .hp-reward-grid{grid-template-columns:1fr!important}
     .hp-reward-visual{order:-1!important;clip-path:none!important;border-radius:22px 22px 0 0!important;min-height:220px!important;padding:20px!important}
     .hp-reward-copy { text-align: center !important; align-items: center !important; }
     .hp-reward-copy > div { display: flex !important; flex-direction: column !important; align-items: center !important; }
-    .sx-text { text-align: center !important; }
-    .sx-p { padding-left: 0 !important; border-left: none !important; margin: 0 auto !important; }
   }
-
   @media(max-width:768px){
     .wrap.hp-rv .grid {
-      grid-template-columns: 1fr !important;
-      gap: 18px !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 20px 12px !important;
     }
   }
+ `}} />
 
-  @keyframes sxFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
-  @keyframes sxShadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.8);opacity:.5}}
-  @keyframes sxBobL{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-14px) rotate(-3deg)}}
-  @keyframes sxBobR{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-18px) rotate(3deg)}}
-  @keyframes sxSpin{to{transform:rotate(360deg)}}
-  @keyframes sxMorph{0%,100%{border-radius:42% 58% 55% 45%/48% 42% 58% 52%;transform:rotate(0)}50%{border-radius:58% 42% 45% 55%/55% 58% 42% 45%;transform:rotate(12deg)}}
-  @keyframes sxTwinkle{0%,100%{transform:scale(.6) rotate(0);opacity:.4}50%{transform:scale(1.2) rotate(45deg);opacity:1}}
-  @keyframes sxRise{0%{transform:translateY(30px) scale(.6);opacity:0}20%{opacity:.9}100%{transform:translateY(-120px) scale(1.1);opacity:0}}
-  @keyframes sxSlide{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-  @keyframes sxShine{to{background-position:220% center}}
-  @keyframes sxDraw{to{stroke-dashoffset:0}}
-  @keyframes sxPing{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
-  @keyframes sxSweep{0%,60%{left:-80%}100%{left:140%}}
-  @media(prefers-reduced-motion:reduce){.sx-hero *{animation:none!important}.sx-curve path,.sx-h1 .grad path{stroke-dashoffset:0!important}}
-`}} />
+ <HomeHero heroProducts={heroProducts} initialSaleConfig={initialSaleConfig} />
 
-<div className="sx-hero">
-
-  {/* ---- LEFT: text (same words) ---- */}
-  <div className="sx-text">
-    <span className="sx-badge"><i className="sx-dot" />New Era of Gifting</span>
-
-    <h1 className="sx-h1">
-      Gifts That Get Your{' '}
-      <span className="grad">
-        Vibe
-        <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
-          <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
-        </svg>
-      </span>
-    </h1>
-
-    <p className="sx-p">Because every event deserves something special. <b>BM2 Sipware</b> delivers vibrant, durable, print-on-demand artwork that is personal, expressive, and built to turn everyday items into special moments.</p>
-  </div>
-
-  {/* ---- RIGHT: stage, auto-fits the screen height ---- */}
-  <div className="sx-stage">
-    <div className="sx-in">
-      <div className="sx-blob" />
-
-      <svg className="sx-curve" viewBox="0 0 500 240" preserveAspectRatio="none" fill="none" strokeLinecap="round">
-        <path d="M10 190 C 110 20, 390 20, 490 190" stroke="#2f8f6b" strokeWidth="4" opacity="0.8"/>
-        <path className="c2" d="M40 220 C 140 80, 360 80, 460 220" stroke="#10b981" strokeWidth="2.5" strokeDasharray="6 10" opacity="0.7"/>
-      </svg>
-
-      <div className="sx-ring r1" />
-      <div className="sx-ring r2" />
-      <div className="sx-orbit"><i /></div>
-      <div className="sx-orbit o2"><i /></div>
-
-      {/* mug */}
-      <svg className="sx-item mug" viewBox="0 0 100 100" fill="none">
-        <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="#ffffff" stroke="#2f8f6b" strokeWidth="3.5"/>
-        <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="#2f8f6b" strokeWidth="7" strokeLinecap="round"/>
-        <ellipse cx="45" cy="34" rx="23" ry="5" fill="#f0f2f5" stroke="#2f8f6b" strokeWidth="2.5"/>
-        <path d="M34 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="#2f8f6b" strokeWidth="3" strokeLinecap="round"/>
-        <path d="M46 24c-5-5 5-8 0-13" stroke="#10b981" strokeWidth="3" strokeLinecap="round"/>
-      </svg>
-
-      {/* bottle */}
-      <svg className="sx-item bottle" viewBox="0 0 100 100" fill="none">
-        <rect x="40" y="6" width="20" height="12" rx="4" fill="#2f8f6b" stroke="#2f8f6b" strokeWidth="2.5"/>
-        <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="#ffffff" stroke="#2f8f6b" strokeWidth="3.5" strokeLinejoin="round"/>
-      </svg>
-
-      {/* chips */}
-      <div className="sx-chip c1">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f8f6b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
-      </div>
-      <div className="sx-chip c2">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg>
-      </div>
-
-      {/* sparkles */}
-      <svg className="sx-spark" style={{top:'6%',left:'30%'}} width="22" height="22" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
-      <svg className="sx-spark" style={{top:'16%',right:'26%',animationDelay:'1s'}} width="16" height="16" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--ink)" opacity=".6"/></svg>
-      <svg className="sx-spark" style={{bottom:'22%',left:'20%',animationDelay:'2s'}} width="12" height="12" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
-      <svg className="sx-spark" style={{bottom:'34%',right:'18%',animationDelay:'1.5s'}} width="14" height="14" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
-
-      {/* bubbles */}
-      <span className="sx-bubble" style={{width:14,height:14,left:'36%',bottom:'6%'}} />
-      <span className="sx-bubble" style={{width:10,height:10,left:'46%',bottom:'3%',animationDelay:'2s'}} />
-      <span className="sx-bubble" style={{width:18,height:18,right:'36%',bottom:'6%',animationDelay:'3.5s'}} />
-
-      {/* SAME logo image, only framed + auto sized */}
-      <div className="sx-frame">
-        <img src="https://ik.imagekit.io/bm2sipware/SIPWARE.png?updatedAt=1797350578896" alt="SIPWARE" fetchPriority="high" loading="eager" />
-      </div>
-      <div className="sx-shadow" />
-    </div>
-  </div>
-
-</div>
-
- {/* ================= FEATURED (ProductCard untouched) ================= */}
+ {/* ================= FEATURED (upgraded ProductCard with Quick Add) ================= */}
  <section>
   <div className="wrap hp-rv">
    <div className="row">
@@ -412,6 +301,152 @@ export default async function Home(){
      No products found.
     </div>
    )}
+  </div>
+ </section>
+
+ {/* ================= CLASSIC BRAND HERO (original design kept, shifted below Featured) ================= */}
+ <section className="hp-rv" style={{padding:'24px 0 40px',borderTop:'1px solid var(--line)',background:'var(--bg)'}}>
+  <style dangerouslySetInnerHTML={{__html: `
+    .sx-hero{position:relative;max-width:1280px;margin:0 auto;height:calc(100vh - 90px);height:calc(100svh - 90px);min-height:520px;max-height:760px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:clamp(20px,4vw,64px);padding:clamp(12px,2.5vh,30px) clamp(18px,3vw,40px);overflow:hidden}
+
+    .sx-text{position:relative;z-index:6;text-align:left}
+    .sx-badge{display:inline-flex;align-items:center;gap:8px;background:var(--sage);color:var(--ink);padding:7px 16px;border-radius:99px;font-weight:600;font-size:.85rem;margin-bottom:clamp(10px,2vh,20px);box-shadow:0 6px 18px rgba(0,0,0,.08);animation:sxSlide .7s ease both}
+    .sx-dot{width:8px;height:8px;border-radius:50%;background:var(--ink);position:relative}
+    .sx-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ink);animation:sxPing 1.8s ease-out infinite}
+    .sx-h1{font-size:clamp(2.4rem,min(5.6vw,9vh),4.8rem);font-weight:800;line-height:1.02;letter-spacing:-.035em;margin:0 0 clamp(12px,2.4vh,24px);animation:sxSlide .8s .1s ease both}
+    .sx-h1 .grad{position:relative;display:inline-block;padding-bottom:.14em;background:linear-gradient(100deg,var(--ink) 0%,#2f8f6b 45%,var(--ink) 90%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:sxShine 5s linear infinite}
+    .sx-h1 .grad svg{position:absolute;left:0;bottom:0;width:100%;height:.16em;overflow:visible}
+    .sx-h1 .grad path{stroke-dasharray:260;stroke-dashoffset:260;animation:sxDraw 1.4s .9s ease forwards}
+    .sx-p{margin:0;max-width:46ch;color:var(--mute);font-size:clamp(1rem,2.1vh,1.18rem);line-height:1.7;padding-left:16px;border-left:3px solid var(--sage);animation:sxSlide .8s .25s ease both}
+    .sx-p b{color:var(--ink);background:linear-gradient(transparent 60%,var(--sage) 60%);padding:0 3px}
+
+    .sx-stage{position:relative;height:100%;min-height:0;container-type:size}
+    .sx-in{position:absolute;inset:0;--s:min(78cqh,74cqw)}
+    .sx-blob{position:absolute;inset:0;margin:auto;width:calc(var(--s)*1.45);height:calc(var(--s)*1.45);border-radius:42% 58% 55% 45%/48% 42% 58% 52%;background:radial-gradient(circle at 35% 30%,var(--sage),transparent 72%);opacity:.7;animation:sxMorph 12s ease-in-out infinite}
+    .sx-ring{position:absolute;inset:0;margin:auto;border-radius:50%}
+    .sx-ring.r1{width:calc(var(--s)*1.3);height:calc(var(--s)*1.3);border:2px dashed var(--sage);animation:sxSpin 45s linear infinite}
+    .sx-ring.r2{width:calc(var(--s)*1.58);height:calc(var(--s)*1.58);border:2px dotted var(--sage);opacity:.5;animation:sxSpin 70s linear infinite reverse}
+    .sx-orbit{position:absolute;inset:0;margin:auto;width:calc(var(--s)*1.3);height:calc(var(--s)*1.3);animation:sxSpin 14s linear infinite;pointer-events:none}
+    .sx-orbit i{position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 5px rgba(160,200,180,.35)}
+    .sx-orbit.o2{width:calc(var(--s)*1.58);height:calc(var(--s)*1.58);animation-duration:22s;animation-direction:reverse}
+    .sx-orbit.o2 i{background:var(--ink);width:8px;height:8px;margin-left:-4px;top:-4px;box-shadow:none;opacity:.55}
+    .sx-curve{position:absolute;inset:0;margin:auto;width:100%;height:calc(var(--s)*1.1);overflow:visible}
+    .sx-curve path{stroke-dasharray:900;stroke-dashoffset:900;animation:sxDraw 2.4s .5s ease forwards}
+    .sx-curve .c2{animation-delay:1s;opacity:.5}
+
+    .sx-frame{position:absolute;inset:0;margin:auto;z-index:3;height:var(--s);width:fit-content;border-radius:calc(var(--s)*.09);overflow:hidden;border:4px solid #fff;box-shadow:0 24px 44px rgba(0,0,0,.2),0 0 0 1px rgba(0,0,0,.05);background:#0f1a1f;animation:sxFloat 6s ease-in-out infinite}
+    .sx-frame img{display:block;height:100%;width:auto}
+    .sx-frame::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-20deg);animation:sxSweep 5s ease-in-out infinite}
+    .sx-shadow{position:absolute;left:0;right:0;margin:0 auto;bottom:calc(50% - var(--s)*.62);width:calc(var(--s)*.7);height:12px;border-radius:50%;background:rgba(0,0,0,.16);filter:blur(8px);animation:sxShadow 6s ease-in-out infinite}
+
+    .sx-item{position:absolute;z-index:4;width:calc(var(--s)*.3);min-width:46px;filter:drop-shadow(0 12px 14px rgba(0,0,0,.16))}
+    .sx-item.mug{left:2%;top:26%;animation:sxBobL 5.5s ease-in-out infinite}
+    .sx-item.bottle{right:2%;top:8%;animation:sxBobR 6.5s ease-in-out infinite}
+    .sx-chip{position:absolute;z-index:4;width:42px;height:42px;border-radius:14px;background:#fff;border:1.5px solid rgba(47,143,107,0.3);display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.12);animation:sxBobL 4.5s ease-in-out infinite}
+    .sx-chip.c1{left:8%;bottom:10%}
+    .sx-chip.c2{right:6%;bottom:18%;animation-delay:1.2s}
+    .sx-spark{position:absolute;z-index:4;animation:sxTwinkle 3s ease-in-out infinite}
+    .sx-bubble{position:absolute;z-index:1;border-radius:50%;border:2px solid var(--sage);background:rgba(255,255,255,.35);animation:sxRise 7s ease-in infinite}
+
+    @media(max-width:900px){
+      .sx-hero{grid-template-columns:1fr;height:auto;min-height:0;max-height:none;gap:16px;padding-top:16px}
+      .sx-stage{height:340px;order:-1}
+      .sx-chip{display:none}
+      .sx-h1{font-size:clamp(2.2rem,10vw,3.4rem)}
+      .sx-text{text-align:center!important}
+      .sx-p{padding-left:0!important;border-left:none!important;margin:0 auto!important}
+    }
+
+    @keyframes sxFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+    @keyframes sxShadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.8);opacity:.5}}
+    @keyframes sxBobL{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-14px) rotate(-3deg)}}
+    @keyframes sxBobR{0%,100%{transform:translateY(0) rotate(8deg)}50%{transform:translateY(-18px) rotate(3deg)}}
+    @keyframes sxSpin{to{transform:rotate(360deg)}}
+    @keyframes sxMorph{0%,100%{border-radius:42% 58% 55% 45%/48% 42% 58% 52%;transform:rotate(0)}50%{border-radius:58% 42% 45% 55%/55% 58% 42% 45%;transform:rotate(12deg)}}
+    @keyframes sxTwinkle{0%,100%{transform:scale(.6) rotate(0);opacity:.4}50%{transform:scale(1.2) rotate(45deg);opacity:1}}
+    @keyframes sxRise{0%{transform:translateY(30px) scale(.6);opacity:0}20%{opacity:.9}100%{transform:translateY(-120px) scale(1.1);opacity:0}}
+    @keyframes sxSlide{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+    @keyframes sxShine{to{background-position:220% center}}
+    @keyframes sxDraw{to{stroke-dashoffset:0}}
+    @keyframes sxPing{0%{transform:scale(1);opacity:.7}100%{transform:scale(3);opacity:0}}
+    @keyframes sxSweep{0%,60%{left:-80%}100%{left:140%}}
+    @media(prefers-reduced-motion:reduce){.sx-hero *{animation:none!important}.sx-curve path,.sx-h1 .grad path{stroke-dashoffset:0!important}}
+  `}} />
+
+  <div className="sx-hero">
+    {/* ---- LEFT: text (original words preserved) ---- */}
+    <div className="sx-text">
+      <span className="sx-badge"><i className="sx-dot" />New Era of Gifting</span>
+
+      <h2 className="sx-h1">
+        Gifts That Get Your{' '}
+        <span className="grad">
+          Vibe
+          <svg viewBox="0 0 100 14" preserveAspectRatio="none" fill="none">
+            <path d="M2 9 Q 15 1, 28 8 T 54 8 T 80 7 T 98 5" stroke="var(--sage)" strokeWidth="4" strokeLinecap="round"/>
+          </svg>
+        </span>
+      </h2>
+
+      <p className="sx-p">Because every event deserves something special. <b>BM2 Sipware</b> delivers vibrant, durable, print-on-demand artwork that is personal, expressive, and built to turn everyday items into special moments.</p>
+    </div>
+
+    {/* ---- RIGHT: original big logo stage ---- */}
+    <div className="sx-stage">
+      <div className="sx-in">
+        <div className="sx-blob" />
+
+        <svg className="sx-curve" viewBox="0 0 500 240" preserveAspectRatio="none" fill="none" strokeLinecap="round">
+          <path d="M10 190 C 110 20, 390 20, 490 190" stroke="#2f8f6b" strokeWidth="4" opacity="0.8"/>
+          <path className="c2" d="M40 220 C 140 80, 360 80, 460 220" stroke="#10b981" strokeWidth="2.5" strokeDasharray="6 10" opacity="0.7"/>
+        </svg>
+
+        <div className="sx-ring r1" />
+        <div className="sx-ring r2" />
+        <div className="sx-orbit"><i /></div>
+        <div className="sx-orbit o2"><i /></div>
+
+        {/* mug */}
+        <svg className="sx-item mug" viewBox="0 0 100 100" fill="none">
+          <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="#ffffff" stroke="#2f8f6b" strokeWidth="3.5"/>
+          <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="#2f8f6b" strokeWidth="7" strokeLinecap="round"/>
+          <ellipse cx="45" cy="34" rx="23" ry="5" fill="#f0f2f5" stroke="#2f8f6b" strokeWidth="2.5"/>
+          <path d="M34 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="#2f8f6b" strokeWidth="3" strokeLinecap="round"/>
+          <path d="M46 24c-5-5 5-8 0-13" stroke="#10b981" strokeWidth="3" strokeLinecap="round"/>
+        </svg>
+
+        {/* bottle */}
+        <svg className="sx-item bottle" viewBox="0 0 100 100" fill="none">
+          <rect x="40" y="6" width="20" height="12" rx="4" fill="#2f8f6b" stroke="#2f8f6b" strokeWidth="2.5"/>
+          <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="#ffffff" stroke="#2f8f6b" strokeWidth="3.5" strokeLinejoin="round"/>
+        </svg>
+
+        {/* chips */}
+        <div className="sx-chip c1">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f8f6b" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>
+        </div>
+        <div className="sx-chip c2">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg>
+        </div>
+
+        {/* sparkles */}
+        <svg className="sx-spark" style={{top:'6%',left:'30%'}} width="22" height="22" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
+        <svg className="sx-spark" style={{top:'16%',right:'26%',animationDelay:'1s'}} width="16" height="16" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--ink)" opacity=".6"/></svg>
+        <svg className="sx-spark" style={{bottom:'22%',left:'20%',animationDelay:'2s'}} width="12" height="12" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
+        <svg className="sx-spark" style={{bottom:'34%',right:'18%',animationDelay:'1.5s'}} width="14" height="14" viewBox="0 0 24 24"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z" fill="var(--sage)"/></svg>
+
+        {/* bubbles */}
+        <span className="sx-bubble" style={{width:14,height:14,left:'36%',bottom:'6%'}} />
+        <span className="sx-bubble" style={{width:10,height:10,left:'46%',bottom:'3%',animationDelay:'2s'}} />
+        <span className="sx-bubble" style={{width:18,height:18,right:'36%',bottom:'6%',animationDelay:'3.5s'}} />
+
+        {/* original logo image */}
+        <div className="sx-frame">
+          <img src="https://ik.imagekit.io/bm2sipware/SIPWARE.png?updatedAt=1797350578896" alt="SIPWARE" loading="lazy" />
+        </div>
+        <div className="sx-shadow" />
+      </div>
+    </div>
   </div>
  </section>
 
@@ -651,7 +686,7 @@ export default async function Home(){
    <div className="hp-whygrid">
     {[
      {label:'Built for Daily Use', desc:'Durable, everyday sipware crafted to endure.', icon:(<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7v9a4 4 0 0 0 4 4h10a4 4 0 0 0 4-4V7z"/><path d="M1 7h14"/><path d="M1 11h8"/><path d="M9 11h6"/></svg>)},
-     {label:'Gift-Ready Packaging', desc:'Signature boxes ready to make any moment special.', icon:(<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/><path d="M16 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V2"/><polyline points="8 10 12 14 16 10"/></svg>)},
+     {label:'Safe & Secure Packaging', desc:'Carefully boxed to ensure your custom order arrives intact.', icon:(<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/><path d="M16 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V2"/><polyline points="8 10 12 14 16 10"/></svg>)},
      {label:'Microwave Safe Mug', desc:'Heat without worry — crafted for daily convenience.', icon:(<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="18" rx="2"/><line x1="6" y1="6" x2="18" y2="6"/><path d="M16 16v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/></svg>)},
      {label:'Fast Delivery', desc:'Swift, reliable dispatch straight to your doorstep.', icon:(<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="17 9 12 14 7 9"/><path d="M3 18h18a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>)},
      {label:'Leak-Proof Sipper', desc:'Spill-resistant lids designed for on-the-go life.', icon:(<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7h10v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7z"/><path d="M7 7v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7z"/><path d="M9 7h6"/><circle cx="12" cy="12" r="1"/></svg>)},

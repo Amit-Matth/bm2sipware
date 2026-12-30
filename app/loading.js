@@ -72,7 +72,7 @@ export default function Loading() {
       }}
     >
       <style suppressHydrationWarning>{`
-        .hdr, .ftr, header, footer, nav { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+
         main, .page-transition { position: relative !important; z-index: 1000000 !important; }
 
         .ld-bg{position:absolute;inset:0;pointer-events:none}
@@ -164,7 +164,7 @@ export default function Loading() {
         }}
       >
         <style suppressHydrationWarning>{`
-          .hdr, .ftr, header, footer, nav { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+
           main, .page-transition { position: relative !important; z-index: 1000000 !important; }
         `}</style>
       </div>

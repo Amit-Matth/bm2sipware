@@ -483,6 +483,9 @@ export default function Panel() {
   const [saving, setSaving] = useState(false);
   const [convertingCustomProduct, setConvertingCustomProduct] = useState(false);
   const [editingGlobal, setEditingGlobal] = useState(false);
+  const [bulkType, setBulkType] = useState('White Ceramic Mug');
+  const [bulkPrice, setBulkPrice] = useState('');
+  const [updatingTypePrice, setUpdatingTypePrice] = useState(false);
   const [queries, setQueries] = useState([]);
   const [customOrders, setCustomOrders] = useState([]);
   const [ratingReviews, setRatingReviews] = useState([]);
@@ -2530,6 +2533,79 @@ export default function Panel() {
               </div>
             </form>
           )}
+
+          {/* BULK UPDATE ORIGINAL PRICE BY PRODUCT TYPE */}
+          <div style={{ marginTop: 24, background: '#fff', borderRadius: 20, padding: 24, border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.03)' }}>
+            <h3 style={{ margin: '0 0 6px 0', fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>Bulk Update Original Price by Product Type</h3>
+            <p style={{ margin: '0 0 16px 0', fontSize: '0.84rem', color: '#64748b' }}>
+              Change original price for all products under a specific product type. Strike price will automatically update based on global discount (₹{(globalConfig.gen_discount || 0) + (globalConfig.sale_discount || 0)}).
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!bulkPrice || Number(bulkPrice) <= 0) {
+                  notify('Please enter a valid original price', 'error');
+                  return;
+                }
+                setUpdatingTypePrice(true);
+                try {
+                  const res = await api('/api/admin/products/update-type-prices', 'POST', {
+                    product_type: bulkType,
+                    new_original_price: Number(bulkPrice)
+                  });
+                  if (res && res.success) {
+                    notify(`Successfully updated ${res.modifiedCount} products of type '${bulkType}' to ₹${res.new_original_price}`, 'success');
+                    setBulkPrice('');
+                    const updated = await api('/api/admin/products');
+                    if (Array.isArray(updated)) setP(updated);
+                  } else {
+                    notify(res?.error || 'Failed to update prices', 'error');
+                  }
+                } catch (err) {
+                  notify(err.message || 'Error updating prices', 'error');
+                } finally {
+                  setUpdatingTypePrice(false);
+                }
+              }}
+              style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'flex-end' }}
+            >
+              <div style={{ flex: '1 1 220px' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>Select Product Type</label>
+                <select
+                  className="adm-input-modern"
+                  value={bulkType}
+                  onChange={(e) => setBulkType(e.target.value)}
+                >
+                  <option value="White Ceramic Mug">White Ceramic Mug</option>
+                  <option value="Black Ceramic Mug">Black Ceramic Mug</option>
+                  <option value="White Enamel Mug">White Enamel Mug</option>
+                  <option value="Aluminium Sipper Bottle">Aluminium Sipper Bottle</option>
+                  <option value="Steel Bottle">Steel Bottle</option>
+                  <option value="Stainless Steel Bottle">Stainless Steel Bottle</option>
+                </select>
+              </div>
+              <div style={{ flex: '1 1 160px' }}>
+                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: 4 }}>New Original Price (₹)</label>
+                <input
+                  className="adm-input-modern"
+                  type="number"
+                  step="any"
+                  placeholder="e.g. 299"
+                  required
+                  value={bulkPrice}
+                  onChange={(e) => setBulkPrice(e.target.value)}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={updatingTypePrice}
+                className="adm-tab-pill active"
+                style={{ height: 42 }}
+              >
+                {updatingTypePrice ? 'Updating All...' : 'Apply Price to All'}
+              </button>
+            </form>
+          </div>
         </div>
       )}
 

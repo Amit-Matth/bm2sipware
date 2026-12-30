@@ -51,5 +51,25 @@ export async function POST(req) {
   } else {
     await c.insertOne(doc);
   }
+
+  // Automatically recalculate printed prices for all products when global discount changes
+  try {
+    const discountSum = doc.gen_discount + doc.sale_discount;
+    const productsCol = await col('products');
+    await productsCol.updateMany(
+      {},
+      [
+        {
+          $set: {
+            discount_price: discountSum,
+            printed_price: { $add: [{ $ifNull: ["$original_price", 299] }, discountSum] }
+          }
+        }
+      ]
+    );
+  } catch (err) {
+    console.error('Error auto-updating product prices on discount change:', err);
+  }
+
   return NextResponse.json({ ok: true, config: doc });
 }

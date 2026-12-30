@@ -6,24 +6,19 @@
   <component name="ChangeListManager">
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/account/AuthScreen.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/AuthScreen.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/account/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/admin/Panel.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/admin/Panel.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/admin/orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/orders/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/admin/products/bulk/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/products/bulk/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/admin/products/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/products/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/admin/users/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/users/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/custom-orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/custom-orders/route.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/api/admin/global-configs/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/global-configs/route.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/api/orders/create/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/orders/create/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/orders/verify/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/orders/verify/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/queries/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/queries/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/rating-reviews/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/rating-reviews/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/me/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/me/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/send-code/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/send-code/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/users/verify-code/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/users/verify-code/route.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/checkout/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/checkout/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/app/globals.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/loading.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/loading.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/order/[id]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/order/[id]/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/fulfil.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/fulfil.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/shop/loading.js" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/shop/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/shop/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/Header.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/Header.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/ProductCard.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ProductCard.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/lib/mail.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/mail.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -121,7 +116,7 @@
     &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
     &quot;com.google.services.firebase.aqiPopupShown&quot;: &quot;true&quot;,
     &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;redesign/homepage-option-a&quot;,
     &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
     &quot;js.debugger.nextJs.config.created.client&quot;: &quot;true&quot;,
     &quot;js.debugger.nextJs.config.created.server&quot;: &quot;true&quot;,
@@ -184,7 +179,7 @@
       <list>
         <HostState>
           <option name="agentId" value="android-studio-agent-v2" />
-          <option name="conversationId" value="d5d7f7b7-0776-4208-b2a0-24e99b948fd4" />
+          <option name="conversationId" value="8429fe14-3e0c-4c03-935a-6b4f59e2716f" />
           <option name="hostId" value="TOOL_WINDOW" />
         </HostState>
       </list>

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from './CartProvider';
+import SaleBanner from './SaleBanner';
 
 function IconMenu({ size = 22, color = 'currentColor' }) {
   return (
@@ -97,6 +98,30 @@ export default function Header() {
   const { count, itemCount, cartBump } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [minCustomPrice, setMinCustomPrice] = useState(308);
+  const headerRef = useRef(null);
+
+  // Sync actual fixed header height to CSS variable so page content is never clipped
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty('--hdr-h', `${h}px`);
+      }
+    };
+    syncHeight();
+    let ro;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(syncHeight);
+      ro.observe(el);
+    }
+    window.addEventListener('resize', syncHeight);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', syncHeight);
+    };
+  }, []);
 
   // Dynamically fetch starting product price from API
   useEffect(() => {
@@ -117,6 +142,69 @@ export default function Header() {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  const [saleConfig, setSaleConfig] = useState({ sale_title: '', sale_end_time: '' });
+  const [timeLeft, setTimeLeft] = useState(null);
+
+  useEffect(() => {
+    const fetchSale = () => {
+      fetch('/api/globalConfigs', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (!d) return;
+          setSaleConfig({
+            sale_title: d.sale_title || '',
+            sale_end_time: d.sale_end_time || ''
+          });
+        })
+        .catch(() => {});
+    };
+    fetchSale();
+    const interval = setInterval(fetchSale, 30000);
+    window.addEventListener('bm2-sync-refresh', fetchSale);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('bm2-sync-refresh', fetchSale);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!saleConfig.sale_end_time) {
+      setTimeLeft(null);
+      return;
+    }
+    const parseSaleEndMs = (raw) => {
+      if (!raw || typeof raw !== 'string') return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+      const normalized = !hasOffset && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)
+        ? `${trimmed}+05:30`
+        : trimmed;
+      const ms = new Date(normalized).getTime();
+      return Number.isFinite(ms) ? ms : null;
+    };
+    const endMs = parseSaleEndMs(saleConfig.sale_end_time);
+    if (!endMs) return;
+
+    const update = () => {
+      const diff = endMs - Date.now();
+      if (diff <= 0) {
+        setTimeLeft(null);
+        return;
+      }
+      const totalSec = Math.floor(diff / 1000);
+      setTimeLeft({
+        days: Math.floor(totalSec / 86400),
+        hours: Math.floor((totalSec % 86400) / 3600),
+        minutes: Math.floor((totalSec % 3600) / 60),
+        seconds: totalSec % 60
+      });
+    };
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [saleConfig.sale_end_time]);
 
   // Lock body scroll when mobile drawer is open
   useEffect(() => {
@@ -149,6 +237,7 @@ export default function Header() {
   return (
     <>
       <header
+        ref={headerRef}
         className="hdr"
         style={{
           background: 'rgba(246, 246, 243, 0.95)',
@@ -162,7 +251,9 @@ export default function Header() {
           zIndex: 9999
         }}
       >
-        <div className="wrap hdr-in" style={{ height: 68, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+        <SaleBanner saleConfig={saleConfig} timeLeft={timeLeft} />
+
+        <div className="wrap hdr-in" style={{ height: 62, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
 
           {/* Left Side: Mobile Hamburger & Logo */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -298,40 +389,42 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Mobile Backdrop Overlay (Mounted Outside Header) */}
+      {/* Mobile Backdrop Overlay for Mobile Navigation Drawer (Same pattern as Shop filter drawer) */}
       {mobileMenuOpen && (
         <div
           onClick={() => setMobileMenuOpen(false)}
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'rgba(20, 26, 34, 0.45)',
             backdropFilter: 'blur(4px)',
-            zIndex: 9998,
-            animation: 'fadeIn 0.25s ease forwards'
+            WebkitBackdropFilter: 'blur(4px)',
+            zIndex: 10000
           }}
         />
       )}
 
-      {/* Slide-out Mobile Navigation Drawer (Mounted Outside Header) */}
+      {/* Slide-out Mobile Navigation Drawer (Same pattern as Shop filter drawer) */}
       <aside
+        className={`hdr-mob-drawer ${mobileMenuOpen ? 'open' : ''}`}
         style={{
           position: 'fixed',
           top: 0,
-          left: 0,
+          left: mobileMenuOpen ? 0 : '-100%',
           bottom: 0,
-          width: 'min(340px, 88vw)',
+          width: 'min(330px, 88vw)',
+          height: '100dvh',
+          maxHeight: '100dvh',
           background: '#fff',
-          zIndex: 9999,
+          zIndex: 10001,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: '48px 24px 32px 24px',
-          boxShadow: '15px 0 50px rgba(0,0,0,0.3)',
-          transform: mobileMenuOpen ? 'translateX(0)' : 'translateX(-100%)',
-          transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-          visibility: mobileMenuOpen ? 'visible' : 'hidden',
-          overflowY: 'auto'
+          padding: '24px 20px calc(24px + env(safe-area-inset-bottom, 16px))',
+          boxShadow: '16px 0 44px rgba(20, 26, 34, 0.22)',
+          transition: 'left 0.28s cubic-bezier(0.22, 1, 0.36, 1)',
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch'
         }}
       >
         <div>
@@ -386,33 +479,6 @@ export default function Header() {
               );
             })}
           </nav>
-
-          {/* Custom Print Spotlight Banner */}
-          <div style={{ marginTop: 24, background: 'linear-gradient(135deg, var(--blue), #16202B)', color: '#fff', padding: 20, borderRadius: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.88rem', fontWeight: 700, marginBottom: 6 }}>
-              <IconSparkles size={16} color="#fff" /> Personalized Art
-            </div>
-            <p style={{ fontSize: '0.82rem', opacity: 0.9, lineHeight: 1.45, marginBottom: 14 }}>
-              Make your drinkware truly yours! Upload your own photo or choose a custom design to create something special.
-            </p>
-            <Link
-              href="/custom-print"
-              onClick={() => setMobileMenuOpen(false)}
-              style={{
-                display: 'block',
-                textAlign: 'center',
-                background: '#fff',
-                color: 'var(--ink)',
-                padding: '10px 14px',
-                borderRadius: 99,
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                boxShadow: '0 4px 12px rgba(0,0,0,0.12)'
-              }}
-            >
-              Order Custom Drinkware &rarr;
-            </Link>
-          </div>
         </div>
 
         {/* Drawer Bottom Actions */}

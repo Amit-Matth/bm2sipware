@@ -139,8 +139,8 @@ export async function POST(req) {
       discount = Number(qRes.discount || 0);
     }
 
-    const prepaidDiscountValue = mode === 'online' ? Number(gc.prepaid_discount ?? 20) : 0;
-    const codFeeValue = mode === 'cod' ? Number(gc.prepaid_discount ?? 20) : 0;
+    const prepaidDiscountValue = mode === 'online' ? Number(gc.prepaid_discount ?? 50) : 0;
+    const codFeeValue = mode === 'cod' ? Number(gc.cod_fee ?? gc.prepaid_discount ?? 50) : 0;
 
     const enableDelivery = Boolean(gc.enable_delivery_fee);
     const deliveryFeeAmt = Number(gc.delivery_fee_amount || 30);

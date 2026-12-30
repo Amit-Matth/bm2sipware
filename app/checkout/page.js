@@ -8,6 +8,7 @@ import {useCart} from '@/components/CartProvider';
 import {Img} from '@/components/ProductCard';
 import Loading from '@/app/loading';
 import SavingsOfferCard from '@/components/SavingsOfferCard';
+import CheckoutHeader from '@/components/CheckoutHeader';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/pixel';
 import {
   inr,
@@ -1317,6 +1318,21 @@ function CheckoutStyles() {
           padding: 32px 18px 22px;
           border-radius: 26px;
         }
+        .ck-saved-addr-head {
+          font-size: 0.8rem;
+          gap: 4px 10px;
+        }
+        .ck-manage-link {
+          font-size: 0.78rem;
+        }
+        .ck-addr-mode-switch {
+          padding: 3px;
+          gap: 3px;
+        }
+        .ck-mode-tab {
+          padding: 7px 4px;
+          font-size: 0.74rem;
+        }
         .ck-page .ck-title {
           border-radius: 28px;
         }
@@ -1408,7 +1424,8 @@ function CheckoutStyles() {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        flex-wrap: wrap;
+        gap: 6px 10px;
         font-size: 0.84rem;
         font-weight: 700;
         color: var(--ink);
@@ -1419,6 +1436,8 @@ function CheckoutStyles() {
         color: var(--blue);
         font-weight: 700;
         text-decoration: underline;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       .ck-addr-search-box {
@@ -1532,16 +1551,18 @@ function CheckoutStyles() {
       .ck-addr-mode-switch {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 4px;
         background: var(--bg);
         padding: 4px;
         border-radius: 99px;
         border: 1px solid var(--line);
         margin-bottom: 14px;
+        width: 100%;
       }
 
       .ck-mode-tab {
         flex: 1;
+        min-width: 0;
         padding: 8px 10px;
         border-radius: 99px;
         border: 0;
@@ -1553,6 +1574,9 @@ function CheckoutStyles() {
         transition: all 0.2s ease;
         text-align: center;
         white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
 
       .ck-mode-tab.is-active {
@@ -2061,16 +2085,17 @@ export default function Checkout() {
 
   const set = k => e => setF({...f, [k]: e.target.value});
 
-  const prepaidDiscountValue = Number(config.prepaid_discount ?? 20);
+  const prepaidDiscountValue = Number(config.prepaid_discount ?? 50);
+  const codFeeValue = Number(config.cod_fee ?? config.prepaid_discount ?? 50);
   const prepaidDiscount = mode === 'online' ? prepaidDiscountValue : 0;
-  const codFee = mode === 'cod' ? prepaidDiscountValue : 0;
+  const codFee = mode === 'cod' ? codFeeValue : 0;
 
   const discount = 0;
   const deliveryFee = enableDelivery ? deliveryFeeAmt : 0;
   const handlingFee = enableHandling ? handlingFeeAmt : 0;
   const giftFee = 0;
   const total = Math.max(0, Math.round(subtotal - discount - prepaidDiscount + deliveryFee + handlingFee + giftFee + codFee));
-  const originalTotal = originalSubtotal + baseDeliveryFee + handlingFeeUnit;
+  const originalTotal = originalSubtotal + baseDeliveryFee + handlingFeeUnit + (mode === 'cod' ? codFeeValue : 0);
 
   async function place(e) {
     e.preventDefault();
@@ -2414,48 +2439,7 @@ export default function Checkout() {
         <div className="wrap checkout-container ck-wrap">
 
           {/* Page Title Header Card */}
-          <div className="ck-title">
-            {/* decorations */}
-            <span className="ck-rings" aria-hidden="true" />
-            <span className="ck-glow" aria-hidden="true" />
-            <svg className="ck-float ck-mug" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              <path d="M22 34h46v34a16 16 0 0 1-16 16H38a16 16 0 0 1-16-16z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.55)" strokeWidth="3" strokeLinejoin="round"/>
-              <path d="M68 42h8a10 10 0 0 1 0 22h-8" stroke="rgba(255,255,255,.55)" strokeWidth="5" strokeLinecap="round"/>
-              <path d="M34 24c-5-5 5-8 0-13M46 24c-5-5 5-8 0-13M58 24c-5-5 5-8 0-13" stroke="#bff3d4" strokeWidth="3" strokeLinecap="round"/>
-            </svg>
-            <svg className="ck-float ck-bottle" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-              <rect x="40" y="6" width="20" height="12" rx="4" fill="rgba(255,255,255,.35)"/>
-              <path d="M42 18h16l6 12v52a8 8 0 0 1-8 8H44a8 8 0 0 1-8-8V30z" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.55)" strokeWidth="3" strokeLinejoin="round"/>
-              <path d="M36 46h28v22H36z" fill="rgba(191,243,212,.55)"/>
-            </svg>
-
-            {/* left: title */}
-            <div className="ck-left">
-              <h1>Checkout</h1>
-              <p>Fast checkout &bull; Instant dispatch across India</p>
-            </div>
-
-            {/* right: timer widget */}
-            <div className={'ck-timer' + (lowTime ? ' low' : '')}>
-              <div className="ck-clock" aria-hidden="true">
-                <svg className="ck-clock-ring" viewBox="0 0 60 60" fill="none">
-                  <circle cx="30" cy="30" r="26" stroke="rgba(255,255,255,.18)" strokeWidth="4"/>
-                  <circle className="ck-clock-arc" cx="30" cy="30" r="26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="60 104"/>
-                </svg>
-                <svg className="ck-clock-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/>
-                </svg>
-              </div>
-              <div className="ck-tbody">
-                <span className="ck-tlabel">Secure Session Expires in:</span>
-                <div className="ck-digits" role="timer" aria-live="off">
-                  <b key={'m' + tm}>{tm}</b>
-                  <i>:</i>
-                  <b key={'s' + ts}>{ts}</b>
-                </div>
-              </div>
-            </div>
-          </div>
+          <CheckoutHeader tm={tm} ts={ts} lowTime={lowTime} />
 
           {/* 2-column flexible-height layout */}
           <form onSubmit={place} className="ck-grid">
@@ -2799,7 +2783,7 @@ export default function Checkout() {
                           </span>
                         )}
                       </div>
-                      <small>UPI, Cards, Netbanking</small>
+                      <small>UPI, Cards, Netbanking — Save ₹{prepaidDiscountValue} extra on instant payment</small>
                     </span>
                     {mode === 'online' ? (
                       <span className="ck-check-badge">✓</span>
@@ -2818,8 +2802,15 @@ export default function Checkout() {
                     />
                     <span className="ck-ico"><IconCash size={18} color="var(--blue)" /></span>
                     <span className="ck-opt-txt">
-                      <b>Cash on Delivery (COD)</b>
-                      <small>Pay cash upon delivery</small>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <b>Cash on Delivery (COD)</b>
+                        {codFeeValue > 0 && (
+                          <span style={{ fontSize: '0.72rem', fontWeight: 800, background: '#fef3c7', color: '#92400e', padding: '2px 8px', borderRadius: 99 }}>
+                            +₹{codFeeValue} COD Fee
+                          </span>
+                        )}
+                      </div>
+                      <small>Pay cash upon delivery (+₹{codFeeValue} extra COD charge applied)</small>
                     </span>
                     {mode === 'cod' ? (
                       <span className="ck-check-badge">✓</span>
@@ -2842,7 +2833,7 @@ export default function Checkout() {
                   <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>⚡</span>
                   <div>
                     <b style={{ display: 'block', marginBottom: 2, color: '#b45309' }}>Limited-Time Launch Offer:</b>
-                    Delivery fees ({inr(baseDeliveryFee)}) and Handling charges ({inr(HANDLING_FEE_PER_UNIT)}) are <b>100% FREE</b> on all orders (Prepaid &amp; COD) for this launch period only! Regular delivery &amp; handling fees will apply after the launch window.
+                    Delivery fees ({inr(deliveryFeeAmt)}) and Handling charges ({inr(handlingFeeAmt)}) are <b>100% FREE</b> on all orders (Prepaid &amp; COD) for this launch period only! Regular delivery &amp; handling fees will apply after the launch window.
                   </div>
                 </div>
               </div>
@@ -2920,22 +2911,44 @@ export default function Checkout() {
                     <div className="line">
                       <span className="k">Delivery Fee</span>
                       <span className="v">
-                        <>
-                          <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(baseDeliveryFee)}</s>
-                          <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
-                        </>
+                        {enableDelivery ? (
+                          <span style={{fontWeight: 700}}>{inr(deliveryFeeAmt)}</span>
+                        ) : (
+                          <>
+                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(deliveryFeeAmt)}</s>
+                            <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
+                          </>
+                        )}
                       </span>
                     </div>
 
                     <div className="line">
                       <span className="k">Handling Charge</span>
                       <span className="v">
-                        <>
-                          <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(HANDLING_FEE_PER_UNIT)}</s>
-                          <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
-                        </>
+                        {enableHandling ? (
+                          <span style={{fontWeight: 700}}>{inr(handlingFeeAmt)}</span>
+                        ) : (
+                          <>
+                            <s style={{color: 'var(--mute)', marginRight: 6}}>{inr(handlingFeeAmt)}</s>
+                            <span style={{color: '#059669', fontWeight: 700}}>FREE</span>
+                          </>
+                        )}
                       </span>
                     </div>
+
+                    {mode === 'online' && prepaidDiscountValue > 0 && (
+                      <div className="line" style={{ color: '#059669', fontWeight: 600 }}>
+                        <span className="k">Prepaid Payment Discount</span>
+                        <span className="v">-{inr(prepaidDiscountValue)}</span>
+                      </div>
+                    )}
+
+                    {mode === 'cod' && codFeeValue > 0 && (
+                      <div className="line" style={{ color: '#d97706', fontWeight: 600 }}>
+                        <span className="k">COD Convenience Charge</span>
+                        <span className="v">+{inr(codFeeValue)}</span>
+                      </div>
+                    )}
 
 
                     <div className="line tot ck-total">

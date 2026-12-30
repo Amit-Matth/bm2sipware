@@ -904,6 +904,12 @@ export default function Account() {
                                   <span style={{fontWeight: 600}}>−{inr(o.prepaid_discount)}</span>
                                 </div>
                               )}
+                              {(o.payment_mode === 'cod' || Number(o.cod_fee || 0) > 0) && (
+                                <div style={{display: 'flex', justifyContent: 'space-between', color: '#d97706'}}>
+                                  <span>COD Convenience Charge</span>
+                                  <span style={{fontWeight: 600}}>+{inr(o.cod_fee || 50)}</span>
+                                </div>
+                              )}
                               {o.discount > 0 && (
                                 <div style={{display: 'flex', justifyContent: 'space-between', color: '#059669'}}>
                                   <span>Coupon Discount{o.coupon ? ` (${o.coupon})` : ''}</span>
@@ -913,13 +919,23 @@ export default function Account() {
                               <div style={{display: 'flex', justifyContent: 'space-between'}}>
                                 <span>Delivery Fee</span>
                                 <span style={{fontWeight: 600, color: Number(o.delivery_fee || 0) === 0 ? '#059669' : 'var(--ink)'}}>
-                                  {Number(o.delivery_fee || 0) === 0 ? 'FREE' : inr(o.delivery_fee)}
+                                  {Number(o.delivery_fee || 0) === 0 ? (
+                                    <>
+                                      <s style={{ color: 'var(--mute)', marginRight: 6 }}>₹30</s>
+                                      <span style={{ color: '#059669', fontWeight: 700 }}>FREE</span>
+                                    </>
+                                  ) : inr(o.delivery_fee)}
                                 </span>
                               </div>
                               <div style={{display: 'flex', justifyContent: 'space-between'}}>
                                 <span>Handling Charge</span>
                                 <span style={{fontWeight: 600, color: Number(o.handling_fee || 0) === 0 ? '#059669' : 'var(--ink)'}}>
-                                  {Number(o.handling_fee || 0) === 0 ? 'FREE' : inr(o.handling_fee)}
+                                  {Number(o.handling_fee || 0) === 0 ? (
+                                    <>
+                                      <s style={{ color: 'var(--mute)', marginRight: 6 }}>₹20</s>
+                                      <span style={{ color: '#059669', fontWeight: 700 }}>FREE</span>
+                                    </>
+                                  ) : inr(o.handling_fee)}
                                 </span>
                               </div>
                             </>

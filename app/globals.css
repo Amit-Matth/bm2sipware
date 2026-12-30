@@ -1,9 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap');
-:root{--bg:#F6F6F3;--ink:#16202B;--mute:#677280;--line:#DEDFDA;--blue:#243C8F;--sage:#CFDAD0;--r:16px;--page-width:1400px;--page-gutter:48px}
+:root{--bg:#F6F6F3;--ink:#16202B;--mute:#677280;--line:#DEDFDA;--blue:#243C8F;--sage:#CFDAD0;--r:16px;--page-width:1400px;--page-gutter:48px;--hdr-h:94px}
 *{box-sizing:border-box;margin:0}
 html,body{max-width:100%;overflow-x:hidden;background:#F6F6F3;margin:0;padding:0}
-body{font:16px/1.6 'Bricolage Grotesque',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;padding-top:68px}
+body{font:16px/1.6 'Bricolage Grotesque',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent;padding-top:var(--hdr-h,94px)}
 body:has(.ac-page){padding-top:0!important}
+main:has(.hh){padding-top:0!important}
 a{color:inherit;text-decoration:none}img{max-width:100%;height:auto;display:block}h1,h2,h3{line-height:1.15;letter-spacing:-.02em}
 h1{font-family:'Bricolage Grotesque',system-ui,-apple-system,sans-serif;font-size:clamp(2.2rem,6vw,4.6rem);font-weight:800;letter-spacing:-.035em;line-height:1.05}h2{font-size:clamp(1.6rem,4vw,2.3rem);font-weight:600}
 .wrap{max-width:var(--page-width);margin:0 auto;padding-inline:var(--page-gutter)}
@@ -340,7 +341,7 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
   .item{grid-template-columns:64px 1fr;gap:12px}
 }
 @media(max-width:540px){
-  :root{--page-gutter:24px}
+  :root{--page-gutter:24px;--hdr-h:112px}
   .wrap{padding:0 var(--page-gutter)!important;max-width:100vw!important;box-sizing:border-box!important}
   section{padding:48px 0}
   .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
@@ -417,16 +418,7 @@ table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;ove
   .page-transition,.page-transition *{animation:none!important}
 }
 
-/* Hide navbar (header) and footer when loading.js is active */
-body.is-page-loading .hdr,
-body.is-page-loading .ftr,
-body.is-page-loading header,
-body.is-page-loading footer,
-body.is-page-loading nav {
-  display: none !important;
-  opacity: 0 !important;
-  visibility: hidden !important;
-}
+
 
 /* Immediate Shimmer Skeleton Animations for Instant Loading */
 @keyframes shimmerGlobalAnim {
