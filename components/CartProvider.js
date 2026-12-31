@@ -65,6 +65,7 @@ export default function CartProvider({ children }) {
     setMounted(true);
     try {
       const saved = localStorage.getItem('cart');
+      const hasLocalCart = saved !== null;
       const parsed = saved ? JSON.parse(saved) : [];
       if (Array.isArray(parsed) && parsed.length > 0) {
         set(parsed);
@@ -86,12 +87,24 @@ export default function CartProvider({ children }) {
       fetch('/api/users/me')
         .then(res => res.json())
         .then(data => {
-          if (data && data.user && Array.isArray(data.user.cart) && data.user.cart.length > 0) {
-            set(data.user.cart);
-            const serverSel = data.user.cart_selected || data.user.cart.map(itemKey);
-            setSelectedKeys(serverSel);
-            localStorage.setItem('cart', JSON.stringify(data.user.cart));
-            localStorage.setItem('cart_selected', JSON.stringify(serverSel));
+          if (data && data.user) {
+            const serverCart = Array.isArray(data.user.cart) ? data.user.cart : [];
+            // Only adopt server cart if user has no local cart stored on this device (first-time login on new device)
+            if (!hasLocalCart && serverCart.length > 0) {
+              set(serverCart);
+              const serverSel = data.user.cart_selected || serverCart.map(itemKey);
+              setSelectedKeys(serverSel);
+              localStorage.setItem('cart', JSON.stringify(serverCart));
+              localStorage.setItem('cart_selected', JSON.stringify(serverSel));
+            } else if (hasLocalCart && parsed.length === 0 && serverCart.length > 0) {
+              // Local cart was cleared; sync [] to server so stale server cart items don't resurrect
+              fetch('/api/users/me', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cart: [], cart_selected: [] }),
+                keepalive: true
+              }).catch(() => {});
+            }
           }
         })
         .catch(() => {});
@@ -109,15 +122,13 @@ export default function CartProvider({ children }) {
         localStorage.setItem('cart', JSON.stringify(items));
         localStorage.setItem('cart_selected', JSON.stringify(selectedKeys));
 
-        // Debounced sync to user profile if logged in
-        const timer = setTimeout(() => {
-          fetch('/api/users/me', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cart: items, cart_selected: selectedKeys })
-          }).catch(() => {});
-        }, 800);
-        return () => clearTimeout(timer);
+        // Sync immediately to user profile with keepalive: true so browser completes request during page navigation/unload
+        fetch('/api/users/me', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cart: items, cart_selected: selectedKeys }),
+          keepalive: true
+        }).catch(() => {});
       } catch {}
     }
   }, [items, selectedKeys, mounted]);

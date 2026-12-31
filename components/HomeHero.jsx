@@ -48,7 +48,9 @@ export default function HomeHero({ heroProducts = [] }) {
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartX = useRef(null);
+  const touchStartY = useRef(null);
   const touchDeltaX = useRef(0);
+  const touchDeltaY = useRef(0);
 
   const products = Array.isArray(heroProducts) ? heroProducts.filter(Boolean) : [];
   const nonBaseProducts = useMemo(() => products.filter(p => !isBaseProduct(p)), [products]);
@@ -107,8 +109,8 @@ export default function HomeHero({ heroProducts = [] }) {
     };
 
     const getPureBucket = (key) => {
-      const b = shuffle(buckets[key]);
-      if (b.length === 0) return [];
+      const b = buckets[key];
+      if (!b || b.length === 0) return [];
 
       const selected = [];
       const seenDesigns = new Set();
@@ -219,36 +221,41 @@ export default function HomeHero({ heroProducts = [] }) {
   const next = useCallback(() => goTo(active + 1), [active, goTo]);
   const prev = useCallback(() => goTo(active - 1), [active, goTo]);
 
-  // Continuous auto-advance carousel (never gets stuck)
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+  const onTouchStart = (e) => {
+    // If the user tapped on a link, button, or interactive element inside hero, don't hijack swipe
+    if (e.target && e.target.closest && e.target.closest('a, button, input, select, textarea')) {
+      touchStartX.current = null;
+      touchStartY.current = null;
       return;
     }
-    const timer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      setActive((curr) => (curr + 1) % totalSlides);
-    }, SLIDE_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, []);
-
-  const onTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
     touchDeltaX.current = 0;
+    touchDeltaY.current = 0;
     setPaused(true);
   };
 
   const onTouchMove = (e) => {
-    if (touchStartX.current === null) return;
+    if (touchStartX.current === null || touchStartY.current === null) return;
     touchDeltaX.current = e.touches[0].clientX - touchStartX.current;
+    touchDeltaY.current = e.touches[0].clientY - touchStartY.current;
   };
 
   const onTouchEnd = () => {
-    if (touchStartX.current !== null) {
-      if (touchDeltaX.current < -45) next();
-      else if (touchDeltaX.current > 45) prev();
+    if (touchStartX.current !== null && touchStartY.current !== null) {
+      const absX = Math.abs(touchDeltaX.current);
+      const absY = Math.abs(touchDeltaY.current);
+
+      // Only trigger horizontal carousel swipe if horizontal movement > 60px and dominant over vertical scrolling
+      if (absX > 60 && absX > absY * 2) {
+        if (touchDeltaX.current < 0) next();
+        else prev();
+      }
     }
     touchStartX.current = null;
+    touchStartY.current = null;
     touchDeltaX.current = 0;
+    touchDeltaY.current = 0;
     setPaused(false);
   };
 
@@ -775,7 +782,9 @@ export default function HomeHero({ heroProducts = [] }) {
           background: rgba(36, 60, 143, 0.45);
         }
         .hh-bar-btn.is-active .hh-bar-fill {
-          animation: hhProgress ${SLIDE_INTERVAL_MS}ms linear forwards;
+          animation-name: hhProgress;
+          animation-timing-function: linear;
+          animation-fill-mode: forwards;
         }
         .hh.is-paused .hh-bar-btn.is-active .hh-bar-fill {
           animation-play-state: paused;
@@ -945,6 +954,7 @@ export default function HomeHero({ heroProducts = [] }) {
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
         >
           {/* ================= SLIDES 1-4: 4 Niche Collections ================= */}
           {nicheSlidesConfig.map((slide, slideIdx) => {
@@ -1091,25 +1101,33 @@ export default function HomeHero({ heroProducts = [] }) {
               'Relationships',
               'Technology',
               'Custom Print'
-            ].map((label, idx) => (
-              <button
-                key={label}
-                type="button"
-                role="tab"
-                aria-selected={active === idx}
-                aria-label={`Slide ${idx + 1}: ${label}`}
-                title={label}
-                className={`hh-bar-btn ${active === idx ? 'is-active' : idx < active ? 'is-done' : ''}`}
-                onClick={() => goTo(idx)}
-              >
-                <span className="hh-bar-track">
-                  <span
-                    key={active === idx ? `run-${active}` : `idle-${idx}`}
-                    className="hh-bar-fill"
-                  />
-                </span>
-              </button>
-            ))}
+            ].map((label, idx) => {
+              const isActive = active === idx;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Slide ${idx + 1}: ${label}`}
+                  title={label}
+                  className={`hh-bar-btn ${isActive ? 'is-active' : idx < active ? 'is-done' : ''}`}
+                  onClick={() => goTo(idx)}
+                >
+                  <span className="hh-bar-track">
+                    <span
+                      key={isActive ? `active-${active}` : `idle-${idx}`}
+                      className="hh-bar-fill"
+                      style={isActive ? {
+                        animationDuration: `${SLIDE_INTERVAL_MS}ms`,
+                        animationPlayState: paused ? 'paused' : 'running'
+                      } : undefined}
+                      onAnimationEnd={isActive ? next : undefined}
+                    />
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="hh-counter-wrap">

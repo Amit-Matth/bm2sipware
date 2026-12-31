@@ -339,7 +339,17 @@ export default function Account() {
       });
       const data = await res.json();
       if (res.ok) {
-        load();
+        setUser(prevUser => {
+          if (!prevUser) return prevUser;
+          const updatedCustomOrders = (prevUser.customOrders || []).map(item => {
+            if (String(item._id) === String(orderId) || String(item.id) === String(orderId)) {
+              return { ...item, status: newStatus, user_feedback: feedback || item.user_feedback, selected_preview: previewImg || item.selected_preview };
+            }
+            return item;
+          });
+          return { ...prevUser, customOrders: updatedCustomOrders };
+        });
+        await load();
         if (newStatus === 'approved') {
           setModalSuccessMessage("✨ Design Approved Successfully!\n\nOur design & production team will process your approved design and set up your custom item shortly.\n\n📍 Where to find & order your product:\nGo to Account ➔ Custom ➔ Products (under 'Your Private Shop').\n\nOnce your private product is live for checkout, we will also send you an email notification with a direct 'Order Now' button so you can place your order with one click!");
         } else if (newStatus === 'order_placed') {
@@ -376,7 +386,17 @@ export default function Account() {
 
       const data = await res.json();
       if (res.ok) {
-        load();
+        setUser(prevUser => {
+          if (!prevUser) return prevUser;
+          const updatedCustomOrders = (prevUser.customOrders || []).map(item => {
+            if (String(item._id) === String(co._id) || String(item.id) === String(co._id)) {
+              return { ...item, status: 'approved', selected_preview: previewImg };
+            }
+            return item;
+          });
+          return { ...prevUser, customOrders: updatedCustomOrders };
+        });
+        await load();
         setModalSuccessMessage("Your design has been approved! Our design team will set up your private custom product in Your Private Shop shortly.\n\nYou can order it whenever you want, and we will also notify you via email!");
       } else {
         setMsg(data.error || 'Failed to approve design');
@@ -811,28 +831,44 @@ export default function Account() {
                 const statusColor = isPaymentPendingOrFailed ? '#d93838' : o.status === 'delivered' ? '#1e4620' : '#0369a1';
                 return (
                   <div key={o.id || idx} className="box ac-order-box">
-                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
-                      <div>
-                        <div style={{display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4, flexWrap: 'wrap'}}>
-                          <span style={{fontWeight: 800, fontSize: '1.05rem', color: 'var(--ink)'}}>Order #{o.number || 'MUG'}</span>
+                    <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingBottom: 16, borderBottom: '1px solid var(--line)'}}>
+                      <div style={{minWidth: 0, flex: 1}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap'}}>
+                          <span style={{fontWeight: 800, fontSize: '1rem', color: 'var(--ink)', wordBreak: 'break-word'}}>Order #{o.number || 'MUG'}</span>
                           <span style={{
-                            padding: '2px 10px',
+                            padding: '3px 10px',
                             borderRadius: 99,
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
                             background: statusBg,
                             color: statusColor,
-                            textTransform: 'uppercase'
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.03em',
+                            whiteSpace: 'nowrap'
                           }}>
                             {statusLabel}
                           </span>
                         </div>
-                        <span style={{fontSize: '0.85rem', color: 'var(--mute)'}}>Placed on {dateStr} · {o.payment_mode === 'cod' ? 'COD' : 'Prepaid'}</span>
+                        <div style={{fontSize: '0.82rem', color: 'var(--mute)', display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap'}}>
+                          <span>Placed on {dateStr}</span>
+                          <span>·</span>
+                          <span>{o.payment_mode === 'cod' ? 'COD' : 'Prepaid'}</span>
+                        </div>
                       </div>
-                      <div style={{textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center'}}>
-                        <div style={{fontWeight: 900, fontSize: '1.18rem', color: 'var(--blue)'}}>{inr(o.total)}</div>
-                        <span style={{fontSize: '0.76rem', color: isPaid ? '#2e7d32' : '#d93838', fontWeight: 700, background: isPaid ? '#f0fdf4' : '#fef2f2', padding: '2px 8px', borderRadius: 99, marginTop: 3}}>
-                          {o.payment_mode === 'cod' ? 'Pay on Delivery' : o.payment_status}
+                      <div style={{textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', flexShrink: 0}}>
+                        <div style={{fontWeight: 900, fontSize: '1.2rem', color: 'var(--blue)', lineHeight: 1.1}}>{inr(o.total)}</div>
+                        <span style={{
+                          fontSize: '0.72rem',
+                          color: isPaid ? '#15803d' : '#b91c1c',
+                          fontWeight: 700,
+                          background: isPaid ? '#dcfce7' : '#fee2e2',
+                          border: `1px solid ${isPaid ? '#bbf7d0' : '#fecaca'}`,
+                          padding: '2px 8px',
+                          borderRadius: 99,
+                          marginTop: 4,
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {o.payment_mode === 'cod' ? 'Pay on Delivery' : (o.payment_status || 'Paid')}
                         </span>
                       </div>
                     </div>
@@ -1370,69 +1406,71 @@ export default function Account() {
                             </div>
                           )}
 
-                          <div className="ac-custom-status" style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
-                            <div style={{display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap'}}>
-                              {(() => {
-                                const isWaiting = status === 'pending_review' || status === 'changes_requested';
-                                return (
-                                  <>
-                                    <button
-                                      type="button"
-                                      disabled={isWaiting}
-                                      title={isWaiting ? 'Waiting for admin design previews / updates' : ''}
-                                      onClick={() => {
-                                        if (isWaiting) return;
-                                        setApprovalModalOrder(co);
-                                        setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
-                                      }}
-                                      className="btn"
-                                      style={{
-                                        padding: '10px 20px',
-                                        borderRadius: 99,
-                                        fontSize: '0.86rem',
-                                        background: isWaiting ? '#94a3b8' : '#16a34a',
-                                        color: '#fff',
-                                        border: 0,
-                                        fontWeight: 700,
-                                        cursor: isWaiting ? 'not-allowed' : 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        opacity: isWaiting ? 0.65 : 1
-                                      }}
-                                    >
-                                      <IconCheck size={16} color="#fff" /> Approve Design &amp; Place Order
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={isWaiting}
-                                      title={isWaiting ? 'Waiting for admin design previews / updates' : ''}
-                                      onClick={() => {
-                                        if (isWaiting) return;
-                                        setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
-                                      }}
-                                      style={{
-                                        padding: '10px 20px',
-                                        borderRadius: 99,
-                                        fontSize: '0.86rem',
-                                        background: '#f1f5f9',
-                                        color: isWaiting ? '#94a3b8' : '#334155',
-                                        border: '1px solid var(--line)',
-                                        fontWeight: 700,
-                                        cursor: isWaiting ? 'not-allowed' : 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        opacity: isWaiting ? 0.65 : 1
-                                      }}
-                                    >
-                                      <IconRefresh size={16} color={isWaiting ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
-                                    </button>
-                                  </>
-                                );
-                              })()}
+                          {status !== 'approved' && (
+                            <div className="ac-custom-status" style={{marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', gap: 12}}>
+                              <div style={{display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap'}}>
+                                {(() => {
+                                  const isWaiting = status === 'pending_review' || status === 'changes_requested';
+                                  return (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={isWaiting}
+                                        title={isWaiting ? 'Waiting for admin design previews / updates' : ''}
+                                        onClick={() => {
+                                          if (isWaiting) return;
+                                          setApprovalModalOrder(co);
+                                          setSelectedPreviewImg(co.proof_images?.[0] || co.design_img_url || '');
+                                        }}
+                                        className="btn"
+                                        style={{
+                                          padding: '10px 20px',
+                                          borderRadius: 99,
+                                          fontSize: '0.86rem',
+                                          background: isWaiting ? '#94a3b8' : '#16a34a',
+                                          color: '#fff',
+                                          border: 0,
+                                          fontWeight: 700,
+                                          cursor: isWaiting ? 'not-allowed' : 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 8,
+                                          opacity: isWaiting ? 0.65 : 1
+                                        }}
+                                      >
+                                        <IconCheck size={16} color="#fff" /> Approve Design
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isWaiting}
+                                        title={isWaiting ? 'Waiting for admin design previews / updates' : ''}
+                                        onClick={() => {
+                                          if (isWaiting) return;
+                                          setFeedbackInputOpen(prev => ({ ...prev, [co._id]: !isFeedbackOpen }));
+                                        }}
+                                        style={{
+                                          padding: '10px 20px',
+                                          borderRadius: 99,
+                                          fontSize: '0.86rem',
+                                          background: '#f1f5f9',
+                                          color: isWaiting ? '#94a3b8' : '#334155',
+                                          border: '1px solid var(--line)',
+                                          fontWeight: 700,
+                                          cursor: isWaiting ? 'not-allowed' : 'pointer',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 8,
+                                          opacity: isWaiting ? 0.65 : 1
+                                        }}
+                                      >
+                                        <IconRefresh size={16} color={isWaiting ? '#94a3b8' : '#334155'} /> {isFeedbackOpen ? 'Cancel' : 'Request Changes'}
+                                      </button>
+                                    </>
+                                  );
+                                })()}
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </>
                       )}
 
@@ -1532,7 +1570,7 @@ export default function Account() {
                         className="btn"
                         style={{padding: '10px 24px', borderRadius: 99, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8, opacity: isSubmittingStatus ? 0.7 : 1}}
                       >
-                        <span>{isSubmittingStatus ? 'Approving...' : 'Confirm & Approve Design'}</span>
+                        <span>{isSubmittingStatus ? 'Approving...' : 'Approve Design'}</span>
                         <IconCheck size={16} color="#fff" />
                       </button>
                     </div>

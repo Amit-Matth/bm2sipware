@@ -16,36 +16,39 @@ const css = `
 @media (max-width:700px){
   .ckh{flex-direction:column;align-items:stretch;gap:14px;padding:18px 16px;border-radius:18px}
   .ckh h1{margin-bottom:10px}
-  .ckh-steps{font-size:.72rem;gap:6px}
-  .ckh-steps li{gap:6px}
-  .ckh-steps li+li::before{width:10px}
-  .ckh-timer{justify-content:space-between;padding:8px 8px 8px 12px}
-  .ckh-time{font-size:1.2rem}
-}
-@media (max-width:700px){
   .ckh-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:0;font-size:.68rem}
+  .ckh-steps.is-buynow{grid-template-columns:repeat(2,1fr)}
   .ckh-steps li{position:relative;flex-direction:column;gap:5px;text-align:center}
   .ckh-steps li+li::before{position:absolute;top:10px;right:calc(50% + 17px);width:calc(100% - 34px)}
 }
 `;
 
-export default function CheckoutHeader({ tm, ts, lowTime }) {
+export default function CheckoutHeader({ tm, ts, lowTime, isBuyNow = false }) {
   return (
     <div className="ckh">
       <style dangerouslySetInnerHTML={{ __html: css }} />
       <div>
         <h1>Checkout</h1>
-        <ol className="ckh-steps">
-          <li className="done">
-            <span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            </span>
-            Cart
-          </li>
-          <li aria-current="step"><span>2</span>Details &amp; payment</li>
-          <li><span>3</span>Order placed</li>
+        <ol className={`ckh-steps ${isBuyNow ? 'is-buynow' : ''}`}>
+          {isBuyNow ? (
+            <>
+              <li aria-current="step"><span>1</span>Details &amp; Payment</li>
+              <li><span>2</span>Order Placed</li>
+            </>
+          ) : (
+            <>
+              <li className="done">
+                <span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+                Cart
+              </li>
+              <li aria-current="step"><span>2</span>Details &amp; Payment</li>
+              <li><span>3</span>Order Placed</li>
+            </>
+          )}
         </ol>
       </div>
       <div className={'ckh-timer' + (lowTime ? ' low' : '')}>

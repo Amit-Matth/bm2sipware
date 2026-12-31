@@ -3,7 +3,7 @@ import { isAdmin } from '@/lib/admin';
 import { col, list, one, now } from '@/lib/db';
 import { fulfil } from '@/lib/fulfil';
 import { getQikinkOrderStatus } from '@/lib/qikink';
-import { sendMail, deliveryMail, refundMail, processingMail, orderStatusUpdateMail } from '@/lib/mail';
+import { sendMail, deliveryMail, refundMail, orderStatusUpdateMail } from '@/lib/mail';
 
 export async function GET() {
   if (!isAdmin()) return NextResponse.json({}, { status: 401 });

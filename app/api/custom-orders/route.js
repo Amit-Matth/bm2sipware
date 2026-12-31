@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { col, now } from '@/lib/db';
 import { isAdmin } from '@/lib/admin';
 import { getAuthUser } from '@/lib/auth';
-import { sendMail, customPrintMail, proofsReadyMail, processingMail, changesRequestedMail, privateProductReadyMail, sendAdminAlert } from '@/lib/mail';
+import { sendMail, customPrintMail, proofsReadyMail, changesRequestedMail, privateProductReadyMail, sendAdminAlert } from '@/lib/mail';
 import { ObjectId } from 'mongodb';
 
 export async function GET(req) {

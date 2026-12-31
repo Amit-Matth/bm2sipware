@@ -1858,6 +1858,7 @@ export default function Checkout() {
   }, [f, accountUser]);
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
     setTimeLeft(900);
 
     // Approach 2: Track checkout visit once per session
@@ -2034,6 +2035,16 @@ export default function Checkout() {
   }, []);
 
   const checkoutItems = isBuyNowMode && (buyNowItem || buyNowProduct) ? [buyNowItem || buyNowProduct] : selectedItems;
+
+  useEffect(() => {
+    if (mounted && !checkoutItems.length && !redirecting && !busy) {
+      try {
+        window.location.replace('/shop');
+      } catch {
+        r.replace('/shop');
+      }
+    }
+  }, [mounted, checkoutItems.length, redirecting, busy, r]);
   const count = checkoutItems.reduce((a, i) => a + i.qty, 0);
   const rawSubtotal = checkoutItems.reduce((a, i) => a + i.qty * i.price, 0);
 
@@ -2135,6 +2146,25 @@ export default function Checkout() {
       setBusy(true);
       await executeOrderPlacement();
       return;
+    }
+
+    // Check if entered email already exists / is verified in database
+    setBusy(true);
+    try {
+      const checkRes = await fetch('/api/users/check-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: f.email.trim() })
+      });
+      const checkData = await checkRes.json();
+      if (checkData?.exists) {
+        await executeOrderPlacement();
+        return;
+      }
+    } catch (err) {
+      console.error('Email check failed:', err);
+    } finally {
+      setBusy(false);
     }
 
     setCodeSent(false);
@@ -2278,7 +2308,13 @@ export default function Checkout() {
         try {
           sessionStorage.removeItem('checkout_session_time');
         } catch {}
-        r.push(`/order/${j.id}${j.token ? `?token=${encodeURIComponent(j.token)}` : ''}`);
+
+        const targetOrderUrl = `/order/${j.id}${j.token ? `?token=${encodeURIComponent(j.token)}` : ''}`;
+        try {
+          window.location.replace(targetOrderUrl);
+        } catch {
+          r.replace(targetOrderUrl);
+        }
       };
 
       if (mode === 'cod') return done();
@@ -2439,7 +2475,7 @@ export default function Checkout() {
         <div className="wrap checkout-container ck-wrap">
 
           {/* Page Title Header Card */}
-          <CheckoutHeader tm={tm} ts={ts} lowTime={lowTime} />
+          <CheckoutHeader tm={tm} ts={ts} lowTime={lowTime} isBuyNow={isBuyNowMode} />
 
           {/* 2-column flexible-height layout */}
           <form onSubmit={place} className="ck-grid">

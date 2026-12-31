@@ -154,6 +154,15 @@ export default function CustomPrint() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [added, setAdded] = useState(false);
+  const successRef = useRef(null);
+
+  useEffect(() => {
+    if (added && successRef.current) {
+      setTimeout(() => {
+        successRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
+  }, [added]);
 
   // Client-side initialization on mount to prevent SSR hydration mismatch
   useEffect(() => {
@@ -602,7 +611,7 @@ export default function CustomPrint() {
               )}
 
               {added ? (
-                <div className="cs-success-card">
+                <div className="cs-success-card" ref={successRef}>
                   <h3>✓ Request submitted successfully!</h3>
                   <p>We’ve received your custom print request. You can track your requests anytime in your Account under the Custom Orders tab.</p>
                   <Link href="/account?tab=custom-orders" className="btn" style={{padding: '12px 28px', borderRadius: 99, fontWeight: 700, display: 'inline-block', textDecoration: 'none'}}>

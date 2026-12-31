@@ -154,8 +154,6 @@ export default function Buy({p, initialConfig}) {
 
   const animateProductToCart = () => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    // Bring the sticky header into view first so the image has a visible destination.
-    if (window.scrollY > 12) window.scrollTo({ top: 0, behavior: 'smooth' });
 
     window.setTimeout(() => {
       const source = document.querySelector('.pg-stage .pg-img');
@@ -196,13 +194,11 @@ export default function Buy({p, initialConfig}) {
         [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }],
         { duration: 650, delay: duration - 120, easing: 'cubic-bezier(.2,.8,.2,1)' }
       );
-    }, window.scrollY > 12 ? 650 : 100);
+    }, 50);
   };
 
   const animateProductFromCart = () => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    // Bring the sticky header into view first so the cart icon has a visible origin.
-    if (window.scrollY > 12) window.scrollTo({ top: 0, behavior: 'smooth' });
 
     window.setTimeout(() => {
       const source = document.querySelector('.cartlink');
