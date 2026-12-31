@@ -201,7 +201,6 @@ export default function ProductCard({ p, priority = false }) {
       <div className="pc-body">
         <div className="pc-meta-top">
           {p.niche && <span className="pc-kicker">{p.niche}</span>}
-          {productTypeLabel && <span className="pc-type">{productTypeLabel}</span>}
         </div>
 
         <Link href={href} className="pc-title">

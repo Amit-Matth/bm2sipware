@@ -624,7 +624,7 @@ export default function Account() {
   const customProductsList = (user?.customProducts || []).filter(p =>
     !p.custom_order_id && !customOrdersList.some(co => co.linked_product_id === p._id || co._id === p.custom_order_id)
   );
-  const totalCustomCount = customOrdersList.length + customProductsList.length;
+  const totalCustomCount = (user?.customProducts || []).length;
 
   if (loading) {
     return <Loading />;

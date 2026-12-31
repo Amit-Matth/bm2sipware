@@ -20,9 +20,9 @@ export default function MyShop({ products, onBuy }) {
   }
 
   return (
-    <div style={{marginBottom: 28}}>
-      <h3 style={{margin: '0 0 14px', fontSize: '1.15rem', fontWeight: 800}}>🛍️ Your Private Shop</h3>
-      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16}}>
+    <div style={{marginBottom: 32}}>
+      <h3 style={{margin: '0 0 16px', fontSize: '1.2rem', fontWeight: 800}}>🛍️ Your Private Shop</h3>
+      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 20, alignItems: 'stretch'}}>
         {products.map((p) => {
           const originalPrice = Number(p.original_price || p.price || p.printed_price || 0);
           const printedPrice = originalPrice + discountSum;
@@ -32,12 +32,12 @@ export default function MyShop({ products, onBuy }) {
           const img = p.cover_img || p.design_img;
           const name = p.title || p.name || 'Custom Product';
           return (
-            <div key={p._id} className="ac-card-hover" style={{background: '#fff', border: '1px solid var(--line)', borderRadius: 20, overflow: 'hidden', display: 'flex', flexDirection: 'column'}}>
-              {img && <img src={img} alt={name} style={{width: '100%', aspectRatio: '1', objectFit: 'cover', background: '#eee'}} />}
-              <div style={{padding: 16, display: 'grid', gap: 10}}>
-                <b>{name}</b>
-                <div style={{display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap'}}>
-                  <span style={{color: 'var(--blue)', fontSize: '1.15rem', fontWeight: 800}}>{inr(originalPrice)}</span>
+            <div key={p._id} className="ac-card-hover" style={{background: '#fff', border: '1px solid var(--line)', borderRadius: 20, overflow: 'hidden', display: 'flex', flexDirection: 'column', height: '100%'}}>
+              {img && <img src={img} alt={name} style={{width: '100%', aspectRatio: '1', objectFit: 'cover', background: '#F6F6F3'}} />}
+              <div style={{padding: 20, display: 'flex', flexDirection: 'column', flex: 1, gap: 14}}>
+                <b style={{fontSize: '0.98rem', fontWeight: 700, lineHeight: 1.35, color: 'var(--ink)'}}>{name}</b>
+                <div style={{display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginTop: 'auto'}}>
+                  <span style={{color: 'var(--blue)', fontSize: '1.18rem', fontWeight: 800}}>{inr(originalPrice)}</span>
                   {hasDiscount && (
                     <s style={{color: 'var(--mute)', fontSize: '0.88rem'}}>{inr(printedPrice)}</s>
                   )}
@@ -47,7 +47,7 @@ export default function MyShop({ products, onBuy }) {
                       color: '#fff',
                       fontSize: '0.7rem',
                       fontWeight: 700,
-                      padding: '2px 8px',
+                      padding: '3px 9px',
                       borderRadius: 99,
                       lineHeight: 1
                     }}>
@@ -55,7 +55,7 @@ export default function MyShop({ products, onBuy }) {
                     </span>
                   )}
                 </div>
-                <button type="button" className="btn" disabled={!originalPrice} onClick={() => onBuy(p, originalPrice)}>Buy Now</button>
+                <button type="button" className="btn" style={{width: '100%', marginTop: 'auto'}} disabled={!originalPrice} onClick={() => onBuy(p, originalPrice)}>Buy Now</button>
               </div>
             </div>
           );

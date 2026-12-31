@@ -8,8 +8,6 @@ const css = `
   background:radial-gradient(120% 90% at 30% 10%,#eceef2 0%,#cfd3da 60%,#b9bec8 100%);
   box-shadow:0 30px 60px -30px rgba(40,50,90,.45),inset 0 0 0 1px rgba(255,255,255,.6);
   perspective:1000px;touch-action:pan-y;user-select:none;cursor:pointer}
-.pg-stage.z-active{cursor:zoom-out}
-.pg-stage.z-mode{cursor:crosshair}
 .pg-glow{position:absolute;inset:auto 10% 8% 10%;height:30%;border-radius:50%;
   background:radial-gradient(closest-side,rgba(106,92,255,.35),transparent);filter:blur(24px);pointer-events:none;
   animation:pgGlow 5s ease-in-out infinite}
@@ -31,18 +29,6 @@ const css = `
 
 .pg-count{position:absolute;top:16px;left:16px;z-index:3;font-size:.75rem;font-weight:800;letter-spacing:.08em;
   padding:6px 12px;border-radius:999px;background:rgba(18,22,40,.75);border:1px solid rgba(255,255,255,.3);color:#fff;backdrop-filter:blur(8px)}
-
-/* Ultra-Cool Glassmorphic Zoom Toggle Button */
-.pg-zoom-btn{position:absolute;right:16px;bottom:16px;z-index:3;display:flex;align-items:center;gap:10px;
-  padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);cursor:pointer;font-weight:800;font-size:.82rem;
-  color:#fff;background:rgba(18,22,40,.68);backdrop-filter:blur(12px) saturate(160%);
-  transition:all .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 8px 24px rgba(0,0,0,.28);user-select:none}
-.pg-zoom-btn:hover{transform:translateY(-2px) scale(1.03);background:rgba(18,22,40,.88);border-color:rgba(255,255,255,.8);box-shadow:0 12px 30px rgba(0,0,0,.38)}
-.pg-zoom-btn.active{background:linear-gradient(135deg,#3b82f6 0%,#6366f1 50%,#8b5cf6 100%);border-color:rgba(255,255,255,.9);box-shadow:0 12px 28px rgba(99,102,241,.55)}
-.pg-zoom-switch{width:28px;height:16px;border-radius:99px;background:rgba(255,255,255,.2);position:relative;transition:background .25s ease;display:inline-block;flex-shrink:0}
-.pg-zoom-switch::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 2px 4px rgba(0,0,0,.2)}
-.pg-zoom-btn.active .pg-zoom-switch{background:rgba(255,255,255,.4)}
-.pg-zoom-btn.active .pg-zoom-switch::after{transform:translateX(12px);background:#fff}
 
 .pg-thumbs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
 .pg-thumbs::-webkit-scrollbar{display:none}
@@ -90,11 +76,8 @@ export default function ProductGallery({images = [], alt = ''}) {
   const list = images.filter(Boolean);
   const n = list.length;
   const [i, setI] = useState(0);
-  const [zoomMode, setZoomMode] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [o, setO] = useState({x: 50, y: 50, rx: 0, ry: 0});
   const touch = useRef(null);
   const modalTouch = useRef(null);
 
@@ -105,37 +88,13 @@ export default function ProductGallery({images = [], alt = ''}) {
   if (!n) return null;
 
   const go = d => {
-    setZoomed(false);
     setI(v => (v + d + n) % n);
   };
 
-  function move(e) {
-    if (!zoomMode && !zoomed) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width;
-    const py = (e.clientY - r.top) / r.height;
-    setO({x: px * 100, y: py * 100, rx: (0.5 - py) * 8, ry: (px - 0.5) * 8});
-  }
-
-  const toggleZoomMode = (e) => {
-    e.stopPropagation();
-    if (zoomMode) {
-      setZoomMode(false);
-      setZoomed(false);
-    } else {
-      setZoomMode(true);
-    }
-  };
-
   const handleStageClick = () => {
-    if (zoomMode) {
-      setZoomed(z => !z);
-    } else {
-      setShowModal(true);
-    }
+    setShowModal(true);
   };
 
-  // Close modal or navigate with keyboard & lock body scroll
   useEffect(() => {
     if (!showModal) return;
     const origOverflow = document.body.style.overflow;
@@ -152,10 +111,6 @@ export default function ProductGallery({images = [], alt = ''}) {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [showModal, n]);
-
-  const imgStyle = zoomed
-    ? {transform: 'scale(2.2)', transformOrigin: `${o.x}% ${o.y}%`}
-    : {transform: `rotateX(${o.rx}deg) rotateY(${o.ry}deg) scale(1.02)`};
 
   const modalJSX = showModal ? (
     <div
@@ -210,9 +165,7 @@ export default function ProductGallery({images = [], alt = ''}) {
     <div className="pg">
       <style dangerouslySetInnerHTML={{__html: css}}/>
       <div
-        className={`pg-stage ${zoomed ? 'z-active' : zoomMode ? 'z-mode' : 'f'}`}
-        onMouseMove={move}
-        onMouseLeave={() => setO({x: 50, y: 50, rx: 0, ry: 0})}
+        className="pg-stage f"
         onClick={handleStageClick}
         onTouchStart={e => (touch.current = e.touches[0].clientX)}
         onTouchEnd={e => {
@@ -223,7 +176,7 @@ export default function ProductGallery({images = [], alt = ''}) {
         }}
       >
         <div className="pg-glow"/>
-        <img key={i} className="pg-img" src={list[i]} alt={alt} draggable={false} style={imgStyle}/>
+        <img key={i} className="pg-img" src={list[i]} alt={alt} draggable={false}/>
         <div className="pg-ring"/>
         {n > 1 && <span className="pg-count">{i + 1} / {n}</span>}
         {n > 1 && (
@@ -232,34 +185,18 @@ export default function ProductGallery({images = [], alt = ''}) {
             <button type="button" className="pg-arrow r" aria-label="Next" onClick={e => { e.stopPropagation(); go(1); }}>›</button>
           </>
         )}
-        <button
-          type="button"
-          className={`pg-zoom-btn ${zoomMode ? 'active' : ''}`}
-          onClick={toggleZoomMode}
-          title={zoomMode ? 'Disable Zoom Mode' : 'Enable Zoom Mode'}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            {zoomMode ? <line x1="11" y1="8" x2="11" y2="14"/> : null}
-            {zoomMode ? <line x1="8" y1="11" x2="14" y2="11"/> : null}
-          </svg>
-          <span>{zoomMode ? 'Zoom: ON' : 'Zoom: OFF'}</span>
-          <span className="pg-zoom-switch"/>
-        </button>
       </div>
 
       {n > 1 && (
         <div className="pg-thumbs">
           {list.map((src, k) => (
-            <button type="button" key={k} className={`pg-th ${k === i ? 'on' : ''}`} onClick={() => { setZoomed(false); setI(k); }}>
+            <button type="button" key={k} className={`pg-th ${k === i ? 'on' : ''}`} onClick={() => setI(k)}>
               <img src={src} alt=""/>
             </button>
           ))}
         </div>
       )}
 
-      {/* Render Lightbox Modal via Portal directly into document.body */}
       {mounted && modalJSX ? createPortal(modalJSX, document.body) : null}
     </div>
   );

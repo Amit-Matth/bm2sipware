@@ -312,7 +312,7 @@ const interleaveByNiche = (arr, activeNiches = [], isSorted = false, seed = 0.5)
 export default function Shop() {
   const { config } = useCart();
   const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
-  const [sessionSeed] = useState(() => Math.random());
+  const [sessionSeed, setSessionSeed] = useState(0.5);
   const [all, setAll] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedNiches, setSelectedNiches] = useState([]);
@@ -332,17 +332,17 @@ export default function Shop() {
   });
   const [shareTag, setShareTag] = useState('');
   const [saleEndTime, setSaleEndTime] = useState(null);
-  const [saleTitle, setSaleTitle] = useState(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('shopSaleTitle');
-        if (saved) return formatSaleTitle(saved);
-      } catch {}
-    }
-    return '!! Christmas Sale !!';
-  });
+  const [saleTitle, setSaleTitle] = useState('!! Christmas Sale !!');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
+
+  useEffect(() => {
+    setSessionSeed(Math.random());
+    try {
+      const savedTitle = localStorage.getItem('shopSaleTitle');
+      if (savedTitle) setSaleTitle(formatSaleTitle(savedTitle));
+    } catch {}
+  }, []);
 
   useEffect(() => {
     try {
@@ -2034,6 +2034,29 @@ export default function Shop() {
           .sh-page * {
             animation: none !important;
             transition: none !important;
+          }
+        }
+
+        @media (min-width: 900px) {
+          .sh-head-top .sh-head-left {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px 24px;
+            width: 100%;
+            margin-bottom: 20px;
+          }
+
+          .sh-head-left .sh-title {
+            margin: 0;
+            line-height: 1;
+          }
+
+          .sh-head-left .sh-trust-row {
+            margin: 0;
+            justify-content: flex-end;
           }
         }
       ` }} />

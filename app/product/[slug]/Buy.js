@@ -2,63 +2,96 @@
 
 import {useState, useEffect} from 'react';
 import {useRouter} from 'next/navigation';
-import Link from 'next/link';
 import {inr} from '@/lib/format';
 import {useCart} from '@/components/CartProvider';
 import ProductGallery from './ProductGallery';
 import AddToCartButton from './AddToCartButton';
 import ProductHighlights from './ProductHighlights';
 import RateProductModal from './RateProductModal';
-import SavingsOfferCard from '@/components/SavingsOfferCard';
-import Loading from '@/app/loading';
+import DeliveryRoad from './DeliveryRoad';
+
+const mug = (finish, material, extra) => ({Capacity: '11 Oz', Finish: finish, Material: material, Highlights: extra});
+const steel = {Capacity: '750 ml (21 Oz)', Finish: 'Engraved', Material: 'Stainless Steel', Highlights: 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel'};
 
 const PRODUCT_SPECS_MAP = {
-  'White Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully White, OEKO-TEX Certified, Premium Quality' },
-  'Black Ceramic Mug': { 'Capacity': '11 Oz', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Ceramic Mug', 'Highlights': 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality' },
-  'White Enamel Mug': { 'Capacity': '11 Oz', 'Finish': 'Silver Rim', 'Print': 'Fade Proof Print', 'Material': 'Stainless Steel (Enamel Coated)', 'Highlights': 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print' },
-  'Aluminium Sipper Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Glossy Finish', 'Print': 'Fade Proof Print', 'Material': 'Aluminum Bottle', 'Highlights': 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly' },
-  'Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' },
-  'Stainless Steel Bottle': { 'Capacity': '750 ml (21 Oz)', 'Finish': 'Engraved', 'Print': 'Engraved', 'Material': 'Stainless Steel', 'Highlights': 'Stainless Steel, Engraved, Leak Proof, BPA Free, Eco Friendly, 304 Grade Steel' }
+  'White Ceramic Mug': mug('Glossy Finish', 'Ceramic Mug', 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully White, OEKO-TEX Certified, Premium Quality'),
+  'Black Ceramic Mug': mug('Glossy Finish', 'Ceramic Mug', 'Glossy Finish, Fade Proof Print, Ceramic Mug, Fully Black, OEKO-TEX Certified, Premium Quality'),
+  'White Enamel Mug': mug('Silver Rim', 'Stainless Steel (Enamel Coated)', 'Silver Rim, Enamel Coated, Stainless Steel, Dishwasher Safe, OEKO-TEX Certified, Fade Proof Print'),
+  'Aluminium Sipper Bottle': {Capacity: '750 ml (21 Oz)', Finish: 'Glossy Finish', Material: 'Aluminum Bottle', Highlights: 'Glossy Finish, Fade Proof Print, Aluminum Bottle, Clip Cap, OEKO-TEX Certified, Eco-Friendly'},
+  'Steel Bottle': steel,
+  'Stainless Steel Bottle': steel
 };
 
+const PLAIN_SLUGS = ['black-ceramic-mug', 'white-ceramic-mug', 'white-enamel-mug', 'aluminium-sipper-bottle', 'stainless-steel-water-bottle'];
+
+const toConfig = d => ({
+  gen_discount: Number(d?.gen_discount ?? 0),
+  sale_discount: Number(d?.sale_discount ?? 0),
+  bulk_discount: Number(d?.bulk_discount ?? 10),
+  sale_title: d?.sale_title || '',
+  sale_end_time: d?.sale_end_time || ''
+});
+
+// Flies a copy of the product photo between the gallery and the cart icon
+function flyImage(toCart) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  window.setTimeout(() => {
+    const img = document.querySelector('.pg-stage .pg-img');
+    const cart = document.querySelector('.cartlink');
+    if (!img || !cart) return;
+
+    const i = img.getBoundingClientRect();
+    const c = cart.getBoundingClientRect();
+    const big = Math.min(230, Math.max(150, i.width * 0.42));
+    const at = (rect, size) => ({
+      left: `${rect.left + rect.width / 2 - size / 2}px`,
+      top: `${rect.top + rect.height / 2 - size / 2}px`,
+      width: `${size}px`,
+      height: `${size}px`
+    });
+    const large = at(i, big);
+    const small = at(c, 38);
+    const flyer = img.cloneNode();
+    Object.assign(flyer.style, {
+      position: 'fixed', objectFit: 'cover', borderRadius: '18px', zIndex: '10000',
+      pointerEvents: 'none', boxShadow: '0 24px 60px rgba(15,23,42,.3)'
+    }, toCart ? large : small);
+    document.body.appendChild(flyer);
+
+    const frames = [{...large, opacity: 1}, {...small, opacity: 0.2}];
+    if (!toCart) frames.reverse();
+    flyer.animate(frames, {duration: 1200, easing: 'cubic-bezier(.3,.05,.2,1)', fill: 'forwards'})
+      .onfinish = () => flyer.remove();
+    cart.animate(
+      [{transform: 'scale(1)'}, {transform: 'scale(1.25)'}, {transform: 'scale(1)'}],
+      {duration: 500, delay: toCart ? 1100 : 0}
+    );
+  }, !toCart && window.scrollY > 12 ? 650 : 50);
+}
+
+const Icon = ({children, fill = 'none'}) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+const STAR = <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />;
+
 export default function Buy({p, initialConfig}) {
-  if (!p) return null;
   const [q, setQ] = useState(1);
   const [showRate, setShowRate] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
-  const [buyingNow, setBuyingNow] = useState(false);
-  const [checkingRateAuth, setCheckingRateAuth] = useState(false);
-  const [navigatingPlain, setNavigatingPlain] = useState(false);
-  const [checkingCustomizeAuth, setCheckingCustomizeAuth] = useState(false);
-  const [config, setConfig] = useState(initialConfig || {
-    gen_discount: 0,
-    sale_discount: 0,
-    bulk_discount: 10,
-    sale_title: '',
-    sale_end_time: ''
-  });
+  const [checkingRate, setCheckingRate] = useState(false);
+  const [findingPlain, setFindingPlain] = useState(false);
+  const [config, setConfig] = useState(initialConfig || toConfig());
+  const {add, buyNow, items = [], setQty, remove} = useCart();
+  const r = useRouter();
 
   useEffect(() => {
     const fetchConfig = () => {
-      fetch('/api/globalConfigs', { cache: 'no-store' })
+      fetch('/api/globalConfigs', {cache: 'no-store'})
         .then(res => res.json())
-        .then(d => {
-          if (d) {
-            setConfig({
-              gen_discount: d.gen_discount !== undefined ? Number(d.gen_discount) : 0,
-              sale_discount: d.sale_discount !== undefined ? Number(d.sale_discount) : 0,
-              bulk_discount: d.bulk_discount !== undefined ? Number(d.bulk_discount) : 10,
-              sale_title: d.sale_title || '',
-              sale_end_time: d.sale_end_time || ''
-            });
-          }
-        })
+        .then(d => d && setConfig(toConfig(d)))
         .catch(() => {});
     };
-
-    if (!initialConfig?.sale_title) {
-      fetchConfig();
-    }
+    if (!initialConfig?.sale_title) fetchConfig();
     const interval = setInterval(fetchConfig, 8000);
     window.addEventListener('bm2-sync-refresh', fetchConfig);
     return () => {
@@ -67,586 +100,374 @@ export default function Buy({p, initialConfig}) {
     };
   }, [initialConfig]);
 
+  if (!p) return null;
+
   const name = p.name || p.title || 'Mug';
+  const displayName = p.title || p.name || 'Mug';
   const basePrice = p.original_price || p.price || 499;
-  const sizes = p.sizes || [
-    {name: '11 OZ (325 ml)', price: basePrice},
-    {name: '25 OZ (750 ml)', price: basePrice + 400}
-  ];
-  const [selSize, setSelSize] = useState(sizes[0]);
+  const size = p.sizes?.[0] || {name: '11 OZ (325 ml)', price: basePrice};
 
-  const {add, buyNow, items = [], setQty, remove} = useCart();
-  const r = useRouter();
+  const price = size.price || basePrice;
+  const discount = Number(config.gen_discount || 0) + Number(config.sale_discount || 0);
+  const printedPrice = price + discount;
+  const hasDiscount = discount > 0;
+  const discountPct = hasDiscount ? Math.round((discount / printedPrice) * 100) : 0;
+  const images = [p.cover_img, p.design_img, p.dimensions_img, ...(p.other_pics || [])].filter(Boolean);
 
-  const handleCustomizeClick = () => {
-    const targetUrl = `/custom-print?type=${encodeURIComponent(p.product_type || p.name || p.title || '')}`;
-    r.push(targetUrl);
-  };
+  const cartKey = `${p.slug || p._id || p.id}-${size.name}`;
+  const cartName = `${displayName} (${size.name})`;
+  const inCart = items.some(i => i.cartKey === cartKey || i.name === cartName);
+  const cartItem = {...p, name: cartName, cartKey, price: size.price};
 
-  const handleOrderPlainClick = async () => {
-    setNavigatingPlain(true);
+  const isPlain =
+    p.is_base === true ||
+    [p.niche, p.category].some(v => /base|plain/i.test(v || '')) ||
+    p.slug?.includes('plain') || PLAIN_SLUGS.includes(p.slug);
+
+  const specs = p.specs && (p.specs.Capacity || p.specs.Finish || p.specs.Highlights || p.specs.Features)
+    ? p.specs
+    : PRODUCT_SPECS_MAP[p.product_type] || PRODUCT_SPECS_MAP[p.name] || steel;
+  const specEntries = Object.entries(specs).filter(([k]) => !['Highlights', 'Features', 'Print'].includes(k));
+  const highlights = (specs.Highlights || specs.Features || 'Full White, OEKO-TEX Certified, Box Packing, No Minimums')
+    .split(',').map(s => s.trim()).filter(s => s && s.toLowerCase() !== 'durable');
+
+  const customUrl = `/custom-print?type=${encodeURIComponent(p.product_type || p.name || p.title || '')}`;
+
+  const orderPlain = async () => {
+    setFindingPlain(true);
     try {
-      const res = await fetch('/api/products');
-      const allProds = await res.json();
-      if (Array.isArray(allProds) && allProds.length > 0) {
-        const pType = (p.product_type || p.name || '').toLowerCase();
-        const baseProduct = allProds.find(item => {
-          const itemType = (item.product_type || item.name || '').toLowerCase();
-          const itemNiche = (item.niche || item.category || '').toLowerCase();
-          const itemSlug = (item.slug || '').toLowerCase();
-          const itemName = (item.name || item.title || '').toLowerCase();
-
-          const matchesType = itemType === pType ||
-            (pType.includes('black') && itemType.includes('black')) ||
-            (pType.includes('enamel') && itemType.includes('enamel')) ||
-            (pType.includes('sipper') && itemType.includes('sipper')) ||
-            (pType.includes('steel') && itemType.includes('steel')) ||
-            (pType.includes('white') && itemType.includes('white') && !itemType.includes('enamel'));
-
-          if (!matchesType) return false;
-
-          return itemNiche.includes('base') || itemNiche.includes('plain') ||
-            itemSlug.includes('plain') || itemSlug.includes('base') ||
-            itemName.includes('plain') || itemName.includes('blank') ||
-            item.is_base === true;
-        });
-
-        if (baseProduct && baseProduct.slug && baseProduct.slug !== p.slug) {
-          r.push(`/product/${baseProduct.slug}`);
-          return;
-        }
+      const all = await (await fetch('/api/products')).json();
+      const type = (p.product_type || p.name || '').toLowerCase();
+      const base = Array.isArray(all) && all.find(item => {
+        const t = (item.product_type || item.name || '').toLowerCase();
+        const sameType = t === type ||
+          ['black', 'enamel', 'sipper', 'steel'].some(w => type.includes(w) && t.includes(w)) ||
+          (type.includes('white') && t.includes('white') && !t.includes('enamel'));
+        return sameType && (
+          item.is_base === true ||
+          /base|plain/i.test(`${item.niche || item.category || ''} ${item.slug || ''}`) ||
+          /plain|blank/i.test(item.name || item.title || '')
+        );
+      });
+      if (base?.slug && base.slug !== p.slug) {
+        r.push(`/product/${base.slug}`);
+        return;
       }
     } catch (e) {
       console.error('Error finding base product:', e);
     } finally {
-      setNavigatingPlain(false);
+      setFindingPlain(false);
     }
-
-    r.push(`/custom-print?type=${encodeURIComponent(p.product_type || p.name || '')}`);
-  };
-  const currentPrice = selSize.price;
-
-  const discountSum = Number(config?.gen_discount || 0) + Number(config?.sale_discount || 0);
-  const originalPrice = selSize.price || p.original_price || p.price || 0;
-  const printedPrice = originalPrice + discountSum;
-  const hasDiscount = printedPrice > originalPrice && printedPrice > 0;
-  const discountPct = hasDiscount ? Math.round(((printedPrice - originalPrice) / printedPrice) * 100) : 0;
-  const images = [p.cover_img, p.design_img, p.dimensions_img, ...(p.other_pics || [])].filter(Boolean);
-
-  const displayName = p.title || p.name || 'Mug';
-  const cartKey = `${p.slug || p._id || p.id}-${selSize.name}`;
-  const itemCartName = `${displayName} (${selSize.name})`;
-  const inCart = (items || []).some(i => i.cartKey === cartKey || i.name === itemCartName);
-
-  const isPlainProduct =
-    p.is_base === true ||
-    (p.niche && (p.niche.toLowerCase().includes('base') || p.niche.toLowerCase().includes('plain'))) ||
-    (p.category && (p.category.toLowerCase().includes('base') || p.category.toLowerCase().includes('plain'))) ||
-    (p.slug && (p.slug.includes('plain') || p.slug === 'black-ceramic-mug' || p.slug === 'white-ceramic-mug' || p.slug === 'white-enamel-mug' || p.slug === 'aluminium-sipper-bottle' || p.slug === 'stainless-steel-water-bottle'));
-
-  const displaySpecs = (p.specs && Object.keys(p.specs).length > 0 && (p.specs.Capacity || p.specs.Finish || p.specs.Highlights || p.specs.Features))
-    ? p.specs
-    : (PRODUCT_SPECS_MAP[p.product_type] || PRODUCT_SPECS_MAP[p.name] || PRODUCT_SPECS_MAP['Steel Bottle'] || PRODUCT_SPECS_MAP['White Ceramic Mug']);
-
-  const specsTableEntries = Object.entries(displaySpecs).filter(([k]) => k !== 'Highlights' && k !== 'Features' && k !== 'Print');
-  const highlightsStr = displaySpecs.Highlights || displaySpecs.Features || 'Full White, OEKO-TEX Certified, Box Packing, No Minimums';
-  const highlightsList = highlightsStr.split(',').map(s => s.trim()).filter(s => Boolean(s) && s.toLowerCase() !== 'durable');
-
-  const animateProductToCart = () => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-    window.setTimeout(() => {
-      const source = document.querySelector('.pg-stage .pg-img');
-      const target = document.querySelector('.cartlink');
-      if (!source || !target) return;
-
-      const from = source.getBoundingClientRect();
-      const to = target.getBoundingClientRect();
-      const flyer = source.cloneNode();
-      const startSize = Math.min(230, Math.max(150, from.width * 0.42));
-      const startX = from.left + from.width / 2 - startSize / 2;
-      const startY = from.top + from.height / 2 - startSize / 2;
-      const endSize = 38;
-      const endX = to.left + to.width / 2 - endSize / 2;
-      const endY = to.top + to.height / 2 - endSize / 2;
-      const duration = 1450;
-
-      Object.assign(flyer.style, {
-        position: 'fixed', left: `${startX}px`, top: `${startY}px`, width: `${startSize}px`, height: `${startSize}px`,
-        objectFit: 'cover', borderRadius: '22px', zIndex: '10000', pointerEvents: 'none',
-        boxShadow: '0 24px 60px rgba(15,23,42,.34)', border: '3px solid rgba(255,255,255,.96)',
-        transition: `left ${duration}ms cubic-bezier(.3,.05,.2,1), top ${duration}ms cubic-bezier(.3,.05,.2,1), width ${duration}ms cubic-bezier(.3,.05,.2,1), height ${duration}ms cubic-bezier(.3,.05,.2,1), border-radius ${duration}ms ease, opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.3,.05,.2,1)`,
-        transform: 'rotate(-5deg) scale(1)',
-      });
-      document.body.appendChild(flyer);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        flyer.style.left = `${endX}px`;
-        flyer.style.top = `${endY}px`;
-        flyer.style.width = `${endSize}px`;
-        flyer.style.height = `${endSize}px`;
-        flyer.style.borderRadius = '11px';
-        flyer.style.opacity = '0.15';
-        flyer.style.transform = 'rotate(8deg) scale(.3)';
-      }));
-      window.setTimeout(() => flyer.remove(), duration + 80);
-
-      target.animate(
-        [{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }],
-        { duration: 650, delay: duration - 120, easing: 'cubic-bezier(.2,.8,.2,1)' }
-      );
-    }, 50);
+    r.push(customUrl);
   };
 
-  const animateProductFromCart = () => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-    window.setTimeout(() => {
-      const source = document.querySelector('.cartlink');
-      const target = document.querySelector('.pg-stage .pg-img');
-      if (!source || !target) return;
-
-      const from = source.getBoundingClientRect();
-      const to = target.getBoundingClientRect();
-      const flyer = target.cloneNode();
-
-      const startSize = 38;
-      const startX = from.left + from.width / 2 - startSize / 2;
-      const startY = from.top + from.height / 2 - startSize / 2;
-
-      const endSize = Math.min(230, Math.max(150, to.width * 0.42));
-      const endX = to.left + to.width / 2 - endSize / 2;
-      const endY = to.top + to.height / 2 - endSize / 2;
-      const duration = 1200;
-
-      source.animate(
-        [{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(.92)' }, { transform: 'scale(1)' }],
-        { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)' }
-      );
-
-      Object.assign(flyer.style, {
-        position: 'fixed',
-        left: `${startX}px`,
-        top: `${startY}px`,
-        width: `${startSize}px`,
-        height: `${startSize}px`,
-        objectFit: 'cover',
-        borderRadius: '11px',
-        zIndex: '10000',
-        pointerEvents: 'none',
-        boxShadow: '0 12px 30px rgba(15,23,42,.25)',
-        border: '2px solid rgba(255,255,255,.9)',
-        opacity: '0.2',
-        transform: 'rotate(12deg) scale(.4)',
-        transition: `left ${duration}ms cubic-bezier(.3,.05,.2,1), top ${duration}ms cubic-bezier(.3,.05,.2,1), width ${duration}ms cubic-bezier(.3,.05,.2,1), height ${duration}ms cubic-bezier(.3,.05,.2,1), border-radius ${duration}ms ease, opacity ${duration}ms ease, transform ${duration}ms cubic-bezier(.3,.05,.2,1)`,
-      });
-
-      document.body.appendChild(flyer);
-
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        flyer.style.left = `${endX}px`;
-        flyer.style.top = `${endY}px`;
-        flyer.style.width = `${endSize}px`;
-        flyer.style.height = `${endSize}px`;
-        flyer.style.borderRadius = '22px';
-        flyer.style.opacity = '1';
-        flyer.style.transform = 'rotate(-3deg) scale(1.04)';
-      }));
-
-      window.setTimeout(() => {
-        flyer.style.transform = 'rotate(0deg) scale(1)';
-      }, duration - 180);
-
-      window.setTimeout(() => flyer.remove(), duration + 80);
-    }, window.scrollY > 12 ? 650 : 100);
-  };
-
-  const handleRateClick = async () => {
-    setCheckingRateAuth(true);
+  const rate = async () => {
+    setCheckingRate(true);
     try {
-      const res = await fetch('/api/users/me');
-      const data = await res.json();
-      if (data && data.user) {
-        setCurrentUser(data.user);
-      }
-    } catch (err) {
-      // Ignore network errors, proceed to show rate modal for guest input
+      const data = await (await fetch('/api/users/me')).json();
+      if (data?.user) setCurrentUser(data.user);
+    } catch (e) {
+      // Guests can still rate
     } finally {
       setShowRate(true);
-      setCheckingRateAuth(false);
+      setCheckingRate(false);
     }
   };
 
   return (
     <>
-      <div
-        className="pd"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)',
-          gap: '40px',
-          padding: '24px 0',
-          width: '100%',
-          boxSizing: 'border-box',
-          alignItems: 'stretch'
-        }}
-      >
-      {/* Product Gallery Column */}
-      <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', position: 'sticky', top: '24px', alignSelf: 'start', display: 'flex', flexDirection: 'column', gap: 16}}>
-        <ProductGallery images={images} alt={name} />
-
-        {/* Trust Badges & Review Cashback Offer */}
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(36,60,143,0.05) 0%, rgba(5,150,105,0.05) 100%)',
-          border: '1px solid rgba(36,60,143,0.15)',
-          borderRadius: 18,
-          padding: '18px 20px',
-          display: 'grid',
-          gap: 12,
-          boxShadow: '0 4px 18px rgba(0,0,0,0.02)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#1e293b', fontWeight: 600 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-              <rect x="1" y="3" width="15" height="13"></rect>
-              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-              <circle cx="5.5" cy="18.5" r="2.5"></circle>
-              <circle cx="18.5" cy="18.5" r="2.5"></circle>
-            </svg>
-            <span>Fast delivery in <b>3–8 business days</b> across India</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#1e293b', fontWeight: 600 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-              <line x1="2" y1="10" x2="22" y2="10"></line>
-            </svg>
-            <span><b>Cash on Delivery (COD)</b> available at checkout</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.88rem', color: '#047857', fontWeight: 700, borderTop: '1px dashed rgba(36,60,143,0.18)', paddingTop: 12 }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-            </svg>
-            <span>Leave a genuine review after delivery &amp; get <b>₹50 Cashback!</b></span>
-          </div>
+      <div className="pd bx">
+        <div className="bx-gallery">
+          <ProductGallery images={images} alt={name} />
         </div>
-      </div>
 
-      {/* Product Details & Actions Column */}
-      <div style={{width: '100%', minWidth: 0, boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%'}}>
-        {config.sale_title ? (
-          <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'var(--blue)', background: 'rgba(36, 60, 143, 0.08)', padding: '4px 12px', borderRadius: 99, letterSpacing: '.04em', textTransform: 'uppercase', display: 'inline-flex', alignSelf: 'flex-start', width: 'fit-content', marginBottom: 8}}>
-            {config.sale_title}
-          </span>
-        ) : (
-          <span style={{fontSize: '0.8rem', fontWeight: 700, color: 'transparent', background: 'rgba(36, 60, 143, 0.06)', padding: '4px 20px', borderRadius: 99, display: 'inline-flex', alignSelf: 'flex-start', width: 110, height: 24, marginBottom: 8, animation: 'pulse 1.5s infinite'}} />
-        )}
-        <h1 style={{fontSize: 'clamp(1.8rem, 4.5vw, 2.6rem)', fontWeight: 800, margin: '4px 0 12px', lineHeight: 1.2, wordBreak: 'break-word'}}>
-          {name}
-        </h1>
-        <div style={{fontSize: '1.6rem', fontWeight: 800, color: 'var(--blue)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap'}}>
-          {inr(originalPrice)}
-          {hasDiscount && <s style={{color: 'var(--mute)', fontSize: '1.1rem'}}>{inr(printedPrice)}</s>}
-          {hasDiscount && (
-            <span style={{background: 'linear-gradient(135deg, #243c8f 0%, #172a6b 100%)', color: '#fff', fontSize: '0.78rem', fontWeight: 800, padding: '5px 12px', borderRadius: 99, boxShadow: '0 4px 12px rgba(36,60,143,0.25)'}}>
-              🔥 {config.sale_title || 'Sale Offer'}: Save {inr(printedPrice - originalPrice)} ({discountPct}% OFF)
-            </span>
-          )}
-        </div>
-        <p style={{color: 'var(--mute)', fontSize: '0.95rem', lineHeight: 1.6, marginBottom: 16}}>
-          {p.description}
-        </p>
+        <div className="bx-info">
+          {p.niche ? <span className="bx-tag">{p.niche}</span> : config.sale_title ? <span className="bx-tag">{config.sale_title}</span> : null}
+          <h1 className="bx-title">{name}</h1>
 
-        {/* Specifications Table */}
-        {specsTableEntries.length > 0 && (
-          <ul className="specs" style={{margin: '20px 0', padding: 0, listStyle: 'none', borderTop: '1px solid var(--line)', width: '100%', boxSizing: 'border-box'}}>
-            {specsTableEntries.map(([k, v]) => (
-              <li key={k} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--line)', fontSize: '0.9rem', gap: 12}}>
-                <span style={{textTransform: 'capitalize', color: 'var(--mute)', fontWeight: 500, flexShrink: 0}}>{k}</span>
-                <span style={{fontWeight: 700, color: 'var(--ink)', textAlign: 'right', wordBreak: 'break-word'}}>{v}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+          <div className="bx-price">
+            <strong>{inr(price)}</strong>
+            {hasDiscount && <s>{inr(printedPrice)}</s>}
+            {hasDiscount && <span className="bx-save">Save {inr(discount)} ({discountPct}% off)</span>}
+          </div>
 
-        {/* Product Highlights Tile Grid */}
-        <ProductHighlights items={highlightsList} />
+          <p className="bx-desc">{p.description}</p>
 
-        {/* Clean Action Panel */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 24, width: '100%' }}>
-          {/* Primary Row: Quantity + Add to Cart + Buy Now */}
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
-            <div style={{ display: 'inline-flex', height: 48, borderRadius: 99, border: '1.5px solid var(--line)', padding: '0 6px', background: '#fff', alignItems: 'center', flexShrink: 0 }}>
-              <button type="button" onClick={() => setQ(Math.max(1, q - 1))} aria-label="Decrease" style={{ width: 36, height: 36, border: 'none', background: 'transparent', fontSize: '1.2rem', fontWeight: 700, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
-                −
-              </button>
-              <span style={{ minWidth: 32, textAlign: 'center', fontWeight: 800, fontSize: '1rem' }}>{q}</span>
-              <button type="button" onClick={() => setQ(q + 1)} aria-label="Increase" style={{ width: 36, height: 36, border: 'none', background: 'transparent', fontSize: '1.2rem', fontWeight: 700, cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
-                +
-              </button>
+          <div className="bx-row">
+            <div className="bx-qty">
+              <button type="button" onClick={() => setQ(Math.max(1, q - 1))} aria-label="Decrease">−</button>
+              <span>{q}</span>
+              <button type="button" onClick={() => setQ(q + 1)} aria-label="Increase">+</button>
             </div>
-
             <AddToCartButton
               inCart={inCart}
               onAdd={() => {
-                animateProductToCart();
-                add({...p, name: itemCartName, cartKey, price: currentPrice}, q);
+                flyImage(true);
+                add(cartItem, q);
               }}
               onRemove={() => {
-                animateProductFromCart();
-                if (remove) {
-                  remove(cartKey, {...p, name: itemCartName, cartKey, price: currentPrice});
-                } else {
-                  setQty(cartKey, 0);
-                }
+                flyImage(false);
+                if (remove) remove(cartKey, cartItem);
+                else setQty(cartKey, 0);
               }}
-              style={{ flex: '1 1 140px', height: 48, borderRadius: 99, fontSize: '0.95rem', fontWeight: 700 }}
+              style={{width: '100%', height: 48, borderRadius: 99, fontSize: '0.95rem', fontWeight: 700}}
             />
-
             <button
               type="button"
-              disabled={buyingNow}
+              className="bx-buy"
               onClick={() => {
-                buyNow({...p, name: itemCartName, cartKey, price: currentPrice}, q);
+                buyNow(cartItem, q);
                 r.push('/checkout?mode=buynow');
               }}
-              style={{
-                flex: '1 1 140px',
-                height: 48,
-                padding: '0 22px',
-                borderRadius: 99,
-                fontWeight: 800,
-                fontSize: '0.95rem',
-                background: 'linear-gradient(135deg, var(--blue) 0%, #172a6b 100%)',
-                color: '#fff',
-                border: 'none',
-                cursor: 'pointer',
-                boxShadow: '0 8px 20px rgba(36, 60, 143, 0.28)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
             >
-              {buyingNow ? 'Please wait…' : 'Buy now \u2192'}
+              Buy now →
             </button>
           </div>
 
-          {/* Secondary Row: Order Plain (only if NOT plain already) + Customize it + Rate Product */}
-          <div style={{ display: 'grid', gridTemplateColumns: isPlainProduct ? 'repeat(auto-fit, minmax(140px, 1fr))' : 'repeat(auto-fit, minmax(120px, 1fr))', gap: 10, width: '100%' }}>
-            {!isPlainProduct && (
-              <button
-                type="button"
-                disabled={navigatingPlain}
-                onClick={handleOrderPlainClick}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  padding: '12px 14px',
-                  borderRadius: 99,
-                  fontSize: '0.85rem',
-                  fontWeight: 700,
-                  border: '1.5px solid rgba(36, 60, 143, 0.25)',
-                  background: 'color-mix(in srgb, var(--blue) 5%, #fff)',
-                  color: 'var(--blue)',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  whiteSpace: 'nowrap',
-                  boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
-                }}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <div className="bx-actions">
+            {!isPlain && (
+              <button type="button" disabled={findingPlain} onClick={orderPlain}>
+                <Icon>
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                  <line x1="12" y1="22.08" x2="12" y2="12" />
-                </svg>
-                <span>{navigatingPlain ? 'Please wait…' : 'Order Plain'}</span>
+                  <path d="M3.3 7 12 12l8.7-5M12 22V12" />
+                </Icon>
+                <span>{findingPlain ? 'Please wait…' : 'Order plain'}</span>
               </button>
             )}
-
-            <button
-              type="button"
-              disabled={checkingCustomizeAuth}
-              onClick={handleCustomizeClick}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '12px 14px',
-                borderRadius: 99,
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                border: '1.5px solid var(--line)',
-                background: '#fff',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                whiteSpace: 'nowrap',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
-              }}
-            >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.92 0 1.7-.71 1.7-1.63 0-.44-.18-.85-.46-1.15-.27-.29-.44-.7-.44-1.15 0-.92.78-1.67 1.7-1.67h2.5c2.76 0 5-2.24 5-5 0-5.25-4.5-9.4-10-9.4z" />
-              </svg>
-              <span>{checkingCustomizeAuth ? 'Please wait…' : 'Customize it'}</span>
+            <button type="button" onClick={() => r.push(customUrl)}>
+              <Icon><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.7 1.7-1.6 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H17c2.8 0 5-2.2 5-5 0-5.2-4.5-9.4-10-9.4z" /></Icon>
+              <span>Customize it</span>
             </button>
-
-            <button
-              type="button"
-              disabled={checkingRateAuth}
-              onClick={handleRateClick}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '12px 14px',
-                borderRadius: 99,
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                border: '1.5px solid var(--line)',
-                background: '#fff',
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                whiteSpace: 'nowrap',
-                boxShadow: '0 2px 6px rgba(0,0,0,0.02)'
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" strokeWidth="1">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-              </svg>
-              <span>{checkingRateAuth ? 'Please wait…' : 'Rate Product'}</span>
+            <button type="button" disabled={checkingRate} onClick={rate}>
+              <Icon>{STAR}</Icon>
+              <span>{checkingRate ? 'Please wait…' : 'Rate product'}</span>
             </button>
           </div>
 
+          {specEntries.length > 0 && (
+            <ul className="bx-specs">
+              {specEntries.map(([k, v]) => (
+                <li key={k}>
+                  <small>{k}</small>
+                  <b>{v}</b>
+                </li>
+              ))}
+            </ul>
+          )}
 
+          <div className="bx-bottom">
+            <ProductHighlights items={highlights} />
+          </div>
         </div>
 
-        <style jsx>{`
-          .buy-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            margin-top: 24px;
-          }
-          .buy-row-primary {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-            flex-wrap: wrap;
-          }
-          .buy-qty {
-            display: inline-flex;
-            align-items: center;
-            height: 48px;
-            border-radius: 99px;
-            border: 1.5px solid var(--line, #e2e8f0);
-            background: #fff;
-            padding: 0 6px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
-            flex-shrink: 0;
-          }
-          .buy-qty button {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            border: none;
-            background: transparent;
-            font-size: 1.2rem;
-            font-weight: 700;
-            color: var(--ink);
-            cursor: pointer;
-            display: grid;
-            place-items: center;
-            transition: background 0.2s;
-          }
-          .buy-qty button:hover {
-            background: var(--bg, #f8fafc);
-          }
-          .buy-qty span {
-            min-width: 32px;
-            text-align: center;
-            font-weight: 800;
-            font-size: 1rem;
-          }
-          .buy-btn-now {
-            flex: 1 1 140px;
-            height: 48px;
-            padding: 0 22px;
-            border-radius: 99px;
-            font-weight: 800;
-            font-size: 0.95rem;
-            background: linear-gradient(135deg, var(--blue) 0%, #172a6b 100%);
-            color: #fff;
-            border: none;
-            cursor: pointer;
-            box-shadow: 0 8px 20px rgba(36, 60, 143, 0.28);
-            transition: transform 0.2s, box-shadow 0.2s;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-          }
-          .buy-btn-now:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 26px rgba(36, 60, 143, 0.36);
-          }
-          .buy-secondary-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 10px;
-          }
-          .buy-btn-secondary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 12px 16px;
-            border-radius: 99px;
-            font-size: 0.88rem;
-            font-weight: 700;
-            border: 1.5px solid var(--line, #e2e8f0);
-            background: #fff;
-            color: var(--ink);
-            text-decoration: none;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-            white-space: nowrap;
-          }
-          .buy-btn-secondary:hover {
-            border-color: var(--blue);
-            color: var(--blue);
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(36, 60, 143, 0.12);
-          }
-          .buy-btn-plain {
-            border-color: rgba(36, 60, 143, 0.25);
-            background: color-mix(in srgb, var(--blue) 5%, #fff);
-            color: var(--blue);
-          }
-          .buy-btn-plain:hover {
-            background: var(--blue);
-            color: #fff;
-            border-color: var(--blue);
-          }
-          @media (max-width: 520px) {
-            .buy-secondary-grid {
-              grid-template-columns: 1fr;
-            }
-          }
-        `}</style>
+        <div className="bx-full">
+          <DeliveryRoad />
+        </div>
 
-        {/* Premium Sticky Rate Product Modal */}
         {showRate && (
-          <RateProductModal
-            productSlug={p.slug}
-            productName={name}
-            user={currentUser}
-            onClose={() => setShowRate(false)}
-          />
+          <RateProductModal productSlug={p.slug} productName={name} user={currentUser} onClose={() => setShowRate(false)} />
         )}
       </div>
-    </div>
-  </>
+
+      <style jsx>{`
+        .pd.bx {
+          display: grid;
+          grid-template-columns: minmax(0, min(500px, 44%)) minmax(0, 1fr);
+          gap: 40px;
+          padding: 24px 0;
+          width: 100%;
+          align-items: start;
+        }
+        .bx-gallery {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          width: 100%;
+          min-width: 0;
+        }
+        .bx-info {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          min-width: 0;
+        }
+        .bx-tag {
+          align-self: flex-start;
+          padding: 4px 12px;
+          border-radius: 99px;
+          background: rgba(36, 60, 143, 0.08);
+          color: var(--blue);
+          font-size: 0.78rem;
+          font-weight: 700;
+          text-transform: uppercase;
+        }
+        .bx-title {
+          margin: 0;
+          font-size: clamp(1.5rem, 3vw, 2.1rem);
+          line-height: 1.2;
+          font-weight: 800;
+        }
+        .bx-price {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 10px;
+        }
+        .bx-price strong {
+          font-size: 2rem;
+          color: var(--blue);
+        }
+        .bx-price s {
+          color: var(--mute);
+        }
+        .bx-save {
+          padding: 5px 12px;
+          border-radius: 99px;
+          background: var(--blue);
+          color: #fff;
+          font-size: 0.78rem;
+          font-weight: 800;
+        }
+        .bx-desc {
+          margin: 0;
+          color: var(--mute);
+          font-size: 0.9rem;
+          line-height: 1.6;
+        }
+        .bx-row {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+          gap: 10px;
+        }
+        .bx-qty {
+          display: flex;
+          align-items: center;
+          height: 48px;
+          padding: 0 6px;
+          border: 1.5px solid var(--line);
+          border-radius: 99px;
+          background: #fff;
+        }
+        .bx-qty button {
+          width: 38px;
+          height: 38px;
+          border: 0;
+          background: transparent;
+          font-size: 1.2rem;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .bx-qty span {
+          min-width: 28px;
+          text-align: center;
+          font-weight: 800;
+        }
+        .bx-buy {
+          height: 48px;
+          border: 0;
+          border-radius: 99px;
+          background: linear-gradient(135deg, var(--blue), #172a6b);
+          color: #fff;
+          font-size: 0.95rem;
+          font-weight: 800;
+          cursor: pointer;
+          box-shadow: 0 8px 20px rgba(36, 60, 143, 0.28);
+        }
+        .bx-actions {
+          display: grid;
+          grid-auto-flow: column;
+          grid-auto-columns: minmax(0, 1fr);
+          gap: 10px;
+        }
+        .bx-actions button {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          height: 48px;
+          padding: 0 10px;
+          border: 1.5px solid var(--line);
+          border-radius: 99px;
+          background: #fff;
+          color: var(--blue);
+          cursor: pointer;
+        }
+        .bx-actions span {
+          color: var(--ink);
+          font-size: 0.85rem;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+        .bx-buy:active,
+        .bx-actions button:active {
+          transform: scale(0.97);
+        }
+        .bx-specs {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+          margin: 0;
+          padding: 0;
+          list-style: none;
+        }
+        .bx-specs li {
+          display: grid;
+          align-content: start;
+          gap: 4px;
+          padding: 12px;
+          border: 1px solid var(--line);
+          border-radius: 16px;
+          background: #fff;
+        }
+        .bx-specs small {
+          color: var(--mute);
+        }
+        .bx-specs b {
+          font-size: 0.85rem;
+          overflow-wrap: anywhere;
+        }
+        @media (max-width: 860px) {
+          .pd.bx {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 20px;
+            padding: 12px 0;
+          }
+          .bx-row {
+            grid-template-columns: auto minmax(0, 1fr);
+          }
+          .bx-buy {
+            grid-column: 1 / -1;
+          }
+          .bx-actions button {
+            flex-direction: column;
+            justify-content: center;
+            gap: 2px;
+            padding: 0 4px;
+          }
+          .bx-actions span {
+            font-size: 0.7rem;
+          }
+        }
+
+        /* equal-height columns */
+        .pd.bx { align-items: stretch; }
+        .bx-bottom { margin-top: auto; min-width: 0; }
+        .bx-full { grid-column: 1 / -1; min-width: 0; }
+
+        /* new look */
+        .bx-title { letter-spacing: -0.02em; }
+        .bx-price {
+          padding: 14px 18px;
+          border-radius: 20px;
+          background: linear-gradient(100deg, #e5ebff, #fff1e2);
+        }
+        .bx-save { background: #ff8a1f; color: #14204a; }
+        .bx-specs li { border: 0; border-top: 4px solid var(--blue); background: #eef1fb; }
+        .bx-buy { background: linear-gradient(135deg, #ff9d2e, #ff7a00); color: #14204a; box-shadow: 0 8px 20px rgba(255, 138, 31, 0.35); }
+        .bx-buy, .bx-actions button { transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }
+        .bx-buy:hover, .bx-actions button:hover { transform: translateY(-3px); }
+        .bx-actions button:hover { border-color: var(--blue); box-shadow: 0 8px 18px rgba(36, 60, 143, 0.15); }
+      `}</style>
+    </>
   );
 }

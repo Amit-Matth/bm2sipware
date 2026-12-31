@@ -66,7 +66,7 @@ export const viewport = {
 
 export default function Root({children}){
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <MetaPixel />
         <meta name="google-site-verification" content="JvD2LH2uMENiOJyV_NoXRBfK9gF6CRYuPU0QlA8eGTA" />
@@ -91,7 +91,7 @@ export default function Root({children}){
         <link rel="preload" as="image" href="https://ik.imagekit.io/bm2sipware/SIPWARE.png?updatedAt=1797350578896" />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <CartProvider>
           <ClientLayout>{children}</ClientLayout>
         </CartProvider>

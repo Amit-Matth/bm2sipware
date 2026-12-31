@@ -56,6 +56,10 @@ export default function HomeHero({ heroProducts = [] }) {
   const nonBaseProducts = useMemo(() => products.filter(p => !isBaseProduct(p)), [products]);
   const pairingProduct = products[2] || products[0] || null;
 
+  const productsKey = useMemo(() => {
+    return nonBaseProducts.map(p => p.id || p._id).sort().join(',');
+  }, [nonBaseProducts]);
+
   const nicheProducts = useMemo(() => {
     const buckets = {
       Roots: [],
@@ -109,12 +113,25 @@ export default function HomeHero({ heroProducts = [] }) {
     };
 
     const getPureBucket = (key) => {
-      const b = buckets[key];
+      const b = shuffle(buckets[key]);
       if (!b || b.length === 0) return [];
 
       const selected = [];
       const seenDesigns = new Set();
       const seenTypes = new Set();
+
+      // Prioritize putting a bottle (steel bottle or sipper bottle) as the first item (tall main tile)
+      const bottleIndex = b.findIndex(p => {
+        const pt = getProductType(p);
+        return pt === 'steel_bottle' || pt === 'sipper_bottle';
+      });
+
+      if (bottleIndex !== -1) {
+        const bottle = b.splice(bottleIndex, 1)[0];
+        selected.push(bottle);
+        seenDesigns.add(getDesignPrefix(bottle));
+        seenTypes.add(getProductType(bottle));
+      }
 
       // Pass 1: Unique design AND unique product type
       for (const p of b) {
@@ -161,30 +178,19 @@ export default function HomeHero({ heroProducts = [] }) {
       Relationships: getPureBucket('Relationships'),
       Technology: getPureBucket('Technology')
     };
-  }, [nonBaseProducts, products]);
+  }, [productsKey]);;
 
   const nicheSlidesConfig = [
     {
-      key: 'roots',
-      nicheName: 'Roots',
-      eyebrow: 'Roots Collection',
-      titlePrefix: 'Gifts Rooted in ',
-      titleAccent: 'Heritage',
-      desc: 'Celebrate faith, culture, and timeless Indian traditions with vibrant ceramic mugs and stainless steel bottles crafted for daily inspiration.',
-      shopHref: '/shop?cat=Roots',
-      btnLabel: 'Explore Roots',
-      products: nicheProducts.Roots
-    },
-    {
-      key: 'wealth',
-      nicheName: 'Wealth',
-      eyebrow: 'Wealth & Hustle',
-      titlePrefix: 'Designed for ',
-      titleAccent: 'Traders & Dreamers',
-      desc: 'Bold statement sipware for crypto believers, stock market enthusiasts, and ambitious minds who make every sip count.',
-      shopHref: '/shop?cat=Wealth',
-      btnLabel: 'Explore Wealth',
-      products: nicheProducts.Wealth
+      key: 'technology',
+      nicheName: 'Technology',
+      eyebrow: 'Technology & Tech Vibe',
+      titlePrefix: 'Crafted for ',
+      titleAccent: 'Devs & Techies',
+      desc: 'Clean, geeky, and expressive designs tailored for developers, programmers, and tech creators powering through their day.',
+      shopHref: '/shop?cat=Technology',
+      btnLabel: 'Explore Tech',
+      products: nicheProducts.Technology
     },
     {
       key: 'relationships',
@@ -198,21 +204,32 @@ export default function HomeHero({ heroProducts = [] }) {
       products: nicheProducts.Relationships
     },
     {
-      key: 'technology',
-      nicheName: 'Technology',
-      eyebrow: 'Technology & Tech Vibe',
-      titlePrefix: 'Crafted for ',
-      titleAccent: 'Devs & Techies',
-      desc: 'Clean, geeky, and expressive designs tailored for developers, programmers, and tech creators powering through their day.',
-      shopHref: '/shop?cat=Technology',
-      btnLabel: 'Explore Tech',
-      products: nicheProducts.Technology
+      key: 'wealth',
+      nicheName: 'Wealth',
+      eyebrow: 'Wealth & Hustle',
+      titlePrefix: 'Designed for ',
+      titleAccent: 'Traders & Dreamers',
+      desc: 'Bold statement sipware for crypto believers, stock market enthusiasts, and ambitious minds who make every sip count.',
+      shopHref: '/shop?cat=Wealth',
+      btnLabel: 'Explore Wealth',
+      products: nicheProducts.Wealth
+    },
+    {
+      key: 'roots',
+      nicheName: 'Roots',
+      eyebrow: 'Roots Collection',
+      titlePrefix: 'Gifts Rooted in ',
+      titleAccent: 'Heritage',
+      desc: 'Celebrate faith, culture, and timeless Indian traditions with vibrant ceramic mugs and stainless steel bottles crafted for daily inspiration.',
+      shopHref: '/shop?cat=Roots',
+      btnLabel: 'Explore Roots',
+      products: nicheProducts.Roots
     }
   ];
 
   const discountSum = Number(cartConfig?.gen_discount || 0) + Number(cartConfig?.sale_discount || 0);
 
-  const totalSlides = 5;
+  const totalSlides = 4;
 
   const goTo = useCallback((idx) => {
     setActive(((idx % totalSlides) + totalSlides) % totalSlides);
@@ -566,6 +583,7 @@ export default function HomeHero({ heroProducts = [] }) {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: center;
           display: block;
           transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         }
@@ -992,7 +1010,6 @@ export default function HomeHero({ heroProducts = [] }) {
                   {slideProducts.length > 0 ? (
                     <div className={`hh-mosaic ${slideProducts.length === 1 ? 'hh-mosaic-single' : slideProducts.length === 2 ? 'hh-mosaic-double' : ''}`}>
                       {slideProducts.map((item, idx) => {
-                        const price = getPriceInfo(item);
                         const img = optimizeImgUrl(item.cover_img || item.design_img, idx === 0 ? 850 : 600);
                         const isMain = slideProducts.length >= 3 && idx === 0;
                         return (
@@ -1009,16 +1026,6 @@ export default function HomeHero({ heroProducts = [] }) {
                                 fetchPriority={idx === 0 ? 'high' : undefined}
                               />
                             )}
-                            {price.hasDisc && (
-                              <span className="hh-tile-badge">-{price.pct}%</span>
-                            )}
-                            <div className="hh-tile-scrim">
-                              {item.niche && <span className="hh-tile-niche">{item.niche}</span>}
-                              <span className="hh-tile-name">{item.title || item.name}</span>
-                              {price.selling > 0 && (
-                                <span className="hh-tile-price">{inr(price.selling)}</span>
-                              )}
-                            </div>
                           </Link>
                         );
                       })}
@@ -1032,64 +1039,6 @@ export default function HomeHero({ heroProducts = [] }) {
               </div>
             );
           })}
-
-          {/* ================= SLIDE 5: Custom Print Studio ================= */}
-          <div className={`hh-slide ${active === 4 ? 'is-active' : ''}`} aria-hidden={active !== 4}>
-            <div className="hh-copy">
-              <span className="hh-eyebrow">
-                <span className="hh-eyebrow-dot" aria-hidden="true" />
-                Personal &amp; Custom
-              </span>
-
-              <h2 className="hh-title">
-                Your Story,{' '}
-                <span className="hh-title-accent">Printed</span>
-              </h2>
-
-              <p className="hh-desc">
-                Upload your photo, quote, or custom artwork on ceramic mugs, enamel mugs, steel bottles, or sippers — safely packed and shipped across India.
-              </p>
-
-              <div className="hh-actions">
-                <Link href="/custom-print" className="hh-btn-primary">
-                  Customize Yours <span aria-hidden="true">&rarr;</span>
-                </Link>
-                <Link href="/shop" className="hh-btn-ghost">
-                  Shop Collection
-                </Link>
-              </div>
-            </div>
-
-            <div className="hh-visual">
-              <div className="hh-brand-stage">
-                <div className="hh-brand-card">
-                  <img
-                    src={HERO_LOGO_URL}
-                    alt="SIPWARE"
-                    loading="lazy"
-                  />
-                </div>
-                <div className="hh-brand-side">
-                  {pairingProduct && (
-                    <Link
-                      href={`/product/${pairingProduct.slug || '#'}`}
-                      className="hh-brand-product"
-                    >
-                      <img
-                        src={optimizeImgUrl(pairingProduct.design_img || pairingProduct.cover_img, 600)}
-                        alt={pairingProduct.title || pairingProduct.name || 'Custom Sipware example'}
-                        loading="lazy"
-                      />
-                    </Link>
-                  )}
-                  <div className="hh-brand-meta">
-                    <strong>Safe &amp; Secure Packaging</strong>
-                    <span>Mugs, bottles &amp; sippers crafted to order</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Bottom Progress & Controls */}
@@ -1099,8 +1048,7 @@ export default function HomeHero({ heroProducts = [] }) {
               'Roots',
               'Wealth',
               'Relationships',
-              'Technology',
-              'Custom Print'
+              'Technology'
             ].map((label, idx) => {
               const isActive = active === idx;
               return (

@@ -5,16 +5,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="07aacf08-e8ec-4d0c-8ab2-1455b5c5e14a" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/app/api/users/check-email/route.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/account/MyShop.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/MyShop.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/account/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/account/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/admin/orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/admin/orders/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/custom-orders/route.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/custom-orders/route.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/checkout/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/checkout/page.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/CartProvider.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/CartProvider.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/components/CheckoutHeader.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/CheckoutHeader.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/layout.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/layout.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/product/[slug]/Buy.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/Buy.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/product/[slug]/ProductGallery.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/ProductGallery.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/product/[slug]/ProductHighlights.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/ProductHighlights.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/product/[slug]/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/product/[slug]/page.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/shop/page.js" beforeDir="false" afterPath="$PROJECT_DIR$/app/shop/page.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/components/HomeHero.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/components/HomeHero.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/lib/fulfil.js" beforeDir="false" afterPath="$PROJECT_DIR$/lib/fulfil.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/components/ProductCard.js" beforeDir="false" afterPath="$PROJECT_DIR$/components/ProductCard.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -174,7 +175,7 @@
       <list>
         <HostState>
           <option name="agentId" value="android-studio-agent-v2" />
-          <option name="conversationId" value="18c88e6a-d5c5-4d82-92d0-78053d907be7" />
+          <option name="conversationId" value="62512108-9716-497f-b6ff-9e76c5cc0363" />
           <option name="hostId" value="TOOL_WINDOW" />
         </HostState>
       </list>

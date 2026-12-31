@@ -49,7 +49,7 @@ const css = `
 @media(max-width:1100px){.pdp-grid{gap:12px}}
 @media(max-width:820px){.pdp-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(max-width:600px){
-  .pdp-grid{grid-template-columns:1fr!important;gap:12px!important}
+  .pdp-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 10px!important}
 }
 @media(max-width:540px){
   .pdp-sec{padding:26px 14px 28px;border-radius:22px;margin-top:24px}
